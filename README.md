@@ -22,7 +22,14 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 git clone https://github.com/<user>/pixelquarium.git
 ```
 
-Dann `index.html` doppelklicken — fertig. Die Datei ist vollständig eigenständig (HTML + CSS + JS in einer Datei).
+Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigkeiten.
+
+## 📁 Projektstruktur
+
+- `index.html` — Markup & UI-Gerüst
+- `style.css` — komplettes Styling
+- `game.js` — Spiellogik, Simulation & Canvas-Rendering
+- `fishdata.js` — Fischarten-Daten & prozeduraler Pixel-Sprite-Renderer
 
 ## 🗺️ Roadmap / Offene ToDos
 
@@ -35,7 +42,19 @@ Dann `index.html` doppelklicken — fertig. Die Datei ist vollständig eigenstä
 - [ ] 🦀 **Bodenbewohner** — Krebse & Schnecken als Tank-Helfer
 - [ ] 🌙 **Tag/Nacht-Zyklus** mit nachtaktiven Fischen
 - [ ] 🧬 **Fisch-Zucht** — zwei Fische kreuzen → neue Varianten
+- [ ] 🦈 **Raubfische & Spieltiefe** — manche Arten sind Räuber: sobald sie ausgewachsen sind, jagen und fressen sie kleinere Mitbewohner (die dann endgültig verschwinden!); man muss also gezielt planen, welche Fische zusammen ins Becken dürfen — Warnhinweise beim Pack-Öffnen, evtl. Trennscheiben oder separater Raubtier-Tank als Gegenmaßnahme
+- [ ] 🐟 **Schwarmfische** — manche Arten brauchen ≥3 Artgenossen, sonst verkümmern sie; im Schwarm gibt es Einkommens-Boni
+- [ ] 🤒 **Krankheiten & Parasiten** — kranke Fische (Flecken, langsames Schwimmen) müssen behandelt werden, sonst stecken sie andere an
+- [ ] ⚔️ **Revierverhalten** — rivalisierende Fische derselben Art kämpfen um Reviere; die Beckenbesetzung will geplant sein
+- [ ] 🤝 **Symbiosen** — Putzerfische heilen andere, bestimmte Arten-Paare geben Kombi-Boni
+- [ ] ⭐ **Fisch-Alter & Trophäen** — sehr alte Fische werden wertvoller, sterben aber irgendwann: verkaufen oder behalten?
+- [ ] 🔍 **Entdeckungen nach Jahres- & Tageszeit** — seltene Arten zeigen sich nur nachts, zu bestimmten Jahreszeiten oder in Verstecken; Beobachten wird belohnt
+- [ ] ⚖️ **Balancing & Schwierigkeitsgrad** — Einkommensraten und Wachstumszeiten weiter feinjustieren (längerfristige Progression statt schnellem Reichtum), Pack-Preise & Verkaufswerte gegeneinander abstimmen, später evtl. wählbare Schwierigkeitsstufen
 - [ ] 🎯 **Tägliche Aufgaben** für Bonus-Münzen
+- [ ] 🎨 **Kunstprojekt-Modus** — das Aquarium spiegelt die Außenwelt: echtes lokales Wetter im Tank (Regen, Sturm, Hitze via Open-Meteo, ohne API-Key), Tag/Nacht nach lokaler Sonnenzeit, Standort-Fauna & saisonale Events; „Füttere das Aquarium": Nachrichtentext einfügen → Buzzwords werden zu Fischen
+- [ ] 🛠️ **Fisch-Editor bei besonderen Ereignissen** — eigene Fische modular zusammenbauen: jeder Fisch besteht aus Segmenten (Körperform, Schwanz-, Rücken- & Brustflossen, Augen, Muster), die einzeln wählbar und frei einfärbbar sind; freigeschaltet z.B. an Feiertagen, Meilensteinen oder Community-Events
+- [ ] 🌱 **Pflanzenpflege** — Pflanzen wachsen mit der Zeit und müssen zurückgeschnitten werden; Algen wachsen an der Scheibe (abwischen!) und Wasserlinsen breiten sich an der Oberfläche aus — vernachlässigte Pflege trübt das Becken, Schnittgut bringt Münzen
+- [ ] 🗞️ **News-Ökosystem (optional, benötigt eigenen Webserver/Proxy wegen CORS)** — RSS-Schlagzeilen bekannter Nachrichtenseiten werden live zu Buzzword-Fischen (Größe = Häufigkeit), Sentiment färbt das Wasser, dominante Themen werden zu Haien
 
 Contributions welcome! 🎉
 

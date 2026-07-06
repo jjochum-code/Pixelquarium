@@ -1,0 +1,253 @@
+// Pixelquarium — species data & procedural pixel sprite renderer
+// Plain script (no modules) so the game works from file:// without a web server.
+window.PQ_DATA = (function () {
+
+const RARITIES = [
+  { id: 'common',    en: 'Common',    de: 'Gewöhnlich',    color: '#a9b6c6', inc: 0.1,  grow: 480,   size: 1.0 },
+  { id: 'uncommon',  en: 'Uncommon',  de: 'Ungewöhnlich',  color: '#5fd068', inc: 0.3,  grow: 1200,  size: 1.1 },
+  { id: 'rare',      en: 'Rare',      de: 'Selten',        color: '#4aa8ff', inc: 0.9,  grow: 2400,  size: 1.2 },
+  { id: 'epic',      en: 'Epic',      de: 'Episch',        color: '#c05aff', inc: 2.5,  grow: 4800,  size: 1.35 },
+  { id: 'legendary', en: 'Legendary', de: 'Legendär',      color: '#ffb63d', inc: 8,    grow: 9600,  size: 1.5 },
+  { id: 'mythic',    en: 'Mythic',    de: 'Mythisch',      color: '#ff5db1', inc: 30,   grow: 19200, size: 1.7 },
+];
+const RARITY_BY_ID = Object.fromEntries(RARITIES.map(r => [r.id, r]));
+
+const PALS = [
+  ['#ff5a4e', '#ffd9a0', '#ff9d2e'],
+  ['#3f8cff', '#bfe3ff', '#7fd8ff'],
+  ['#41c463', '#d8f7a1', '#2e8b57'],
+  ['#ffb02e', '#fff1b8', '#ff7a1a'],
+  ['#b45cff', '#ffd6f2', '#7a3cff'],
+  ['#22c9c9', '#ccfff4', '#0f8f96'],
+  ['#ff6fb0', '#ffe3f1', '#d63384'],
+  ['#8a97ff', '#e0e4ff', '#5560d6'],
+  ['#c9d64f', '#f4ffd0', '#8ba32c'],
+  ['#ff8b5e', '#ffe8d1', '#d95a2b'],
+  ['#59d9ff', '#e8fbff', '#2a9fd6'],
+  ['#a0e060', '#eaffc9', '#5aa832'],
+  ['#e05a8a', '#ffd1e0', '#a83262'],
+  ['#6fd6a8', '#e3fff2', '#2f9e77'],
+];
+const MYTHIC_PALS = [
+  ['#ffd94a', '#fff7cc', '#ff9d2e'],
+  ['#7b6bff', '#ffb8f6', '#3dd9ff'],
+  ['#ff4a6b', '#ffd94a', '#7b2bff'],
+  ['#2ee6a8', '#fffb9d', '#1a7bff'],
+];
+const SHINY_PAL = ['#ffd94a', '#fffef0', '#ffa41c'];
+
+const ADJ = [
+  ['Ruby', 'Rubin'], ['Azure', 'Azur'], ['Jade', 'Jade'], ['Gold', 'Gold'], ['Neon', 'Neon'],
+  ['Coral', 'Korallen'], ['Honey', 'Honig'], ['Frost', 'Frost'], ['Ember', 'Glut'], ['Moss', 'Moos'],
+  ['Candy', 'Bonbon'], ['Storm', 'Sturm'], ['Rose', 'Rosen'], ['Night', 'Nacht'], ['Sun', 'Sonnen'],
+  ['Ghost', 'Geister'], ['Royal', 'Königs'], ['Lava', 'Lava'], ['Star', 'Sternen'], ['Berry', 'Beeren'],
+  ['Pearl', 'Perl'], ['Mint', 'Minz'],
+];
+// [en, de, shape]
+const NOUN = [
+  ['Guppy', 'Guppy', 'tiny'], ['Tetra', 'Tetra', 'tiny'], ['Danio', 'Bärbling', 'tiny'],
+  ['Minnow', 'Elritze', 'long'], ['Goby', 'Grundel', 'long'], ['Wrasse', 'Lippfisch', 'long'],
+  ['Perch', 'Barsch', 'oval'], ['Snapper', 'Schnapper', 'oval'], ['Carp', 'Karpfen', 'oval'],
+  ['Catfish', 'Wels', 'flat'], ['Flounder', 'Flunder', 'flat'],
+  ['Discus', 'Diskus', 'tall'], ['Angelfish', 'Skalar', 'angel'], ['Betta', 'Kampffisch', 'angel'],
+  ['Puffer', 'Kugelfisch', 'puffer'], ['Blowfish', 'Igelfisch', 'puffer'],
+  ['Eel', 'Aal', 'eel'], ['Loach', 'Schmerle', 'eel'],
+  ['Shark', 'Hai', 'shark'], ['Moonfish', 'Mondfisch', 'round'], ['Sunfish', 'Sonnenbarsch', 'round'],
+];
+
+const SHAPE_DEF = {
+  round:  { rx: 5, ry: 5, tail: 3 },
+  oval:   { rx: 6, ry: 4, tail: 3 },
+  long:   { rx: 8, ry: 3, tail: 3 },
+  flat:   { rx: 7, ry: 2, tail: 3 },
+  tall:   { rx: 4, ry: 6, tail: 3 },
+  tiny:   { rx: 3, ry: 2, tail: 2 },
+  shark:  { rx: 8, ry: 3, tail: 3, dorsal: true },
+  angel:  { rx: 4, ry: 5, tail: 2, angel: true },
+  puffer: { rx: 5, ry: 5, tail: 2, spikes: true },
+  eel:    { rx: 9, ry: 2, tail: 2 },
+};
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const COUNTS = { common: 30, uncommon: 24, rare: 18, epic: 13, legendary: 9, mythic: 6 };
+
+const SPECIES = (() => {
+  const rng = mulberry32(20260704);
+  const arr = [];
+  const usedName = new Set();
+  let id = 0;
+  for (const r of RARITIES) {
+    for (let k = 0; k < COUNTS[r.id]; k++) {
+      let a, n, en;
+      let guard = 0;
+      do {
+        a = ADJ[Math.floor(rng() * ADJ.length)];
+        n = NOUN[Math.floor(rng() * NOUN.length)];
+        en = a[0] + ' ' + n[0];
+      } while (usedName.has(en) && ++guard < 500);
+      usedName.add(en);
+      const pals = r.id === 'mythic' ? MYTHIC_PALS : PALS;
+      const pal = pals[Math.floor(rng() * pals.length)];
+      const pattern = ['solid', 'stripes', 'dots', 'belly', 'back'][Math.floor(rng() * 5)];
+      const inc = Math.round(r.inc * (0.75 + rng() * 0.6) * 100) / 100;
+      arr.push({
+        id: 's' + (id++),
+        en, de: a[1] + '-' + n[1],
+        rarity: r.id,
+        shape: n[2],
+        pal, pattern,
+        inc,
+        sell: Math.round(inc * 600),
+        grow: Math.round(r.grow * (0.85 + rng() * 0.3)),
+        size: r.size,
+      });
+    }
+  }
+  return arr;
+})();
+const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
+
+// ---- pixel sprite rendering ----
+const SPR_W = 32, SPR_H = 24;
+const OUTLINE = '#20264a';
+
+function hex2rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+function rgb2hex(r, g, b) { return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+function shade(hex, f) { // f<1 darker, f>1 lighter (mixes toward white)
+  const [r, g, b] = hex2rgb(hex);
+  if (f <= 1) return rgb2hex(r * f, g * f, b * f);
+  const k = f - 1;
+  return rgb2hex(r + (255 - r) * k, g + (255 - g) * k, b + (255 - b) * k);
+}
+
+function makeSprite(sp, shiny) {
+  const W = SPR_W, H = SPR_H, cx = 18, cy = 12;
+  const d = SHAPE_DEF[sp.shape] || SHAPE_DEF.oval;
+  const g = new Array(W * H).fill(null);
+  const set = (x, y, c) => {
+    x = Math.round(x); y = Math.round(y);
+    if (x >= 0 && x < W && y >= 0 && y < H) g[y * W + x] = c;
+  };
+  const pal = shiny ? SHINY_PAL : sp.pal;
+  const c1 = pal[0], c2 = pal[1], c3 = pal[2];
+  const c1d = shade(c1, 0.72), c1l = shade(c1, 1.35);   // body shadow / highlight
+  const c2d = shade(c2, 0.8);
+  const c3d = shade(c3, 0.7), c3l = shade(c3, 1.3);     // fin shadow / highlight
+  const inB = (x, y) => {
+    const nx = (x - cx) / d.rx, ny = (y - cy) / d.ry;
+    return nx * nx + ny * ny <= 1.05;
+  };
+  // forked tail (left side) with ray detail
+  const bx = cx - d.rx;
+  for (let i = 0; i <= d.tail + 1; i++) {
+    const half = Math.min(i, d.ry);
+    for (let y = cy - half; y <= cy + half; y++) {
+      if (i >= 2 && Math.abs(y - cy) < half - 1 && i === d.tail + 1) continue; // fork notch
+      set(bx - i, y, (y - cy + i) % 2 ? c3 : c3d); // alternating fin rays
+    }
+  }
+  // body + pattern + shading
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!inB(x, y)) continue;
+    let c = c1;
+    if (sp.pattern === 'belly' && y > cy + d.ry * 0.25) c = c2;
+    else if (sp.pattern === 'back' && y < cy - d.ry * 0.25) c = c2;
+    else if (sp.pattern === 'stripes' && ((x + 100) % 4) < 2) c = c2;
+    else if (sp.pattern === 'dots' && (x % 4 === 1 && y % 3 === 1)) c = c2;
+    // shading: light along back, dark along belly edge
+    const ny = (y - cy) / d.ry;
+    if (ny < -0.55) c = c === c2 ? shade(c2, 1.25) : c1l;
+    else if (ny > 0.62) c = c === c2 ? c2d : c1d;
+    set(x, y, c);
+  }
+  // gill line (vertical curve near head)
+  const gx = cx + Math.round(d.rx * 0.42);
+  for (let y = cy - Math.round(d.ry * 0.55); y <= cy + Math.round(d.ry * 0.55); y++) {
+    if (inB(gx, y)) set(gx, y, c1d);
+  }
+  // dorsal fin — all fish get one; shark gets a big one
+  if (d.dorsal) {
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j <= i; j++)
+        set(cx - 1 - j, cy - d.ry - 4 + i, j % 2 ? c3 : c3d);
+  } else if (!d.angel && !d.spikes) {
+    const dw = Math.max(3, Math.round(d.rx * 0.6));
+    for (let i = 0; i < dw; i++) {
+      const fh2 = i < dw / 2 ? 2 : 1;
+      for (let j = 1; j <= fh2; j++) set(cx - 1 - i + Math.round(dw / 2), cy - d.ry - j, i % 2 ? c3 : c3l);
+    }
+    // small anal fin
+    set(cx - 2, cy + d.ry, c3d); set(cx - 3, cy + d.ry + 1, c3); set(cx - 2, cy + d.ry + 1, c3d);
+  }
+  // angel fins (top+bottom swept, layered colors)
+  if (d.angel) {
+    for (let i = 1; i <= 4; i++) {
+      set(cx - i, cy - d.ry - i + 1, i % 2 ? c3 : c3l); set(cx - i - 1, cy - d.ry - i + 1, c3d);
+      set(cx - i, cy + d.ry + i - 1, i % 2 ? c3 : c3l); set(cx - i - 1, cy + d.ry + i - 1, c3d);
+    }
+  }
+  // puffer spikes
+  if (d.spikes) {
+    for (let k = 0; k < 10; k++) {
+      const ang = k * Math.PI / 5;
+      set(cx + Math.cos(ang) * (d.rx + 1.4), cy + Math.sin(ang) * (d.ry + 1.4), k % 2 ? c3 : c3d);
+    }
+  }
+  // pectoral fin (bigger, two-tone)
+  set(cx, cy + 1, c3l); set(cx, cy + 2, c3); set(cx - 1, cy + 2, c3); set(cx - 1, cy + 3, c3d);
+  if (inB(cx - 2, cy + 3)) set(cx - 2, cy + 3, c3d);
+  // mouth
+  const mx = cx + d.rx - 1, my = cy + Math.max(1, Math.round(d.ry * 0.3));
+  if (inB(mx, my)) { set(mx, my, c1d); if (inB(mx - 1, my)) set(mx - 1, my, c1d); }
+  // eye (2x2 white + pupil + tiny highlight)
+  const ex = cx + d.rx - 3, ey = cy - Math.max(1, Math.round(d.ry * 0.35));
+  set(ex, ey, '#ffffff'); set(ex + 1, ey, '#ffffff'); set(ex, ey + 1, '#ffffff');
+  set(ex + 1, ey + 1, '#101425'); set(ex + 1, ey - 1, c1l);
+  // shiny sparkles
+  if (shiny) {
+    set(cx - 2, cy - 2, '#ffffff'); set(cx + 2, cy + 1, '#ffffff'); set(cx - 4, cy + 2, '#ffffff');
+  }
+  // outline pass
+  const g2 = g.slice();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (g[i]) continue;
+    if ((x > 0 && g[i - 1]) || (x < W - 1 && g[i + 1]) || (y > 0 && g[i - W]) || (y < H - 1 && g[i + W]))
+      g2[i] = OUTLINE;
+  }
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const col = g2[y * W + x];
+    if (col) { ctx.fillStyle = col; ctx.fillRect(x, y, 1, 1); }
+  }
+  return c;
+}
+
+const urlCache = new Map();
+function spriteDataUrl(sp, shiny, scale) {
+  scale = scale || 5;
+  const key = sp.id + (shiny ? '!' : '') + scale;
+  if (urlCache.has(key)) return urlCache.get(key);
+  const s = makeSprite(sp, shiny);
+  const c = document.createElement('canvas');
+  c.width = SPR_W * scale; c.height = SPR_H * scale;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(s, 0, 0, c.width, c.height);
+  const u = c.toDataURL();
+  urlCache.set(key, u);
+  return u;
+}
+
+return { RARITIES, RARITY_BY_ID, SPECIES, SPECIES_BY_ID, SHINY_PAL, SPR_W, SPR_H, makeSprite, spriteDataUrl };
+})();
