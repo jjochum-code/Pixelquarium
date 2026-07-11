@@ -1,0 +1,81 @@
+// Pixelquarium — Übersetzungen & Formatierung
+// Neue Sprache: PQ.i18n.addLanguage('fr', {...}) oder Eintrag in LANGS.
+// Fehlende Keys fallen automatisch auf Englisch zurück — eine unvollständige
+// Übersetzung bricht nichts.
+window.PQ = window.PQ || {};
+
+PQ.i18n = (function () {
+  const LANGS = {
+    de: {
+      shop: 'Pack-Shop', settings: 'Optionen', shopTitle: 'Fisch-Packs',
+      feed: 'Füttern', close: 'Schließen', ok: 'Weiter', revealTitle: 'Neue Fische!',
+      growth: 'Wachstum', income: 'Einkommen', sellFor: 'Verkaufen für',
+      shiny: 'SHINY', export: 'Export', import: 'Import', reset: 'Spielstand löschen', confirm: 'Sicher? Nochmal klicken',
+      lang: 'Sprache: Deutsch', paletteB: 'Farben: Bunt & Knallig', paletteP: 'Farben: Pastell & Soft',
+      soundOn: 'Sound: An', soundOff: 'Sound: Aus',
+      tankFull: 'Aquarium voll! Verkaufe Fische.', notEnough: 'Nicht genug Münzen!',
+      offline: 'Willkommen zurück! Offline verdient: ', sold: 'Verkauft: +', fed: 'Fütterungszeit! 60s Wachstums-Boost',
+      imported: 'Spielstand geladen!', badFile: 'Datei ungültig.', fishLabel: 'Fische',
+      packBasic: 'Basis-Pack', packDeluxe: 'Deluxe-Pack', packPremium: 'Premium-Pack',
+      descBasic: '3 Fische. Meist gewöhnlich, mit etwas Glück mehr.',
+      descDeluxe: '3 Fische. Gute Chancen auf Selten & Episch.',
+      descPremium: '3 Fische. Nur Selten oder besser. Beste Shiny-Chance!',
+      adult: 'Ausgewachsen',
+      predator: 'RAUBFISCH', predRisk: 'Raubfisch-Risiko', eaten: ' wurde gefressen!', hp: 'Zustand',
+      resetShort: 'Reset', confirmShort: 'Sicher?',
+      itemsTitle: 'Gegenstände', owned: 'Gekauft', deco: 'Deko', upgrade: 'Upgrade',
+      place: 'Platzieren', decoRemoved: 'Deko entfernt — im Shop wieder platzierbar',
+      itemsHint: 'Deko im Tank: Ziehen zum Verschieben, Rechtsklick zum Entfernen.',
+      itemStatue: 'Stein-Statue', itemDescStatue: 'Deko: alte Statue fürs Aquarium.',
+      itemChest: 'Schatztruhe', itemDescChest: 'Deko: blubbernde Schatztruhe.',
+      itemFilter: 'Wasserfilter', itemDescFilter: '+15% Einkommen.',
+      itemTankXL: 'Tank-Ausbau', itemDescTankXL: '+5 Fischplätze.',
+      itemMedkit: 'Aqua-Apotheke', itemDescMedkit: 'Fische heilen 3× schneller.',
+    },
+    en: {
+      shop: 'Pack Shop', settings: 'Options', shopTitle: 'Fish Packs',
+      feed: 'Feed', close: 'Close', ok: 'Continue', revealTitle: 'New fish!',
+      growth: 'Growth', income: 'Income', sellFor: 'Sell for',
+      shiny: 'SHINY', export: 'Export', import: 'Import', reset: 'Delete save', confirm: 'Sure? Click again',
+      lang: 'Language: English', paletteB: 'Colors: Bright & Bold', paletteP: 'Colors: Pastel & Soft',
+      soundOn: 'Sound: On', soundOff: 'Sound: Off',
+      tankFull: 'Tank is full! Sell some fish.', notEnough: 'Not enough coins!',
+      offline: 'Welcome back! Earned offline: ', sold: 'Sold: +', fed: 'Feeding time! 60s growth boost',
+      imported: 'Save loaded!', badFile: 'Invalid file.', fishLabel: 'Fish',
+      packBasic: 'Basic Pack', packDeluxe: 'Deluxe Pack', packPremium: 'Premium Pack',
+      descBasic: '3 fish. Mostly common, maybe lucky.',
+      descDeluxe: '3 fish. Good odds for Rare & Epic.',
+      descPremium: '3 fish. Rare or better only. Best shiny odds!',
+      adult: 'Adult',
+      predator: 'PREDATOR', predRisk: 'Predator risk', eaten: ' was eaten!', hp: 'Health',
+      resetShort: 'Reset', confirmShort: 'Sure?',
+      itemsTitle: 'Items', owned: 'Owned', deco: 'Deco', upgrade: 'Upgrade',
+      place: 'Place', decoRemoved: 'Deco removed — place it again in the shop',
+      itemsHint: 'Deco in the tank: drag to move, right-click to remove.',
+      itemStatue: 'Stone Statue', itemDescStatue: 'Deco: an old statue for the tank.',
+      itemChest: 'Treasure Chest', itemDescChest: 'Deco: a bubbling treasure chest.',
+      itemFilter: 'Water Filter', itemDescFilter: '+15% income.',
+      itemTankXL: 'Tank Upgrade', itemDescTankXL: '+5 fish slots.',
+      itemMedkit: 'Aqua Medkit', itemDescMedkit: 'Fish heal 3× faster.',
+    },
+  };
+
+  // Aktive Sprache lebt im Spielstand (PQ.state.S.lang) — hier nur lesen.
+  const lang = () => (PQ.state ? PQ.state.S.lang : 'de');
+
+  function t(key) {
+    const L = LANGS[lang()] || LANGS.en;
+    return L[key] !== undefined ? L[key] : (LANGS.en[key] !== undefined ? LANGS.en[key] : key);
+  }
+  function addLanguage(id, dict) { LANGS[id] = dict; }
+  function languages() { return Object.keys(LANGS); }
+  function nextLang() { // zyklisch durch alle registrierten Sprachen
+    const ids = languages();
+    return ids[(ids.indexOf(lang()) + 1) % ids.length];
+  }
+  const locale = () => (lang() === 'de' ? 'de-DE' : 'en-US');
+  const fmt = (n) => Math.floor(n).toLocaleString(locale());
+  const fmtInc = (v) => (v < 10 ? v.toFixed(2).replace('.', lang() === 'de' ? ',' : '.') : fmt(v)) + '/s';
+
+  return { t, addLanguage, languages, nextLang, lang, fmt, fmtInc };
+})();

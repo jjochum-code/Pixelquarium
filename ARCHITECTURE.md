@@ -1,0 +1,111 @@
+# Pixelquarium — Architektur
+
+Vanilla JS, kein Build-Step, läuft direkt von `file://`. Module sind plain
+Scripts, die sich unter dem `PQ.*`-Namespace registrieren und in
+Abhängigkeits-Reihenfolge in `index.html` geladen werden.
+
+## Module
+
+| Datei | Namespace | Verantwortung |
+|---|---|---|
+| `fishdata.js` | `PQ_DATA` | Spezies-Daten, Raritäten, prozeduraler Pixel-Sprite-Renderer |
+| `js/config.js` | `PQ.config` | **Alle** Gameplay-Zahlen: Packs, Preise, Raten, Caps |
+| `js/events.js` | `PQ.events` | Minimaler Pub/Sub-Bus (`on`, `emit`) — entkoppelt Logik von UI |
+| `js/i18n.js` | `PQ.i18n` | Übersetzungen (`t(key)` mit EN-Fallback), Zahlformatierung |
+| `js/state.js` | `PQ.state` | Spielzustand `S`, UI-Session, Save/Load mit **versionierten Migrationen**, Import/Export/Reset, Offline-Fortschritt |
+| `js/sound.js` | `PQ.sound` | WebAudio; Sounds als Daten-Registry `SOUNDS` |
+| `js/economy.js` | `PQ.economy` | Spielregeln: Einkommen, Verkauf, Packs, Füttern, Klick-Bonus, Sim-Step |
+| `js/fishsim.js` | `PQ.fishsim` | Verhalten & Physik: Fischbewegung, Pellets, Blasen, FX, Hit-Tests — zeichnet nichts |
+| `js/renderer.js` | `PQ.renderer` | Canvas-Loop mit **Layer-System** (`registerLayer`) |
+| `js/ui.js` | `PQ.ui` | Einziger DOM-Zugriff: HUD, Modals, Shop, Detail-Panel, Optionen |
+| `js/main.js` | — | Boot: load → ui.init → renderer.start → Timer |
+
+## Datenfluss
+
+```
+UI-Klick ──► economy/state (mutiert S) ──► emit('hud'/'toast'/'sfx'/…)
+                                              │
+              ui.js, sound.js, fishsim.js ◄───┘  (Listener)
+renderer-Loop ──► liest S + fishsim.sim, zeichnet Layer für Layer
+```
+
+Events (siehe Kopf von `js/events.js`): `sfx`, `toast`, `hud`, `reveal`,
+`fish-removed`, `fx`, `feed`, `offline`, `anim-reset`.
+
+## Erweiterungs-Rezepte
+
+**Neues Pack** — Eintrag in `PQ.config.PACKS` + i18n-Keys `pack<Id>`/`desc<Id>`
+in allen Sprachen. Shop rendert automatisch.
+
+**Neue Sprache** — `PQ.i18n.addLanguage('fr', {...})` oder Eintrag in `LANGS`.
+Fehlende Keys fallen auf Englisch zurück; der Sprach-Button rotiert
+automatisch durch alle registrierten Sprachen.
+
+**Neue Fischart/Rarität** — `RARITIES`/`COUNTS`/`NOUN`/`SHAPE_DEF` in
+`fishdata.js`; Sprites entstehen prozedural.
+
+**Neues visuelles Element** (Deko, Wetter, Tag/Nacht) —
+`PQ.renderer.registerLayer('name', drawFn, 'vorLayer')`; `drawFn(ctx, env)`
+bekommt `{w, h, sandY, dt, tsec, pastel}`. Bestehende Layer bleiben unberührt.
+
+**Neuer Sound** — Eintrag in `SOUNDS` (`js/sound.js`), abspielen via
+`PQ.events.emit('sfx', 'name')`.
+
+**Neues Statusfeld am Spielstand** (z.B. Hunger, Achievements) —
+1. Default in `fresh()` (`js/state.js`), 2. Feld in `serialize()`,
+3. `SAVE_VERSION` in `config.js` erhöhen, 4. Migration in `MIGRATIONS`
+eintragen (`1: (sv) => ({ ...sv, hunger: {}, v: 2 })`). Alte Saves werden
+beim Laden schrittweise migriert.
+
+**Balancing/Progression** — zentrale Schrauben in `js/config.js`:
+`ECON.incomeScale` / `sellScale` / `growScale` skalieren global Einkommen,
+Verkaufswerte und Wachstumszeiten.
+
+**Deko-Position** — `S.decoPos[itemId] = {x, y}` (Anteile von Breite/Höhe,
+Anker Boden-Mitte); `null` = gekauft, aber nicht im Tank. Drag & Drop und
+Rechtsklick-Entfernen in `js/ui.js`, Trefferflächen in `sim.decoRects`.
+
+**Neues Feature-Modul** (Quests, Achievements) — eigene Datei `js/quests.js`,
+in `index.html` vor `main.js` einbinden, an Events hängen
+(`PQ.events.on('fish-removed', …)`) und eigene Events emittieren.
+Bestehende Module müssen nicht angefasst werden.
+
+## Konventionen
+
+- Nur `js/state.js` berührt `localStorage`; nur `js/ui.js` berührt das DOM.
+- Balancing-Zahlen gehören nach `js/config.js`, nicht inline in Logik.
+- Logik ruft nie direkt UI auf — immer über Events.
+- `PQ.state.S` ist objekt-stabil (wird gemutet, nie ersetzt) — Module dürfen
+  die Referenz cachen.
+
+## Gameplay-Mechaniken (Kurzreferenz)
+
+- **Verdeckte Identität**: Artname erst sichtbar, wenn `f.g >= 1` (ausgewachsen);
+  vorher „???“ (`economy.dispName`). Shiny (Optik + Multiplikatoren) greift erst
+  ausgewachsen (`economy.shinyOn`).
+- **Raubfische**: Arten mit `pred: true` (`fishdata.js`: Hai, Schnapper,
+  Kampffisch, Aal). Ausgewachsen fressen sie kein Futter, sondern greifen bei
+  Hunger andere Fische an — auch andere Raubfische (`fishsim` jagt,
+  `economy.biteFish` verrechnet
+  Schaden über `f.hp`; bei `hp <= 0` stirbt der Fisch). Tuning in
+  `PQ.config.PRED`. Frühwarnzeichen: rötliche Pupille + Scheinangriffe als
+  Jungfisch. Raubfisch-Arten sind beim Ziehen stark untergewichtet
+  (`PRED.spawnWeight`). Der Shop zeigt pro Pack das ehrlich berechnete Risiko
+  (`economy.packPredRisk`). Futter heilt Bisswunden (`ECON.pelletHeal`).
+- **Höhlenbewohner**: Arten mit `cave: true` (am Ende von `fishdata.js`
+  explizit angehängt, damit die prozedurale Generierung stabil bleibt). Sie
+  leben am Lochstein (`drawRockHoles` in `renderer.js`, Positionen in
+  `sim.holes`), machen nur kurze Ausflüge, holen Futter nur in Lochnähe und
+  sind im Loch (`a.inHole`) vor Raubfischen sicher.
+- **Wasseroberfläche**: `surface`-Layer (oberster) mit Wellenlinie und
+  driftenden Wasserlinsen; Fische bleiben darunter (Clamp in `fishsim.js`).
+- **Itemshop**: `PQ.config.ITEMS` (Deko + Upgrades). `economy.buyItem/hasItem`;
+  Effekte (`incomeMult`, `capacity`, `hpRegenMult`) wertet `economy.itemMult`/
+  `tankCap()` aus. Deko zeichnet der `deco`-Layer in `renderer.js`. Neues Item:
+  Eintrag in `ITEMS` + i18n-Keys `item<Id>`/`itemDesc<Id>` (+ ggf. Zeichnung
+  in `drawDeco` oder neuer effect-Key in `economy.js`).
+
+## Hinweis
+
+`Pixelquarium.dc.html` (Projekt-Root) ist nur noch ein dünner Wrapper, der
+`repo/index.html` einbettet — es gibt eine einzige Spiellogik in `repo/`.

@@ -1,0 +1,76 @@
+// Pixelquarium — zentrale Konfiguration & Tuning
+// Alle Gameplay-Zahlen leben hier. Neue Packs, andere Preise, Balancing:
+// nur diese Datei anfassen, keine Logik.
+window.PQ = window.PQ || {};
+
+PQ.config = {
+  GAME_VERSION: '0.6.0',  // siehe CHANGELOG.md
+  SAVE_KEY: 'pixelquarium.save',
+  SAVE_VERSION: 4,
+  AUTOSAVE_MS: 5000,
+  SIM_MS: 500,
+
+  TANK_CAP: 15,
+  START_COINS: 250,
+  PLANT_DEFAULTS: [0.4, 0.35, 0.45, 0.3, 0.4],
+
+  ECON: {
+    // Globale Progressions-Schrauben — kleiner/größer = längeres Spiel
+    incomeScale: 0.4,     // dämpft ALLE Einkommen
+    sellScale: 0.6,       // dämpft ALLE Verkaufswerte
+    growScale: 1.6,       // streckt ALLE Wachstumszeiten
+    packSize: 3,          // Fische pro Pack
+    feedBase: 30,         // Mindestkosten fürs Füttern
+    feedPerFish: 20,      // Fütterkosten pro Fisch
+    feedPellets: 14,      // Pellets pro Fütterung
+    boostMs: 60000,       // Dauer des Wachstums-Boosts
+    boostMult: 2,         // Wachstums-Multiplikator während Boost
+    clickBonusMult: 4,    // Klick-Bonus = Einkommen/s * Faktor
+    clickCooldownMs: 60000,
+    pelletGrowth: 0.006,  // Wachstum pro gefressenem Pellet
+    pelletHeal: 0.15,     // Heilung (hp) pro gefressenem Pellet — Füttern heilt schnell
+    offlineRate: 0.2,     // Anteil des Einkommens offline
+    offlineCapS: 6 * 3600,
+    plantRegrowS: 43200,  // Sekunden bis Pflanze voll nachgewachsen (langsam)
+    plantOfflineCapS: 48 * 3600,
+    plantTrimTo: 0.15,    // minimaler Wachstumswert (tiefer geht Schneiden nicht)
+    plantTrimStep: 0.18,  // so viel Wachstum nimmt EIN Schnitt weg — mehrfach klicken!
+    shinyIncMult: 8,      // Einkommens-Multiplikator für Shiny
+    shinySellMult: 10,    // Verkaufs-Multiplikator für Shiny
+  },
+
+  // Raubfische (Arten mit pred:true in fishdata.js): fressen ausgewachsen
+  // kein Futter mehr, sondern greifen andere Fische an.
+  PRED: {
+    spawnWeight: 0.22,    // Raubfisch-Arten werden beim Ziehen so stark untergewichtet (1 = normal)
+    hungerMinS: 20,       // Mindestabstand zwischen Angriffen (Sekunden)
+    hungerVarS: 25,       // + Zufallsanteil
+    biteDmg: 0.34,        // Schaden pro Biss (1.0 = volle Gesundheit)
+    hpRegenPerS: 0.003,   // langsame Heilung angebissener Fische
+    babyLungeChance: 0.3, // Frühwarnzeichen: Scheinangriffe als Jungfisch
+  },
+
+  // Itemshop: Deko (rein optisch, eigener Render-Layer) und Upgrades
+  // (effect wird von js/economy.js ausgewertet). Neues Item: Eintrag anhängen
+  // + i18n-Keys item<Id> / itemDesc<Id> in allen Sprachen.
+  // Mögliche effect-Keys: incomeMult, capacity, hpRegenMult.
+  ITEMS: [
+    { id: 'statue', type: 'deco',    price: 400,  defaultPos: { x: 0.63, y: 0.96 } },
+    { id: 'chest',  type: 'deco',    price: 800,  defaultPos: { x: 0.30, y: 0.96 } },
+    { id: 'filter', type: 'upgrade', price: 1500, effect: { incomeMult: 1.15 } },
+    { id: 'tankXL', type: 'upgrade', price: 2500, effect: { capacity: 5 } },
+    { id: 'medkit', type: 'upgrade', price: 1200, effect: { hpRegenMult: 3 } },
+  ],
+
+  // Neues Pack: Eintrag anhängen. Der Shop rendert automatisch daraus.
+  // i18n-Keys: pack<Id> und desc<Id> (Id mit großem Anfangsbuchstaben)
+  // in ALLEN Sprachen in js/i18n.js ergänzen.
+  PACKS: [
+    { id: 'basic',   price: 150,  color: '#5fd068', shinyC: 0.02, prevRar: ['common', 'uncommon', 'rare'],
+      odds: { common: 0.62, uncommon: 0.25, rare: 0.09, epic: 0.03, legendary: 0.009, mythic: 0.001 } },
+    { id: 'deluxe',  price: 1400, color: '#4aa8ff', shinyC: 0.04, prevRar: ['uncommon', 'rare', 'epic'],
+      odds: { common: 0.28, uncommon: 0.34, rare: 0.24, epic: 0.10, legendary: 0.032, mythic: 0.008 } },
+    { id: 'premium', price: 9000, color: '#c05aff', shinyC: 0.08, prevRar: ['rare', 'epic', 'legendary'],
+      odds: { common: 0, uncommon: 0.22, rare: 0.35, epic: 0.26, legendary: 0.13, mythic: 0.04 } },
+  ],
+};

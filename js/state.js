@@ -1,0 +1,140 @@
+// Pixelquarium — Spielzustand & Persistenz
+// Einziger Ort, der localStorage anfasst. Neue Statusfelder:
+// 1. Default in fresh() ergänzen, 2. in serialize() aufnehmen,
+// 3. SAVE_VERSION in config.js erhöhen und Migration in MIGRATIONS eintragen.
+window.PQ = window.PQ || {};
+
+PQ.state = (function () {
+  const C = PQ.config, E = PQ.events;
+  let uid = 1;
+
+  function fresh() {
+    return {
+      coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
+      lang: 'de', palette: 'bright', sound: true, boostUntil: 0, items: [], decoPos: {},
+    };
+  }
+
+  const S = fresh();                            // persistenter Spielzustand
+  const session = { selId: null, confirmReset: false }; // flüchtiger UI-Zustand
+
+  // ---- Migrationen: alte Save-Versionen schrittweise auf aktuell heben ----
+  // Key = Version des eingehenden Saves, Funktion liefert nächsthöhere Version.
+  // Beispiel für später: 1: (sv) => ({ ...sv, hunger: {}, v: 2 })
+  const MIGRATIONS = {
+    0: (sv) => ({ // unversioniert -> v1: fehlende Felder mit Defaults füllen
+      ...sv,
+      coins: sv.coins || 0,
+      plants: Array.isArray(sv.plants)
+        ? sv.plants.concat(C.PLANT_DEFAULTS.slice(sv.plants.length))
+        : C.PLANT_DEFAULTS.slice(),
+      lang: sv.lang || 'de', palette: sv.palette || 'bright',
+      sound: sv.sound !== false, boostUntil: sv.boostUntil || 0,
+      v: 1,
+    }),
+    1: (sv) => ({ // v1 -> v2: Gesundheit (hp) pro Fisch für Raubfisch-Angriffe
+      ...sv,
+      fish: sv.fish.map((f) => ({ hp: 1, ...f })),
+      v: 2,
+    }),
+    2: (sv) => ({ ...sv, items: sv.items || [], v: 3 }), // v2 -> v3: Itemshop
+    3: (sv) => { // v3 -> v4: frei positionierbare Deko — gekaufte Deko an Standardposition.
+      // Einmalig in dieser Version: Münzen auf 0 (Rebalancing 0.6.0) — Fische,
+      // Items und Fortschritt bleiben unangetastet.
+      const decoPos = sv.decoPos || {};
+      for (const it of C.ITEMS) {
+        if (it.type === 'deco' && (sv.items || []).indexOf(it.id) >= 0 && !decoPos[it.id]) {
+          decoPos[it.id] = { x: it.defaultPos.x, y: it.defaultPos.y };
+        }
+      }
+      return { ...sv, decoPos, coins: 0, v: 4 };
+    },
+  };
+  function migrate(sv) {
+    let v = sv.v || 0;
+    let guard = 0;
+    while (v < C.SAVE_VERSION && MIGRATIONS[v] && ++guard < 100) {
+      sv = MIGRATIONS[v](sv);
+      v = sv.v;
+    }
+    return sv;
+  }
+
+  // ---- Speichern / Laden ----
+  function serialize() {
+    return {
+      v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants,
+      lang: S.lang, palette: S.palette, sound: S.sound, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos,
+      uid, last: Date.now(),
+    };
+  }
+  function save() {
+    localStorage.setItem(C.SAVE_KEY, JSON.stringify(serialize()));
+  }
+  function load() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(C.SAVE_KEY)); } catch (e) {}
+    if (!raw || !Array.isArray(raw.fish)) return false;
+    const sv = migrate(raw);
+    uid = sv.uid || (sv.fish.length + 1);
+    Object.assign(S, {
+      coins: sv.coins,
+      fish: sv.fish.filter((f) => window.PQ_DATA.SPECIES_BY_ID[f.sp]),
+      plants: sv.plants, lang: sv.lang, palette: sv.palette,
+      sound: sv.sound, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {},
+    });
+    applyOfflineProgress(sv.last);
+    return true;
+  }
+
+  // Offline-Fortschritt: Pflanzen wachsen nach, Fische wachsen,
+  // Einkommen wird anteilig gutgeschrieben.
+  function applyOfflineProgress(last) {
+    if (!last) return;
+    const EC = C.ECON, D = window.PQ_DATA;
+    const dtP = Math.min((Date.now() - last) / 1000, EC.plantOfflineCapS);
+    S.plants = S.plants.map((g) => Math.min(1, g + dtP / EC.plantRegrowS));
+    if (!S.fish.length) return;
+    const dt = Math.min((Date.now() - last) / 1000, EC.offlineCapS);
+    S.fish.forEach((f) => { f.g = Math.min(1, f.g + dt / (D.SPECIES_BY_ID[f.sp].grow * EC.growScale)); });
+    const earned = Math.floor(PQ.economy.totalInc() * dt * EC.offlineRate);
+    if (earned > 0) {
+      S.coins += earned;
+      E.emit('offline', earned);
+    }
+  }
+
+  // ---- Import / Export / Reset ----
+  function importJSON(text) {
+    try {
+      const sv = JSON.parse(text);
+      if (!Array.isArray(sv.fish)) throw new Error('bad');
+      localStorage.setItem(C.SAVE_KEY, text);
+      E.emit('anim-reset');
+      session.selId = null;
+      load();
+      return true;
+    } catch (err) { return false; }
+  }
+  function exportSave() {
+    save();
+    const blob = new Blob([localStorage.getItem(C.SAVE_KEY)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'pixelquarium-save.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  function reset() { // Einstellungen (Sprache, Farben, Sound) bleiben erhalten
+    localStorage.removeItem(C.SAVE_KEY);
+    E.emit('anim-reset');
+    uid = 1;
+    session.selId = null;
+    session.confirmReset = false;
+    Object.assign(S, fresh(), { lang: S.lang, palette: S.palette, sound: S.sound });
+  }
+
+  function nextId() { return 'f' + (uid++); }
+
+  return { S, session, save, load, reset, nextId, importJSON, exportSave };
+})();

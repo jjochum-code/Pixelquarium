@@ -43,16 +43,16 @@ const ADJ = [
   ['Ghost', 'Geister'], ['Royal', 'Königs'], ['Lava', 'Lava'], ['Star', 'Sternen'], ['Berry', 'Beeren'],
   ['Pearl', 'Perl'], ['Mint', 'Minz'],
 ];
-// [en, de, shape]
+// [en, de, shape, pred?] — pred=1: Raubfisch-Art (frisst ausgewachsen andere Fische)
 const NOUN = [
   ['Guppy', 'Guppy', 'tiny'], ['Tetra', 'Tetra', 'tiny'], ['Danio', 'Bärbling', 'tiny'],
   ['Minnow', 'Elritze', 'long'], ['Goby', 'Grundel', 'long'], ['Wrasse', 'Lippfisch', 'long'],
-  ['Perch', 'Barsch', 'oval'], ['Snapper', 'Schnapper', 'oval'], ['Carp', 'Karpfen', 'oval'],
+  ['Perch', 'Barsch', 'oval'], ['Snapper', 'Schnapper', 'oval', 1], ['Carp', 'Karpfen', 'oval'],
   ['Catfish', 'Wels', 'flat'], ['Flounder', 'Flunder', 'flat'],
-  ['Discus', 'Diskus', 'tall'], ['Angelfish', 'Skalar', 'angel'], ['Betta', 'Kampffisch', 'angel'],
+  ['Discus', 'Diskus', 'tall'], ['Angelfish', 'Skalar', 'angel'], ['Betta', 'Kampffisch', 'angel', 1],
   ['Puffer', 'Kugelfisch', 'puffer'], ['Blowfish', 'Igelfisch', 'puffer'],
-  ['Eel', 'Aal', 'eel'], ['Loach', 'Schmerle', 'eel'],
-  ['Shark', 'Hai', 'shark'], ['Moonfish', 'Mondfisch', 'round'], ['Sunfish', 'Sonnenbarsch', 'round'],
+  ['Eel', 'Aal', 'eel', 1], ['Loach', 'Schmerle', 'eel'],
+  ['Shark', 'Hai', 'shark', 1], ['Moonfish', 'Mondfisch', 'round'], ['Sunfish', 'Sonnenbarsch', 'round'],
 ];
 
 const SHAPE_DEF = {
@@ -103,6 +103,7 @@ const SPECIES = (() => {
         en, de: a[1] + '-' + n[1],
         rarity: r.id,
         shape: n[2],
+        pred: !!n[3],
         pal, pattern,
         inc,
         sell: Math.round(inc * 600),
@@ -113,6 +114,31 @@ const SPECIES = (() => {
   }
   return arr;
 })();
+
+// Höhlenbewohner: leben nur im Lochstein (Verhalten in js/fishsim.js, Stein in
+// js/renderer.js). Bewusst NACH der prozeduralen Generierung angehängt, damit
+// bestehende Spielstände/Arten unverändert bleiben.
+[
+  { en: 'Cave Goby',        de: 'Höhlengrundel',   rarity: 'uncommon', pal: ['#c9b8e8', '#efe6ff', '#8a7ab8'], pattern: 'belly' },
+  { en: 'Pale Cave Loach',  de: 'Bleiche Höhlenschmerle', rarity: 'rare', pal: ['#d8d2c4', '#f5f1e6', '#a89f8a'], pattern: 'stripes' },
+  { en: 'Ghost Cavefish',   de: 'Geister-Höhlenfisch', rarity: 'epic', pal: ['#bfe6ef', '#f0fcff', '#7fb0c0'], pattern: 'solid' },
+].forEach((cs, ci) => {
+  const r = RARITY_BY_ID[cs.rarity];
+  const inc = Math.round(r.inc * 1.2 * 100) / 100; // kleiner Bonus — schwerer zu füttern
+  SPECIES.push({
+    id: 's' + (SPECIES.length),
+    en: cs.en, de: cs.de,
+    rarity: cs.rarity,
+    shape: ci === 0 ? 'tiny' : 'eel',
+    pred: false,
+    cave: true, // lebt nur im Lochstein
+    pal: cs.pal, pattern: cs.pattern,
+    inc,
+    sell: Math.round(inc * 600),
+    grow: r.grow,
+    size: r.size * 0.85,
+  });
+});
 const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
 
 // ---- pixel sprite rendering ----
@@ -128,7 +154,7 @@ function shade(hex, f) { // f<1 darker, f>1 lighter (mixes toward white)
   return rgb2hex(r + (255 - r) * k, g + (255 - g) * k, b + (255 - b) * k);
 }
 
-function makeSprite(sp, shiny) {
+function makeSprite(sp, shiny, dmg) {
   const W = SPR_W, H = SPR_H, cx = 18, cy = 12;
   const d = SHAPE_DEF[sp.shape] || SHAPE_DEF.oval;
   const g = new Array(W * H).fill(null);
@@ -210,10 +236,39 @@ function makeSprite(sp, shiny) {
   // eye (2x2 white + pupil + tiny highlight)
   const ex = cx + d.rx - 3, ey = cy - Math.max(1, Math.round(d.ry * 0.35));
   set(ex, ey, '#ffffff'); set(ex + 1, ey, '#ffffff'); set(ex, ey + 1, '#ffffff');
-  set(ex + 1, ey + 1, '#101425'); set(ex + 1, ey - 1, c1l);
+  // Raubfische haben eine subtil rötliche Pupille — frühes Erkennungszeichen
+  set(ex + 1, ey + 1, sp.pred ? '#5c1020' : '#101425'); set(ex + 1, ey - 1, c1l);
   // shiny sparkles
   if (shiny) {
     set(cx - 2, cy - 2, '#ffffff'); set(cx + 2, cy + 1, '#ffffff'); set(cx - 4, cy + 2, '#ffffff');
+  }
+  // Bissspuren: sichtbarer Schaden (dmg 0/1/2, siehe economy.dmgLevel).
+  // Kleine fehlende Kerbe + dunkelroter Wundrand + Kratzspuren, damit es
+  // wie eine echte Verletzung wirkt statt wie ein fehlendes Sprite-Stück.
+  if (dmg > 0) {
+    const woundD = '#5c1020', wound = '#8a1a2b', woundL = '#b03042';
+    const bites = [
+      { x: cx - d.rx * 0.35, y: cy - d.ry + 0.6, r: 2.6 }, // Rücken
+      { x: cx - d.rx * 0.05, y: cy + d.ry - 0.6, r: 2.3 }, // Bauch
+    ];
+    for (let bi = 0; bi < Math.min(dmg, bites.length); bi++) {
+      const b = bites[bi];
+      const rIn = b.r - 1.3; // nur ein kleiner Kern fehlt wirklich
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (!g[i]) continue;
+        const dx = x - b.x, dy = y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= rIn * rIn) g[i] = null;
+        else if (d2 <= b.r * b.r) g[i] = (x + y) % 2 ? wound : woundD; // Wundrand
+        else if (d2 <= (b.r + 1.2) * (b.r + 1.2) && (x + y) % 3 === 0) g[i] = woundL; // gereizter Rand
+      }
+      // Kratzspuren, die von der Wunde wegziehen
+      for (let s = 1; s <= 3; s++) {
+        const sx = Math.round(b.x - 1 - s), sy = Math.round(b.y + (bi ? -1 : 1) * Math.ceil(s / 2));
+        if (sx >= 0 && sx < W && sy >= 0 && sy < H && g[sy * W + sx]) g[sy * W + sx] = s % 2 ? wound : woundD;
+      }
+    }
   }
   // outline pass
   const g2 = g.slice();
@@ -234,11 +289,12 @@ function makeSprite(sp, shiny) {
 }
 
 const urlCache = new Map();
-function spriteDataUrl(sp, shiny, scale) {
+function spriteDataUrl(sp, shiny, scale, dmg) {
   scale = scale || 5;
-  const key = sp.id + (shiny ? '!' : '') + scale;
+  dmg = dmg || 0;
+  const key = sp.id + (shiny ? '!' : '') + scale + ':' + dmg;
   if (urlCache.has(key)) return urlCache.get(key);
-  const s = makeSprite(sp, shiny);
+  const s = makeSprite(sp, shiny, dmg);
   const c = document.createElement('canvas');
   c.width = SPR_W * scale; c.height = SPR_H * scale;
   const ctx = c.getContext('2d');

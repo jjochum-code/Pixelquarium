@@ -20,6 +20,7 @@
     <button id="btn-shop" class="btn yellow"></button>
     <button id="btn-feed" class="btn green"></button>
     <button id="btn-settings" class="btn blue"></button>
+    <button id="btn-reset" class="btn red"></button>
   </header>
 
   <div id="tank">
@@ -32,6 +33,7 @@
       <div id="sel-badges"></div>
       <div class="row"><span id="l-growth"></span><span class="val" id="sel-grow"></span></div>
       <div class="bar"><div id="sel-growbar"></div></div>
+      <div class="row hidden" id="hp-row"><span id="l-hp"></span><span class="val hp" id="sel-hp"></span></div>
       <div class="row"><span id="l-income"></span><span class="gold" id="sel-inc"></span></div>
       <button id="sel-sell" class="btn red"></button>
     </div>
@@ -44,6 +46,9 @@
   <div class="modal-box">
     <h2 id="shop-title"></h2>
     <div id="packs"></div>
+    <h2 id="items-title" class="items-h"></h2>
+    <div id="items-hint" class="hint"></div>
+    <div id="items"></div>
     <button id="shop-close" class="btn blue"></button>
   </div>
 </div>
@@ -72,6 +77,16 @@
 <input type="file" id="import-file" accept=".json" hidden>
 
 <script src="fishdata.js"></script>
-<script src="game.js"></script>
+<!-- Module in Abhängigkeits-Reihenfolge (plain scripts, file://-tauglich) -->
+<script src="js/config.js"></script>
+<script src="js/events.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/economy.js"></script>
+<script src="js/fishsim.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

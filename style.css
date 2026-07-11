@@ -70,9 +70,11 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
   border-radius: 6px; border: 2px solid #070b1e; color: #0d1330;
 }
 .badge.shiny { background: #ffd94a; color: #3d2a00; }
+.badge.pred { background: #ff6b57; color: #3d0a00; }
 .row { font-family: 'VT323', monospace; font-size: 19px; color: #9fb4e8; display: flex; justify-content: space-between; }
 .row .val { color: #eaf2ff; }
 .row .gold { color: #ffd94a; }
+.row .hp { color: #ff8a78; }
 .bar { height: 14px; background: #0d1330; border: 3px solid #070b1e; border-radius: 7px; overflow: hidden; margin: 3px 0 8px 0; }
 #sel-growbar { height: 100%; background: #5fd068; width: 0; }
 #sel-sell { display: block; width: 100%; margin-top: 10px; padding: 7px; }
@@ -113,6 +115,16 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
 .pack-preview img { width: 50px; height: 38px; image-rendering: pixelated; }
 .pack .name { font-size: 19px; font-weight: 700; }
 .pack .desc { font-family: 'VT323', monospace; font-size: 17px; color: #9fb4e8; text-align: center; line-height: 1.25; min-height: 42px; }
+.pack .risk { font-family: 'VT323', monospace; font-size: 16px; color: #ff8a78; }
+.items-h { margin-top: 18px; }
+.hint { font-family: 'VT323', monospace; font-size: 16px; color: #9fb4e8; text-align: center; margin: -4px 0 10px 0; }
+#items { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.item { width: 172px; background: #1a2350; border: 4px solid #070b1e; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.item .name { font-size: 18px; font-weight: 700; color: #eaf2ff; text-align: center; }
+.item .kind { font-family: 'VT323', monospace; font-size: 15px; color: #9fb4e8; background: #0d1330; border: 2px solid #070b1e; border-radius: 6px; padding: 0 8px; }
+.item .desc { font-family: 'VT323', monospace; font-size: 16px; color: #9fb4e8; text-align: center; line-height: 1.25; min-height: 36px; }
+.item .btn { width: 100%; }
+.item .btn:disabled { opacity: 0.55; cursor: default; }
 .pack .btn { width: 100%; }
 #shop-close { display: block; margin: 16px auto 0 auto; padding: 6px 22px; font-size: 16px; }
 
