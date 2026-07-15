@@ -11,7 +11,7 @@ PQ.state = (function () {
   function fresh() {
     return {
       coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
-      lang: 'de', palette: 'bright', sound: true, boostUntil: 0, items: [], decoPos: {},
+      lang: 'de', palette: 'bright', sound: true, boostUntil: 0, items: [], decoPos: {}, screensaver: false, dex: {},
     };
   }
 
@@ -49,6 +49,16 @@ PQ.state = (function () {
       }
       return { ...sv, decoPos, coins: 0, v: 4 };
     },
+    4: (sv) => ({ // v4 -> v5: Raubfischbecken — Tank-Zuordnung + Hunger-Timer pro Fisch
+      ...sv,
+      fish: sv.fish.map((f) => ({ tank: 0, hu: 0, ...f })),
+      v: 5,
+    }),
+    5: (sv) => ({ // v5 -> v6: Fischdex — bereits ausgewachsene Arten gelten als entdeckt
+      ...sv,
+      dex: sv.fish.reduce((d, f) => { if (f.g >= 1) d[f.sp] = true; return d; }, {}),
+      v: 6,
+    }),
   };
   function migrate(sv) {
     let v = sv.v || 0;
@@ -64,7 +74,7 @@ PQ.state = (function () {
   function serialize() {
     return {
       v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants,
-      lang: S.lang, palette: S.palette, sound: S.sound, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos,
+      lang: S.lang, palette: S.palette, sound: S.sound, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, dex: S.dex,
       uid, last: Date.now(),
     };
   }
@@ -81,7 +91,7 @@ PQ.state = (function () {
       coins: sv.coins,
       fish: sv.fish.filter((f) => window.PQ_DATA.SPECIES_BY_ID[f.sp]),
       plants: sv.plants, lang: sv.lang, palette: sv.palette,
-      sound: sv.sound, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {},
+      sound: sv.sound, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, dex: sv.dex || {},
     });
     applyOfflineProgress(sv.last);
     return true;
@@ -131,7 +141,7 @@ PQ.state = (function () {
     uid = 1;
     session.selId = null;
     session.confirmReset = false;
-    Object.assign(S, fresh(), { lang: S.lang, palette: S.palette, sound: S.sound });
+    Object.assign(S, fresh(), { lang: S.lang, palette: S.palette, sound: S.sound, screensaver: S.screensaver, dex: S.dex });
   }
 
   function nextId() { return 'f' + (uid++); }

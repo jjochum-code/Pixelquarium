@@ -7,6 +7,7 @@
   const loaded = PQ.state.load();
   PQ.ui.init();
   PQ.renderer.start();
+  PQ.screensaver.apply();
 
   if (!loaded) PQ.economy.grantPack(C.PACKS[0], true); // Erststart: Gratis-Pack
 

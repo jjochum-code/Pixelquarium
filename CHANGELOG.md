@@ -1,7 +1,39 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v4) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v6) sind unabhängig davon und werden beim Laden automatisch migriert.
+
+## [0.8.0] — 2026-07-15
+
+### Hinzugefügt
+- 🐟 **Meine Fische** (Optionen): Übersicht aller eigenen Fische mit Bild, Name und Becken — Klick markiert den Fisch direkt in seinem Becken
+- 📖 **Fischdex** (Optionen): alle 104 Arten im Überblick; eine Art wird erst aufgedeckt, wenn ein Exemplar einmal ausgewachsen ist (Save-Format v6)
+
+### Geändert
+- 🔢 Die Fisch-Anzeige oben zählt nur noch das Haupt-Aquarium — Bewohner der Spezialbecken werden abgezogen (und belegen keine Haupttank-Plätze mehr beim Pack-Kauf)
+- 🪨 Lochstein detaillierter: Farbsprenkel, Geröll und Kiesel am Fuß, hängende Algenfäden, verwitterte Höhlenränder mit Moos-Überwuchs und gestufter Tiefe
+
+## [0.7.1] — 2026-07-15
+
+### Hinzugefügt
+- 🖥️ **Screensaver-Schutz** (Optionen, Checkbox): alle 1–2 Minuten steigen an zufälliger Stelle Blasen auf und die Wake-Lock-API hält — wo verfügbar — den Bildschirm wach
+- 🍤 **Füttern in Spezialbecken**: der Füttern-Knopf wirft in der Spezialbecken-Ansicht Futter in jedes besetzte Becken (heilt & lässt Jungfische wachsen wie im Haupttank)
+
+### Geändert
+- 🕳️ **Höhlenbewohner-Verhalten**: statt Zappeln am Loch schwimmen sie jetzt richtig in die Höhle hinein, verweilen dort unsichtbar (Blubberblasen als Lebenszeichen) und tauchen aus einem beliebigen anderen Loch wieder auf
+- 🪨 Lochstein vergrößert und natürlicher (Sedimentschichten, Risse, Seepocken, mehr Moos) — jetzt **5 Höhlen-Eingänge** (+2), alle tief im Fels mit sattem Steinrand
+- 🌿 **Zuwuchern**: ab ~50 % Wachstum treiben Pflanzen Seitentriebe aus und überwuchern nach und nach das ganze Becken — aktives Zurückschneiden wird Pflicht
+
+## [0.7.0] — 2026-07-15
+
+### Hinzugefügt
+- 🦈 **Spezialbecken**: neue Ansicht (Tab oben) mit 6 Einzelbecken; pro Becken max. ein Raubfisch — dort wächst er bis 180 % Größe, muss aber regelmäßig mit zugewiesenen normalen Fischen gefüttert werden, sonst verhungert er (Hunger-Anzeige im Detail-Panel, „!“-Warnung im Becken)
+- 👠 **Tank-Zuweisung**: jeder Fisch lässt sich im Detail-Panel einem Becken oder dem Haupttank zuweisen (Save-Format v5)
+- 🐚 **Siamesischer Kampffisch** (legendär, Raubfisch): wird im Spezialbecken ab 140 % Größe PRACHTVOLL — glitzert und verdient 4× Einkommen
+
+### Geändert
+- 🎴 Raubfische spawnen deutlich häufiger (Gewicht 0.22 → 0.45; Risiko-Anzeige rechnet mit)
+- Salzwasser-Thema von der Roadmap gestrichen
 
 ## [0.6.0] — 2026-07-11
 

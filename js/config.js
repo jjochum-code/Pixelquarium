@@ -4,9 +4,9 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.6.0',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.8.0',  // siehe CHANGELOG.md
   SAVE_KEY: 'pixelquarium.save',
-  SAVE_VERSION: 4,
+  SAVE_VERSION: 6,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -42,12 +42,26 @@ PQ.config = {
   // Raubfische (Arten mit pred:true in fishdata.js): fressen ausgewachsen
   // kein Futter mehr, sondern greifen andere Fische an.
   PRED: {
-    spawnWeight: 0.22,    // Raubfisch-Arten werden beim Ziehen so stark untergewichtet (1 = normal)
+    spawnWeight: 0.45,    // Raubfisch-Arten werden beim Ziehen untergewichtet (1 = normal)
     hungerMinS: 20,       // Mindestabstand zwischen Angriffen (Sekunden)
     hungerVarS: 25,       // + Zufallsanteil
     biteDmg: 0.34,        // Schaden pro Biss (1.0 = volle Gesundheit)
     hpRegenPerS: 0.003,   // langsame Heilung angebissener Fische
     babyLungeChance: 0.3, // Frühwarnzeichen: Scheinangriffe als Jungfisch
+  },
+
+  // Raubfischbecken: 6 Einzelbecken (Tank 1–6; 0 = Haupttank). Pro Becken max.
+  // EIN Raubfisch — dort wächst er über 100 % hinaus, muss aber regelmäßig
+  // mit zugewiesenen normalen Fischen gefüttert werden, sonst verhungert er.
+  PRED_TANKS: {
+    count: 6,
+    maxG: 1.8,             // Raubfische wachsen hier bis 180 % Größe
+    mealS: 240,            // alle ~4 min braucht ein ausgewachsener Raubfisch einen Fisch
+    starveAfterS: 240,     // Toleranz nach Fälligkeit, danach verliert er Zustand
+    starveDrainPerS: 0.0025,
+    mealGrowth: 0.08,      // Wachstum pro gefressenem Fisch (über 100 % hinaus)
+    fancyG: 1.4,           // ab dieser Größe gilt ein Prachtfisch als "prachtvoll"
+    fancyIncMult: 4,       // Einkommens-Multiplikator für prachtvolle Fische
   },
 
   // Itemshop: Deko (rein optisch, eigener Render-Layer) und Upgrades

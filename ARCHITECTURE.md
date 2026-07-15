@@ -18,6 +18,7 @@ Abhängigkeits-Reihenfolge in `index.html` geladen werden.
 | `js/fishsim.js` | `PQ.fishsim` | Verhalten & Physik: Fischbewegung, Pellets, Blasen, FX, Hit-Tests — zeichnet nichts |
 | `js/renderer.js` | `PQ.renderer` | Canvas-Loop mit **Layer-System** (`registerLayer`) |
 | `js/ui.js` | `PQ.ui` | Einziger DOM-Zugriff: HUD, Modals, Shop, Detail-Panel, Optionen |
+| `js/screensaver.js` | `PQ.screensaver` | Screensaver-Schutz: zufällige Blasen (1–2 min) + Wake Lock |
 | `js/main.js` | — | Boot: load → ui.init → renderer.start → Timer |
 
 ## Datenfluss
@@ -104,6 +105,15 @@ Bestehende Module müssen nicht angefasst werden.
   `tankCap()` aus. Deko zeichnet der `deco`-Layer in `renderer.js`. Neues Item:
   Eintrag in `ITEMS` + i18n-Keys `item<Id>`/`itemDesc<Id>` (+ ggf. Zeichnung
   in `drawDeco` oder neuer effect-Key in `economy.js`).
+- **Spezialbecken**: `f.tank` (0 = Haupttank, 1–6 = Becken; Save v5).
+  Zuweisung `economy.assignTank` (max. ein Raubfisch pro Becken). Fütterung
+  taktet `economy.simStep` über `f.hu` (Hunger-Sekunden): fällige Mahlzeit
+  frisst den nächsten normalen Fisch im Becken (+`PRED_TANKS.mealGrowth`
+  Wachstum bis `maxG`), ohne Futterfisch verhungert der Räuber langsam.
+  Die Ansicht rendert `renderer.drawPredView` (3×2-Raster, eigene env mit
+  `x0/y0/tank` pro Zelle); `fishsim.updateFish` ist über `env.tank` scoped.
+  `fancy`-Arten (Siam. Kampffisch) werden ab `PRED_TANKS.fancyG` prachtvoll
+  (`economy.fancyOn`: Glitzern + `fancyIncMult`).
 
 ## Hinweis
 

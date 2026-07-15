@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.6.0** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.8.0** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — läuft komplett im Browser, **ohne Webserver, ohne Build-Schritt, ohne Abhängigkeiten**. Einfach `index.html` öffnen und losspielen. Aber Vorsicht beim Pack-Kauf: nicht jeder niedliche Jungfisch bleibt harmlos …
 
@@ -9,19 +9,21 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 ## ✨ Features
 
 - 🎴 **Fisch-Packs (Gacha):** 3 Pack-Stufen mit 6 Seltenheiten — Gewöhnlich bis Mythisch — plus seltene ✨Shiny✨-Varianten
-- 🐠 **103 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
+- 🐠 **104 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
 - ❓ **Verdeckte Identität:** Artname und Shiny-Status zeigen sich erst, wenn der Fisch ausgewachsen ist
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
 - 🕳️ **Höhlenbewohner:** scheue Arten, die nur im Lochstein leben — dort sind sie vor Räubern sicher
+- 🦈 **Spezialbecken:** 6 Einzelbecken (eigener Tab) — je ein Raubfisch pro Becken, der dort bis 180 % Größe wächst, aber regelmäßig mit zugewiesenen normalen Fischen gefüttert werden muss; der Siamesische Kampffisch wird dort PRACHTVOLL (Glitzern + 4× Einkommen)
 - 📈 **Idle-Loop:** Fische wachsen von Baby zu ausgewachsen und verdienen passiv Münzen — auch offline (20 %, max. 6 h); bewusst langsame Progression
 - 🍤 **Echtes Füttern:** Futter sinkt zu Boden, Fische jagen und fressen es wirklich (+ Wachstums-Boost, heilt Bisswunden)
 - 🛒 **Itemshop:** Deko (Statue, Schatztruhe — frei per Drag & Drop positionierbar) und Upgrades (Einkommen, Tank-Größe, Heilung)
 - 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben
-- 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen
+- 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt)
 - 🌍 **Zweisprachig:** Deutsch / English, umschaltbar (EN-Fallback für neue Sprachen)
 - 🎨 **Zwei Farbstimmungen:** Bunt & Knallig oder Pastell & Soft
 - 🔊 **Sounds** komplett per Web Audio generiert (keine Audiodateien)
 - 💾 **Autosave** im Browser (localStorage) mit versionierten Save-Migrationen + Export/Import als JSON-Backup
+- 🖥️ **Screensaver-Schutz** (optional): zufällige Blasen alle 1–2 Minuten + Wake Lock halten den Bildschirm wach
 
 ## 🚀 Spielen
 
@@ -42,9 +44,11 @@ Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigk
 
 ## 🗺️ Roadmap / Offene ToDos
 
-- [ ] 🌊 **Salzwasser-Fische** — eigener Meerwasser-Tank mit exklusiven Arten
-- [ ] 🐠 **Weitere Fishtanks** — mehrere Tanks parallel, freischaltbar
-- [ ] 📖 **Fischdex / Sammelalbum** — alle 103 Arten + Shinys abhaken
+- [x] 🐠 **Weitere Fishtanks** *(v0.7)* — Spezialbecken mit 6 Einzelbecken und Tank-Zuweisung pro Fisch
+- [ ] 🐣 **Zuchtbecken** — zwei passende Fische in einem Spezialbecken bekommen Nachwuchs
+- [ ] 🏥 **Quarantänebecken** — verletzte Fische heilen in einem Spezialbecken deutlich schneller
+- [ ] 🎭 **Becken-Typen** — jedes Spezialbecken bekommt einen wählbaren Typ (Raubfisch / Zucht / Quarantäne / Schaubecken)
+- [x] 📖 **Fischdex / Sammelalbum** *(v0.8)* — alle 104 Arten; aufgedeckt, sobald ein Exemplar ausgewachsen ist; *offen: Shiny-Markierung im Dex*
 - [ ] 🪸 **Deko-Shop ausbauen** — Grundlage steht (Itemshop, v0.4): mehr Deko wie Korallen & Schiffswrack, Deko mit Einkommens-Boni
 - [ ] 🏆 **Achievements** und **Level/XP-System**
 - [ ] ♻️ **Prestige-Mechanik** — Reset gegen permanente Boni

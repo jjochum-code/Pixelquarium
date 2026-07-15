@@ -141,6 +141,22 @@ const SPECIES = (() => {
 });
 const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
 
+// Siamesischer Kampffisch — Raubfisch, der im Raubfischbecken besonders
+// prachtvoll wird (fancy: Glitzern + Einkommens-Bonus ab PRED_TANKS.fancyG)
+(function () {
+  const r = RARITY_BY_ID.legendary;
+  const inc = Math.round(r.inc * 1.5 * 100) / 100;
+  const sp = {
+    id: 's' + SPECIES.length,
+    en: 'Siamese Fighting Fish', de: 'Siamesischer Kampffisch',
+    rarity: 'legendary', shape: 'angel', pred: true, fancy: true,
+    pal: ['#e0446f', '#ffb1d4', '#7b2c8f'], pattern: 'stripes',
+    inc, sell: Math.round(inc * 600), grow: r.grow, size: r.size * 1.05,
+  };
+  SPECIES.push(sp);
+  SPECIES_BY_ID[sp.id] = sp;
+})();
+
 // ---- pixel sprite rendering ----
 const SPR_W = 32, SPR_H = 24;
 const OUTLINE = '#20264a';

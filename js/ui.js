@@ -18,11 +18,17 @@ PQ.ui = (function () {
   // ---------- HUD ----------
   function updateHUD() {
     $('coins').textContent = fmt(S.coins);
-    $('fishcount').textContent = t('fishLabel') + ': ' + S.fish.length + '/' + eco.tankCap();
+    $('fishcount').textContent = t('fishLabel') + ': ' + eco.mainCount() + '/' + eco.tankCap();
     $('btn-shop').textContent = t('shop');
+    $('btn-fishlist').textContent = t('myFish');
+    $('btn-dex').textContent = t('fishdex');
     $('btn-feed').textContent = t('feed') + ' (' + fmt(eco.feedCost()) + ')';
     $('btn-settings').textContent = t('settings');
     $('btn-reset').textContent = session.confirmResetTop ? t('confirmShort') : t('resetShort');
+    $('tab-main').textContent = t('tabMain');
+    $('tab-pred').textContent = t('tabPred');
+    $('tab-main').classList.toggle('active', session.view !== 'pred');
+    $('tab-pred').classList.toggle('active', session.view === 'pred');
     document.documentElement.lang = PQ.i18n.lang();
   }
 
@@ -169,16 +175,36 @@ PQ.ui = (function () {
     // Raubfisch- und Shiny-Status werden erst sichtbar, wenn ausgewachsen
     if (sp.pred && f.g >= 1) badges.appendChild(badge(t('predator'), null, 'pred'));
     if (eco.shinyOn(f)) badges.appendChild(badge(t('shiny'), null, 'shiny'));
+    if (eco.fancyOn(f)) badges.appendChild(badge(t('fancyBadge'), null, 'shiny'));
     $('l-growth').textContent = t('growth');
     $('l-income').textContent = t('income');
+    $('l-tank').textContent = t('tankLabel');
+    fillTankSelect(f);
     updateSel();
     $('sel-panel').classList.remove('hidden');
+  }
+  // Tank-Auswahl im Detail-Panel (Haupttank + Raubfischbecken 1–N)
+  function fillTankSelect(f) {
+    const sel = $('sel-tank');
+    sel.innerHTML = '';
+    const mk = (v, label) => {
+      const o = document.createElement('option');
+      o.value = String(v);
+      o.textContent = label;
+      sel.appendChild(o);
+    };
+    mk(0, t('mainTank'));
+    for (let i = 1; i <= C.PRED_TANKS.count; i++) mk(i, t('becken') + ' ' + i);
+    sel.value = String(f.tank || 0);
   }
   function updateSel() {
     const f = S.fish.find((x) => x.id === session.selId);
     if (!f) { closeSel(); return; }
-    $('sel-grow').textContent = f.g >= 1 ? t('adult') : Math.floor(f.g * 100) + '%';
-    $('sel-growbar').style.width = Math.floor(f.g * 100) + '%';
+    const sp = D().SPECIES_BY_ID[f.sp];
+    // Raubfische im Raubfischbecken wachsen über 100 % hinaus
+    const inPredTank = sp.pred && (f.tank || 0) > 0;
+    $('sel-grow').textContent = f.g >= 1 && !inPredTank ? t('adult') : Math.floor(f.g * 100) + '%';
+    $('sel-growbar').style.width = Math.min(100, Math.floor(f.g / (inPredTank ? C.PRED_TANKS.maxG : 1) * 100)) + '%';
     $('sel-inc').textContent = fmtInc(eco.fishInc(f));
     $('sel-sell').textContent = t('sellFor') + ' ' + fmt(eco.sellValue(f));
     // Sprite aktualisieren (Bissspuren / Shiny-Enthüllung)
@@ -189,6 +215,13 @@ PQ.ui = (function () {
     $('hp-row').classList.toggle('hidden', hp >= 1);
     $('l-hp').textContent = t('hp');
     $('sel-hp').textContent = Math.floor(hp * 100) + '%';
+    // Hunger-Anzeige für Raubfische im Becken (100 % = Mahlzeit fällig)
+    const showHu = inPredTank && f.g >= 1;
+    $('hu-row').classList.toggle('hidden', !showHu);
+    if (showHu) {
+      $('l-hu').textContent = t('hunger');
+      $('sel-hu').textContent = Math.min(100, Math.floor((f.hu || 0) / C.PRED_TANKS.mealS * 100)) + '%';
+    }
   }
   function closeSel() {
     session.selId = null;
@@ -266,12 +299,174 @@ PQ.ui = (function () {
     E.emit('sfx', 'bubble');
   }
 
+  // ---------- Übersicht: Meine Fische (Liste mit Eigenschaften + Verkauf) ----------
+  // Gefiltert wird per Klick auf die Spaltenwerte (Art, Wertigkeit, Tank);
+  // die aktiven Filter erscheinen als Chips und lassen sich dort abwählen.
+  const flFilter = { sp: null, rar: null, tank: null };
+  function fishMatchesFilter(f) {
+    const sp = D().SPECIES_BY_ID[f.sp];
+    if (flFilter.rar && sp.rarity !== flFilter.rar) return false;
+    if (flFilter.sp && f.sp !== flFilter.sp) return false;
+    if (flFilter.tank !== null && (f.tank || 0) !== flFilter.tank) return false;
+    return true;
+  }
+  function setFlFilter(key, val) {
+    flFilter[key] = val;
+    E.emit('sfx', 'blip');
+    renderFlChips();
+    renderFishList();
+  }
+  function renderFlChips() {
+    const wrap = $('fl-filter');
+    wrap.innerHTML = '';
+    const lang = PQ.i18n.lang();
+    const chips = [
+      { key: 'sp', label: t('species'), val: flFilter.sp ? (lang === 'de' ? D().SPECIES_BY_ID[flFilter.sp].de : D().SPECIES_BY_ID[flFilter.sp].en) : null },
+      { key: 'rar', label: t('rarityLabel'), val: flFilter.rar ? (D().RARITY_BY_ID[flFilter.rar][lang] || D().RARITY_BY_ID[flFilter.rar].en) : null },
+      { key: 'tank', label: t('tankLabel'), val: flFilter.tank !== null ? (flFilter.tank === 0 ? t('mainTank') : t('becken') + ' ' + flFilter.tank) : null },
+    ];
+    for (const ch of chips) {
+      const el = document.createElement('button');
+      el.className = 'fl-chip' + (ch.val !== null ? ' active' : '');
+      el.textContent = ch.label + ': ' + (ch.val !== null ? ch.val + ' ✕' : t('allLabel'));
+      el.onclick = () => setFlFilter(ch.key, null); // Chip-Klick setzt den Filter zurück
+      wrap.appendChild(el);
+    }
+  }
+  function renderFishList() {
+    const wrap = $('fishlist');
+    wrap.innerHTML = '';
+    let shown = 0;
+    for (const f of S.fish) {
+      if (!fishMatchesFilter(f)) continue;
+      shown++;
+      const sp = D().SPECIES_BY_ID[f.sp];
+      const rar = D().RARITY_BY_ID[sp.rarity];
+      const row = document.createElement('div');
+      row.className = 'fish-row';
+      // Sprite
+      const img = document.createElement('img');
+      img.src = D().spriteDataUrl(sp, eco.shinyOn(f), 3, eco.dmgLevel(f));
+      img.alt = '';
+      // Name + Badges
+      const info = document.createElement('div');
+      info.className = 'finfo';
+      const nm = document.createElement('div');
+      nm.className = 'fname';
+      nm.textContent = dispName(f);
+      const badges = document.createElement('div');
+      badges.className = 'fbadges';
+      const rb = badge(rar[PQ.i18n.lang()] || rar.en, rar.color);
+      rb.classList.add('clickable');
+      rb.title = t('rarityLabel');
+      rb.onclick = (e) => { e.stopPropagation(); setFlFilter('rar', sp.rarity); }; // Spalten-Klick filtert
+      badges.appendChild(rb);
+      if (sp.pred && f.g >= 1) badges.appendChild(badge(t('predator'), null, 'pred'));
+      if (eco.shinyOn(f)) badges.appendChild(badge(t('shiny'), null, 'shiny'));
+      if (eco.fancyOn(f)) badges.appendChild(badge(t('fancyBadge'), null, 'shiny'));
+      info.append(nm, badges);
+      // Eigenschaften (Art / Wertigkeit / Tank sind klickbare Filter-Spalten)
+      const stats = document.createElement('div');
+      stats.className = 'fstats';
+      const inPredTank = sp.pred && (f.tank || 0) > 0;
+      const stat = (k, v, onClick) => {
+        const l = document.createElement('div');
+        l.className = 'fstat' + (onClick ? ' clickable' : '');
+        const kk = document.createElement('span');
+        kk.textContent = k + ': ';
+        const vv = document.createElement('b');
+        vv.textContent = v;
+        l.append(kk, vv);
+        if (onClick) l.onclick = (e) => { e.stopPropagation(); onClick(); };
+        stats.appendChild(l);
+      };
+      // Art erst filterbar, wenn aufgedeckt (ausgewachsen)
+      stat(t('species'), f.g >= 1 ? (PQ.i18n.lang() === 'de' ? sp.de : sp.en) : '???',
+        f.g >= 1 ? () => setFlFilter('sp', f.sp) : null);
+      stat(t('growth'), f.g >= 1 && !inPredTank ? t('adult') : Math.floor(f.g * 100) + '%');
+      stat(t('income'), fmtInc(eco.fishInc(f)));
+      stat(t('tankLabel'), (f.tank || 0) === 0 ? t('mainTank') : t('becken') + ' ' + f.tank,
+        () => setFlFilter('tank', f.tank || 0));
+      const hp = f.hp === undefined ? 1 : f.hp;
+      if (hp < 1) stat(t('hp'), Math.floor(hp * 100) + '%');
+      if (inPredTank && f.g >= 1) stat(t('hunger'), Math.min(100, Math.floor((f.hu || 0) / C.PRED_TANKS.mealS * 100)) + '%');
+      // Verkaufen
+      const sell = document.createElement('button');
+      sell.className = 'btn red fsell';
+      sell.textContent = t('sellFor') + ' ' + fmt(eco.sellValue(f));
+      sell.onclick = (e) => {
+        e.stopPropagation(); // Klick soll den Fisch nicht markieren
+        if (eco.sellFish(f.id)) {
+          if (session.selId === f.id) closeSel();
+          renderFishList(); // Liste neu aufbauen (Filter bleibt)
+        }
+      };
+      row.append(img, info, stats, sell);
+      row.onclick = () => { // Fisch im richtigen Becken markieren
+        closeModal('fishlist-modal');
+        closeModal('settings-modal');
+        const v = (f.tank || 0) > 0 ? 'pred' : 'main';
+        session.view = v;
+        PQ.renderer.setView(v);
+        updateHUD();
+        openSel(f);
+        E.emit('sfx', 'blip');
+      };
+      wrap.appendChild(row);
+    }
+    if (!shown) {
+      const empty = document.createElement('div');
+      empty.className = 'hint';
+      empty.textContent = t('noMatch');
+      wrap.appendChild(empty);
+    }
+  }
+  function openFishList() {
+    $('fishlist-title').textContent = t('myFish');
+    $('fishlist-hint').textContent = t('fishListHint');
+    $('fishlist-close').textContent = t('close');
+    flFilter.sp = null; flFilter.rar = null; flFilter.tank = null;
+    renderFlChips();
+    renderFishList();
+    openModal('fishlist-modal');
+    E.emit('sfx', 'blip');
+  }
+
+  // ---------- Fischdex: alle Arten, aufgedeckt sobald einmal ausgewachsen ----------
+  function openDex() {
+    const known = Object.keys(S.dex || {}).filter((k) => D().SPECIES_BY_ID[k]).length;
+    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length;
+    $('dex-hint').textContent = t('dexHint');
+    $('dex-close').textContent = t('close');
+    const wrap = $('dex-grid');
+    wrap.innerHTML = '';
+    for (const sp of D().SPECIES) {
+      const isKnown = !!(S.dex && S.dex[sp.id]);
+      const rar = D().RARITY_BY_ID[sp.rarity];
+      const card = document.createElement('div');
+      card.className = 'dex-card' + (isKnown ? '' : ' unknown');
+      card.style.borderColor = isKnown ? rar.color : '#232c55';
+      const img = document.createElement('img');
+      img.src = D().spriteDataUrl(sp, false, 2);
+      img.alt = '';
+      const nm = document.createElement('div');
+      nm.className = 'fname';
+      nm.textContent = isKnown ? (PQ.i18n.lang() === 'de' ? sp.de : sp.en) : '???';
+      card.append(img, nm);
+      wrap.appendChild(card);
+    }
+    openModal('dex-modal');
+    E.emit('sfx', 'blip');
+  }
+
   // ---------- Optionen ----------
   function updateSettings() {
     $('settings-title').textContent = t('settings');
     $('set-lang').textContent = t('lang');
     $('set-palette').textContent = S.palette === 'bright' ? t('paletteB') : t('paletteP');
     $('set-sound').textContent = S.sound ? t('soundOn') : t('soundOff');
+    $('l-screensaver').textContent = t('screensaver');
+    $('set-screensaver').checked = !!S.screensaver;
     $('set-export').textContent = t('export');
     $('set-import').textContent = t('import');
     $('set-reset').textContent = session.confirmReset ? t('confirm') : t('reset');
@@ -305,7 +500,19 @@ PQ.ui = (function () {
 
     // Topbar
     $('btn-shop').onclick = openShop;
+    $('btn-fishlist').onclick = openFishList;
+    $('btn-dex').onclick = openDex;
     $('btn-feed').onclick = () => eco.feedAll();
+    // Tank-Ansicht umschalten (Aquarium / Raubfischbecken)
+    const setViewTab = (v) => {
+      session.view = v;
+      PQ.renderer.setView(v);
+      closeSel();
+      updateHUD();
+      E.emit('sfx', 'blip');
+    };
+    $('tab-main').onclick = () => setViewTab('main');
+    $('tab-pred').onclick = () => setViewTab('pred');
     $('btn-settings').onclick = () => { updateSettings(); openModal('settings-modal'); E.emit('sfx', 'blip'); };
     // Reset direkt in der Topbar (mit Doppelklick-Bestätigung)
     $('btn-reset').onclick = () => {
@@ -334,6 +541,11 @@ PQ.ui = (function () {
       const f = S.fish.find((x) => x.id === session.selId);
       if (f) { f.nm = e.target.value; PQ.state.save(); }
     });
+    $('sel-tank').addEventListener('change', (e) => {
+      const f = S.fish.find((x) => x.id === session.selId);
+      if (!f) return;
+      if (!eco.assignTank(f.id, parseInt(e.target.value, 10))) e.target.value = String(f.tank || 0);
+    });
 
     // Modals
     $('shop-close').onclick = () => closeModal('shop-modal');
@@ -343,9 +555,19 @@ PQ.ui = (function () {
 
     // Optionen
     $('set-close').onclick = () => closeModal('settings-modal');
+    $('fishlist-close').onclick = () => closeModal('fishlist-modal');
+    $('dex-close').onclick = () => closeModal('dex-modal');
+    $('fishlist-modal').addEventListener('click', (e) => { if (e.target === $('fishlist-modal')) closeModal('fishlist-modal'); });
+    $('dex-modal').addEventListener('click', (e) => { if (e.target === $('dex-modal')) closeModal('dex-modal'); });
     $('set-lang').onclick = () => { S.lang = PQ.i18n.nextLang(); PQ.state.save(); refreshAll(); };
     $('set-palette').onclick = () => { S.palette = S.palette === 'bright' ? 'pastel' : 'bright'; PQ.state.save(); updateSettings(); };
     $('set-sound').onclick = () => { S.sound = !S.sound; PQ.state.save(); updateSettings(); };
+    $('set-screensaver').addEventListener('change', (e) => {
+      S.screensaver = e.target.checked;
+      PQ.state.save();
+      PQ.screensaver.apply();
+      E.emit('sfx', 'blip');
+    });
     $('set-export').onclick = () => PQ.state.exportSave();
     $('set-import').onclick = () => $('import-file').click();
     $('import-file').addEventListener('change', (e) => {

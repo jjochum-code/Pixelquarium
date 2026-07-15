@@ -45,10 +45,14 @@ PQ.economy = (function () {
   // Shiny zeigt sich (optisch UND wirtschaftlich) erst, wenn der Fisch ausgewachsen
   // ist — und Raubfische können nie Shiny sein (gilt auch für alte Spielstände)
   const shinyOn = (f) => !!f.sh && f.g >= 1 && !D().SPECIES_BY_ID[f.sp].pred;
-  const fishInc = (f) => D().SPECIES_BY_ID[f.sp].inc * (0.15 + 0.85 * f.g) * (shinyOn(f) ? EC.shinyIncMult : 1) * EC.incomeScale;
+  // Prachtvoll: fancy-Arten (Siam. Kampffisch), die im Raubfischbecken groß geworden sind
+  const fancyOn = (f) => !!D().SPECIES_BY_ID[f.sp].fancy && f.g >= C.PRED_TANKS.fancyG;
+  const fishInc = (f) => D().SPECIES_BY_ID[f.sp].inc * (0.15 + 0.85 * f.g) * (shinyOn(f) ? EC.shinyIncMult : 1) * (fancyOn(f) ? C.PRED_TANKS.fancyIncMult : 1) * EC.incomeScale;
   const sellValue = (f) => Math.round(D().SPECIES_BY_ID[f.sp].sell * (0.25 + 0.75 * f.g) * EC.sellScale) * (shinyOn(f) ? EC.shinySellMult : 1);
   const totalInc = () => S.fish.reduce((s, f) => s + fishInc(f), 0) * itemMult('incomeMult');
   const feedCost = () => Math.max(EC.feedBase, EC.feedPerFish * S.fish.length);
+  // Fische im Haupt-Aquarium (Spezialbecken-Bewohner zählen nicht mit)
+  const mainCount = () => S.fish.filter((f) => !(f.tank > 0)).length;
 
   // Anzeigename: Art bleibt "???" bis der Fisch ausgewachsen ist
   const dispName = (f) => f.nm || (f.g >= 1
@@ -76,7 +80,7 @@ PQ.economy = (function () {
     let sp = pool[pool.length - 1];
     for (let i = 0; i < pool.length; i++) { rw -= wts[i]; if (rw <= 0) { sp = pool[i]; break; } }
     // Shinys können keine Raubfische sein
-    return { id: PQ.state.nextId(), sp: sp.id, sh: !sp.pred && Math.random() < pack.shinyC, nm: '', g: 0, lb: 0, hp: 1 };
+    return { id: PQ.state.nextId(), sp: sp.id, sh: !sp.pred && Math.random() < pack.shinyC, nm: '', g: 0, lb: 0, hp: 1, tank: 0, hu: 0 };
   }
   // Wahrscheinlichkeit, dass ein Pack mindestens einen Raubfisch enthält
   // (ehrlich aus den Odds und dem Raubfisch-Anteil je Rarität berechnet)
@@ -105,7 +109,7 @@ PQ.economy = (function () {
     E.emit('sfx', 'reveal');
   }
   function buyPack(pack) {
-    if (S.fish.length + EC.packSize > tankCap()) { E.emit('toast', t('tankFull')); E.emit('sfx', 'deny'); return; }
+    if (mainCount() + EC.packSize > tankCap()) { E.emit('toast', t('tankFull')); E.emit('sfx', 'deny'); return; }
     if (S.coins < pack.price) { E.emit('toast', t('notEnough')); E.emit('sfx', 'deny'); return; }
     grantPack(pack, false);
   }
@@ -152,13 +156,31 @@ PQ.economy = (function () {
     }
   }
 
+  // ---- Raubfischbecken: Fisch einem Tank zuweisen (0 = Haupttank, 1–N) ----
+  function assignTank(id, tank) {
+    const f = S.fish.find((x) => x.id === id);
+    if (!f || (f.tank || 0) === tank) return false;
+    if (tank > 0 && D().SPECIES_BY_ID[f.sp].pred) {
+      // pro Becken höchstens EIN Raubfisch
+      const occupied = S.fish.some((o) => o.id !== f.id && (o.tank || 0) === tank && D().SPECIES_BY_ID[o.sp].pred);
+      if (occupied) { E.emit('toast', t('predOccupied')); E.emit('sfx', 'deny'); return false; }
+    }
+    f.tank = tank;
+    f.hu = 0;
+    PQ.fishsim.sim.anim.delete(f.id); // im Zielbecken neu einschwimmen
+    PQ.state.save();
+    E.emit('hud');
+    E.emit('sfx', 'blip');
+    return true;
+  }
+
   // ---- Raubfische ----
-  function killFish(f) {
+  function killFish(f, msgKey) {
     S.fish = S.fish.filter((x) => x.id !== f.id);
     E.emit('fish-removed', f.id);
     PQ.state.save();
     E.emit('hud');
-    E.emit('toast', dispName(f) + t('eaten'));
+    E.emit('toast', dispName(f) + t(msgKey || 'eaten'));
     E.emit('sfx', 'deny');
   }
   // Biss eines ausgewachsenen Raubfischs (Aufruf aus js/fishsim.js bei Kontakt)
@@ -175,15 +197,37 @@ PQ.economy = (function () {
   function simStep() {
     const dt = C.SIM_MS / 1000;
     const boost = Date.now() < S.boostUntil ? EC.boostMult : 1;
+    const PT = C.PRED_TANKS;
     S.coins += totalInc() * dt;
     S.plants = S.plants.map((g) => Math.min(1, g + dt / EC.plantRegrowS));
-    for (const f of S.fish) {
-      if (f.hp !== undefined && f.hp < 1) f.hp = Math.min(1, f.hp + dt * C.PRED.hpRegenPerS * itemMult('hpRegenMult'));
-      if (f.g >= 1) continue;
+    for (const f of S.fish.slice()) {
+      const sp = D().SPECIES_BY_ID[f.sp];
+      const inPredTank = sp.pred && (f.tank || 0) > 0 && f.g >= 1;
+      // Raubfischbecken: Hunger-Timer — fällig? Nächsten normalen Fisch im
+      // selben Becken fressen; ohne Futterfisch verhungert der Raubfisch langsam.
+      if (inPredTank) {
+        f.hu = (f.hu || 0) + dt;
+        if (f.hu >= PT.mealS) {
+          const victim = S.fish.find((o) => (o.tank || 0) === f.tank && !D().SPECIES_BY_ID[o.sp].pred);
+          if (victim) {
+            const va = PQ.fishsim.sim.anim.get(victim.id);
+            if (va) PQ.fishsim.spawnBlood(va.x, va.y);
+            killFish(victim);
+            f.hu = 0;
+            f.g = Math.min(PT.maxG, f.g + PT.mealGrowth); // wächst über 100 % hinaus
+          } else if (f.hu >= PT.mealS + PT.starveAfterS) {
+            f.hp = (f.hp === undefined ? 1 : f.hp) - dt * PT.starveDrainPerS;
+            if (f.hp <= 0) { killFish(f, 'starved'); continue; }
+          }
+        }
+      }
+      const starving = inPredTank && (f.hu || 0) >= PT.mealS;
+      if (f.hp !== undefined && f.hp < 1 && !starving) f.hp = Math.min(1, f.hp + dt * C.PRED.hpRegenPerS * itemMult('hpRegenMult'));
+      if (f.g >= 1) { S.dex[f.sp] = true; continue; } // Art gilt als entdeckt
       f.g = Math.min(1, f.g + (dt / (D().SPECIES_BY_ID[f.sp].grow * EC.growScale)) * boost);
     }
     E.emit('hud');
   }
 
-  return { fishInc, sellValue, totalInc, feedCost, shinyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco };
+  return { fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, assignTank };
 })();

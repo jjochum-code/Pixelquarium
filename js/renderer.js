@@ -7,6 +7,7 @@ window.PQ = window.PQ || {};
 
 PQ.renderer = (function () {
   const S = PQ.state.S, session = PQ.state.session;
+  const C = PQ.config;
   const FS = PQ.fishsim, sim = FS.sim;
   const D = () => window.PQ_DATA;
 
@@ -75,21 +76,17 @@ PQ.renderer = (function () {
     c.fillRect(env.w * 0.72 + 6, env.sandY - 20, 22, 8);
   }
 
-  // Pflanzen (Wachstum rein kosmetisch — Klick zum Trimmen)
+  // Pflanzen: wuchern voll ausgewachsen das ganze Becken zu (Seitentriebe!)
+  // und müssen aktiv segmentweise zurückgeschnitten werden.
   function drawPlants(c, env) {
     const { w, sandY, tsec, pastel } = env;
     const plantC = pastel ? '#8fd4a8' : '#2fae5d';
     const plantD = pastel ? '#6fb98d' : '#1f8a45';
     sim.plantRects = [];
-    [0.12, 0.2, 0.55, 0.88].forEach((fx, pi) => {
-      const px = Math.floor(w * fx);
-      const g0 = S.plants[pi] !== undefined ? S.plants[pi] : 0.4;
-      // voll ausgewachsen reichen die Pflanzen bis zur Wasseroberfläche
-      const maxSegs = Math.max(4, Math.floor((sandY - 26) / 10));
-      const segs = Math.max(2, Math.round(2 + g0 * (maxSegs - 2) * (0.85 + (pi % 3) * 0.075)));
-      sim.plantRects.push({ i: pi, x: px - 18, y: sandY - 12 - segs * 10, w: 48, h: segs * 10 + 12 });
+    const maxSegs = Math.max(4, Math.floor((sandY - 26) / 10));
+    function stalk(px, segs, ph) {
       for (let sgi = 0; sgi < segs; sgi++) {
-        const sway = Math.sin(tsec * 1.4 + pi * 2 + sgi * 0.5) * (sgi * 1.6);
+        const sway = Math.sin(tsec * 1.4 + ph + sgi * 0.5) * (sgi * 1.6);
         c.fillStyle = sgi % 2 ? plantC : plantD;
         c.fillRect(px + sway, sandY - 10 - sgi * 10, 12, 11);
         if (sgi > 1 && sgi % 2 === 0) {
@@ -98,20 +95,40 @@ PQ.renderer = (function () {
           c.fillRect(px + sway + 12, sandY - 12 - sgi * 10, 11, 7);
         }
       }
+    }
+    [0.12, 0.2, 0.55, 0.88].forEach((fx, pi) => {
+      const px = Math.floor(w * fx);
+      const g0 = S.plants[pi] !== undefined ? S.plants[pi] : 0.4;
+      const segs = Math.max(2, Math.round(2 + g0 * (maxSegs - 2) * (0.85 + (pi % 3) * 0.075)));
+      // ab ~50 % Wachstum treiben Seitentriebe aus (bis zu 4 pro Pflanze)
+      const shoots = g0 > 0.5 ? 1 + Math.floor((g0 - 0.5) * 6) : 0;
+      let minX = px - 18, maxX = px + 30;
+      stalk(px, segs, pi * 2);
+      for (let sh = 1; sh <= shoots; sh++) {
+        const dir = sh % 2 ? 1 : -1;
+        const ox = px + dir * (26 + Math.ceil(sh / 2) * 30);
+        const osegs = Math.max(2, Math.round(segs * (0.92 - sh * 0.13)));
+        stalk(ox, osegs, pi * 2 + sh * 1.3);
+        minX = Math.min(minX, ox - 18);
+        maxX = Math.max(maxX, ox + 30);
+      }
+      sim.plantRects.push({ i: pi, x: minX, y: sandY - 12 - segs * 10, w: maxX - minX, h: segs * 10 + 12 });
     });
-    // Breitblatt-Pflanze (dunkleres Grün, geschwungene Blätter) — Pflanze #5
+    // Breitblatt-Pflanze (dunkleres Grün) — Pflanze #5, wird mit Wachstum
+    // deutlich breiter und dichter
     const px5 = Math.floor(w * 0.38);
     const g5 = S.plants[4] !== undefined ? S.plants[4] : 0.4;
     const hseg = Math.max(2, Math.round(2 + g5 * (Math.max(4, Math.floor((sandY - 40) / 9)) - 2) * 0.9));
     const bC = pastel ? '#79b48e' : '#1f7a3d';
     const bD = pastel ? '#5f9a77' : '#14572a';
-    const spread = hseg * 8 + 18;
+    const nl = 5 + Math.floor(g5 * 4); // 5–9 Blätter
+    const spread = hseg * 9 + 18;
     sim.plantRects.push({ i: 4, x: px5 - spread, y: sandY - 18 - hseg * 9, w: spread * 2, h: hseg * 9 + 18 });
-    for (let k = 0; k < 7; k++) {
-      const dir = (k - 3) / 3;
+    for (let k = 0; k < nl; k++) {
+      const dir = (k - (nl - 1) / 2) / Math.max(1, (nl - 1) / 2);
       const sway = Math.sin(tsec * 1.1 + k * 1.7) * 3;
       for (let s2 = 0; s2 < hseg; s2++) {
-        const lx = px5 + dir * s2 * 8 + sway * (s2 / hseg);
+        const lx = px5 + dir * s2 * 9 + sway * (s2 / hseg);
         const ly = sandY - 8 - s2 * 9;
         const wd = s2 === hseg - 1 ? 11 : 19; // runde Spitze
         c.fillStyle = s2 % 2 ? bC : bD;
@@ -128,49 +145,106 @@ PQ.renderer = (function () {
     const dark = env.pastel ? '#98a2bc' : '#525d80';
     const lite = env.pastel ? '#c8cfdf' : '#7d89ad';
     const moss = env.pastel ? '#8fd4a8' : '#2fae5d';
-    // große, unregelmäßig gestufte Silhouette mit Ausläufern
+    const mossD = env.pastel ? '#6fb98d' : '#1f8a45';
+    // große, unregelmäßig gestufte Silhouette mit Ausläufern (vergrößert)
     c.fillStyle = base;
-    c.fillRect(x - 82, y - 54, 164, 54);
-    c.fillRect(x - 68, y - 78, 132, 26);
-    c.fillRect(x - 44, y - 98, 96, 22);
-    c.fillRect(x - 16, y - 112, 52, 16);
-    c.fillRect(x + 62, y - 34, 20, 34);   // Ausläufer rechts
-    c.fillRect(x - 96, y - 24, 16, 24);   // Ausläufer links
+    c.fillRect(x - 112, y - 62, 224, 62);
+    c.fillRect(x - 94, y - 92, 182, 32);
+    c.fillRect(x - 64, y - 118, 134, 28);
+    c.fillRect(x - 30, y - 138, 78, 22);
+    c.fillRect(x - 2, y - 150, 40, 14);
+    c.fillRect(x + 88, y - 40, 32, 40);    // Ausläufer rechts
+    c.fillRect(x - 132, y - 28, 22, 28);   // Ausläufer links
+    c.fillRect(x - 122, y - 44, 14, 18);   // kleiner Nebenfels
     // Licht von oben
     c.fillStyle = lite;
-    c.fillRect(x - 44, y - 98, 96, 5);
-    c.fillRect(x - 16, y - 112, 52, 4);
-    c.fillRect(x - 68, y - 78, 32, 4);
-    c.fillRect(x + 62, y - 34, 20, 3);
-    // Schatten, Kerben und Risse
+    c.fillRect(x - 64, y - 118, 134, 5);
+    c.fillRect(x - 30, y - 138, 78, 5);
+    c.fillRect(x - 2, y - 150, 40, 4);
+    c.fillRect(x - 94, y - 92, 44, 4);
+    c.fillRect(x + 88, y - 40, 32, 3);
+    // Schatten, Kerben, Risse und Schichtung
     c.fillStyle = dark;
-    c.fillRect(x - 82, y - 12, 164, 12);
-    c.fillRect(x + 40, y - 60, 16, 9);
-    c.fillRect(x - 64, y - 40, 13, 7);
-    c.fillRect(x + 8, y - 92, 4, 24);
-    c.fillRect(x - 30, y - 70, 3, 20);
-    c.fillRect(x + 30, y - 100, 8, 5);
-    // Moos-Polster
+    c.fillRect(x - 112, y - 12, 224, 12);
+    c.fillRect(x + 58, y - 72, 20, 10);
+    c.fillRect(x - 88, y - 48, 16, 8);
+    c.fillRect(x + 12, y - 128, 5, 34);    // Riss senkrecht
+    c.fillRect(x - 42, y - 88, 4, 26);     // Riss
+    c.fillRect(x + 44, y - 122, 10, 5);
+    c.fillRect(x - 94, y - 64, 60, 4);     // Sedimentschicht
+    c.fillRect(x + 10, y - 96, 70, 4);     // Sedimentschicht
+    c.fillRect(x - 20, y - 30, 34, 4);
+    // Moos-Polster & bewachsene Kanten
     c.fillStyle = moss;
-    c.fillRect(x - 40, y - 101, 24, 4);
-    c.fillRect(x + 16, y - 114, 20, 3);
-    c.fillRect(x - 66, y - 80, 15, 3);
-    c.fillRect(x + 68, y - 36, 12, 3);
-    // Löcher (dunkle Höhlen-Eingänge, unregelmäßiger Rand)
+    c.fillRect(x - 58, y - 121, 30, 5);
+    c.fillRect(x + 12, y - 153, 24, 4);
+    c.fillRect(x - 92, y - 94, 20, 4);
+    c.fillRect(x + 92, y - 43, 16, 4);
+    c.fillRect(x - 128, y - 30, 12, 3);
+    c.fillStyle = mossD;
+    c.fillRect(x - 50, y - 118, 14, 3);
+    c.fillRect(x + 18, y - 150, 12, 3);
+    // kleine Seepocken-Punkte
+    c.fillStyle = lite;
+    c.fillRect(x - 70, y - 40, 4, 4);
+    c.fillRect(x + 30, y - 58, 4, 4);
+    c.fillRect(x - 14, y - 74, 4, 4);
+    // Farbsprenkel im Fels (deterministisch, kein Flackern)
+    for (let i = 0; i < 16; i++) {
+      c.fillStyle = i % 3 ? dark : lite;
+      c.fillRect(x - 100 + ((i * 37) % 204), y - 14 - ((i * 53) % 42), 3, 3);
+    }
+    // Geröll & Kiesel am Fuß des Felsens
+    c.fillStyle = dark;
+    c.fillRect(x - 124, y - 8, 14, 8);
+    c.fillRect(x + 104, y - 7, 12, 7);
+    c.fillRect(x - 30, y - 6, 10, 6);
+    c.fillStyle = base;
+    c.fillRect(x - 121, y - 11, 8, 4);
+    c.fillRect(x + 118, y - 5, 8, 5);
+    c.fillRect(x + 70, y - 6, 9, 6);
+    c.fillStyle = lite;
+    c.fillRect(x - 118, y - 9, 3, 3);
+    c.fillRect(x + 107, y - 5, 3, 3);
+    // Algenfäden, die von Vorsprüngen hängen
+    c.fillStyle = mossD;
+    c.fillRect(x - 62, y - 116, 3, 10);
+    c.fillRect(x + 40, y - 134, 3, 12);
+    c.fillRect(x + 66, y - 90, 3, 9);
+    c.fillStyle = moss;
+    c.fillRect(x - 62, y - 108, 3, 4);
+    c.fillRect(x + 40, y - 124, 3, 4);
+    // 5 Löcher (dunkle Höhlen-Eingänge, tief im Fels — mit sattem Steinrand)
     const holes = [
-      { x: x - 40, y: y - 30 },
-      { x: x + 34, y: y - 26 },
-      { x: x - 4,  y: y - 74 },
+      { x: x - 66, y: y - 32 },
+      { x: x + 48, y: y - 28 },
+      { x: x - 18, y: y - 72 },
+      { x: x + 34, y: y - 98 },
+      { x: x - 46, y: y - 100 },
     ];
     for (const ho of holes) {
+      // abgedunkelter Übergang um den Eingang (verwitterter Rand)
+      c.fillStyle = dark;
+      c.fillRect(ho.x - 19, ho.y - 11, 38, 4);
+      c.fillRect(ho.x - 20, ho.y + 7, 40, 4);
+      // Höhlenöffnung, gestuft in die Tiefe
       c.fillStyle = '#141b30';
       c.fillRect(ho.x - 13, ho.y - 9, 26, 18);
       c.fillRect(ho.x - 17, ho.y - 5, 34, 10);
       c.fillStyle = '#0b0f20';
       c.fillRect(ho.x - 9, ho.y - 5, 18, 11);
+      c.fillStyle = '#060912';
+      c.fillRect(ho.x - 5, ho.y - 2, 10, 6);
+      // unregelmäßige Randsteine + heller unterer Lippenrand
       c.fillStyle = dark;
       c.fillRect(ho.x - 16, ho.y - 9, 5, 3);
       c.fillRect(ho.x + 12, ho.y + 5, 5, 3);
+      c.fillRect(ho.x + 10, ho.y - 10, 4, 3);
+      c.fillStyle = lite;
+      c.fillRect(ho.x - 8, ho.y + 8, 14, 2);
+      // Moos wächst über die Oberkante
+      c.fillStyle = mossD;
+      c.fillRect(ho.x - 6, ho.y - 11, 8, 3);
     }
     sim.holes = holes;
   }
@@ -212,6 +286,8 @@ PQ.renderer = (function () {
   function drawPellets(c, env) {
     FS.updatePellets(env);
     for (const p of sim.pellets) {
+      // Haupttank-Ansicht zeigt nur Haupttank-Futter, Spezialbecken nur Becken-Futter
+      if (env.predView ? !(p.tank > 0) : (p.tank > 0)) continue;
       c.fillStyle = '#8a5a2b'; c.fillRect(p.x, p.y, 5, 5);
       c.fillStyle = '#b07a3e'; c.fillRect(p.x, p.y, 3, 2);
     }
@@ -220,10 +296,12 @@ PQ.renderer = (function () {
   function drawFish(c, env) {
     if (env.pastel) c.filter = 'saturate(0.75) brightness(1.05)';
     c.imageSmoothingEnabled = false;
-    const rects = [];
+    const rects = env.rectsOut || [];
     for (const f of S.fish.slice()) {
       if (!S.fish.includes(f)) continue; // wurde in diesem Frame gefressen
+      if ((f.tank || 0) !== (env.tank || 0)) continue; // nur Fische dieses Tanks
       const { a, fw, fh } = FS.updateFish(f, env);
+      if (a.hidden) continue; // Höhlenbewohner verweilt gerade in der Höhle
       const img = sprite(f.sp, PQ.economy.shinyOn(f), PQ.economy.dmgLevel(f)); // Shiny erst ausgewachsen, Bissspuren sichtbar
       c.save();
       c.translate(a.x, a.y);
@@ -236,10 +314,17 @@ PQ.renderer = (function () {
         c.setLineDash([]);
       }
       if (PQ.economy.shinyOn(f) && Math.random() < 0.06) sim.fx.push({ x: a.x + (Math.random() - 0.5) * fw, y: a.y + (Math.random() - 0.5) * fh, txt: '·', t: 0.5, spark: true });
-      rects.push({ id: f.id, x: a.x - fw / 2, y: a.y - fh / 2, w: fw, h: fh });
+      // Prachtvolle Fische glitzern deutlich
+      if (PQ.economy.fancyOn(f) && Math.random() < 0.12) sim.fx.push({ x: a.x + (Math.random() - 0.5) * fw, y: a.y + (Math.random() - 0.5) * fh, txt: '·', t: 0.6, spark: true });
+      // Hungriger Raubfisch im Becken: "!"-Warnung
+      const spD = D().SPECIES_BY_ID[f.sp];
+      if (spD.pred && (f.tank || 0) > 0 && f.g >= 1 && (f.hu || 0) >= C.PRED_TANKS.mealS && Math.random() < 0.03) {
+        sim.fx.push({ x: a.x, y: a.y - fh / 2 - 6, txt: '!', t: 0.8 });
+      }
+      rects.push({ id: f.id, tank: f.tank || 0, x: a.x - fw / 2, y: a.y - fh / 2, w: fw, h: fh });
     }
     c.filter = 'none';
-    sim.rects = rects;
+    if (!env.rectsOut) sim.rects = rects;
   }
 
   // Blutwolke nach einem Biss — weiche, sich ausbreitende rote Pixel
@@ -325,7 +410,62 @@ PQ.renderer = (function () {
   registerLayer('surface', drawSurface); // Oberfläche + Wasserlinsen zuoberst
   registerLayer('fx', drawFx);
 
+  // ---------- Raubfischbecken: 6 Einzelbecken im Raster ----------
+  function drawPredView(c, env) {
+    const { w, h, tsec, pastel } = env;
+    c.fillStyle = '#0d1330';
+    c.fillRect(0, 0, w, h);
+    // Keine Pflanzen/Deko/Höhlen in dieser Ansicht — alte Trefferflächen leeren
+    sim.plantRects = []; sim.decoRects = []; sim.holes = [];
+    const cols = 3, rows = 2, pad = 16;
+    const cw = Math.floor((w - pad * (cols + 1)) / cols);
+    const ch = Math.floor((h - pad * (rows + 1)) / rows);
+    const allRects = [];
+    const cells = [];
+    const top = pastel ? [143, 196, 232] : [42, 110, 200];
+    const bot = pastel ? [91, 134, 201] : [14, 48, 120];
+    for (let i = 0; i < C.PRED_TANKS.count; i++) {
+      const x0 = pad + (i % cols) * (cw + pad);
+      const y0 = pad + Math.floor(i / cols) * (ch + pad);
+      const sandY = y0 + ch - 18;
+      cells.push({ tank: i + 1, x0, y0, w: cw, h: ch, sandY });
+      // Wasser
+      const bands = 8;
+      for (let b = 0; b < bands; b++) {
+        const k = b / (bands - 1);
+        c.fillStyle = 'rgb(' + Math.round(top[0] + (bot[0] - top[0]) * k) + ',' + Math.round(top[1] + (bot[1] - top[1]) * k) + ',' + Math.round(top[2] + (bot[2] - top[2]) * k) + ')';
+        c.fillRect(x0, y0 + Math.floor(ch * b / bands), cw, Math.ceil(ch / bands) + 1);
+      }
+      // Sand
+      c.fillStyle = pastel ? '#f2e3b8' : '#e8c97a';
+      c.fillRect(x0, sandY, cw, y0 + ch - sandY);
+      c.fillStyle = pastel ? '#e3d0a0' : '#d4b25e';
+      for (let sx = x0; sx < x0 + cw - 8; sx += 14) c.fillRect(sx + 3, sandY + 6, 5, 4);
+      // Wasseroberfläche
+      c.fillStyle = 'rgba(255,255,255,0.25)';
+      for (let sx = x0; sx < x0 + cw - 8; sx += 8) c.fillRect(sx, y0 + 4 + Math.sin(tsec * 1.5 + sx * 0.05) * 1.5, 8, 2);
+      // Fische dieses Beckens
+      drawFish(c, { ...env, x0, y0, w: cw, h: ch, sandY, tank: i + 1, rectsOut: allRects });
+      // Glasrahmen
+      c.strokeStyle = '#070b1e'; c.lineWidth = 4;
+      c.strokeRect(x0 - 2, y0 - 2, cw + 4, ch + 4);
+      // Label + Besatz
+      const n = S.fish.filter((f) => (f.tank || 0) === i + 1).length;
+      c.font = '17px VT323, monospace';
+      c.textAlign = 'left';
+      c.fillStyle = 'rgba(255,255,255,0.75)';
+      c.fillText(PQ.i18n.t('becken') + ' ' + (i + 1) + ' · ' + (n || PQ.i18n.t('emptyTank')), x0 + 8, y0 + 20);
+    }
+    sim.predCells = cells;
+    sim.rects = allRects;
+    drawPellets(c, { ...env, predView: true });
+    drawBlood(c, env);
+    drawFx(c, env);
+  }
+
   // ---------- Loop ----------
+  let view = 'main'; // 'main' | 'pred'
+  function setView(v) { view = v; }
   let lastT = performance.now();
   function tick(now) {
     requestAnimationFrame(tick);
@@ -334,8 +474,12 @@ PQ.renderer = (function () {
     lastT = now;
     const w = cv.width, h = cv.height;
     if (w < 10 || h < 10) return;
-    const env = { w, h, sandY: h - 34, dt, tsec: now / 1000, pastel: S.palette === 'pastel' };
-    for (const layer of layers) layer.draw(ctx, env);
+    const env = { w, h, sandY: h - 34, dt, tsec: now / 1000, pastel: S.palette === 'pastel', tank: 0 };
+    if (view === 'main') {
+      for (const layer of layers) layer.draw(ctx, env);
+    } else {
+      drawPredView(ctx, env);
+    }
   }
 
   function start() {
@@ -343,5 +487,5 @@ PQ.renderer = (function () {
     requestAnimationFrame(tick);
   }
 
-  return { start, resize, registerLayer, width: () => cv.width, canvas: cv };
+  return { start, resize, registerLayer, setView, view: () => view, width: () => cv.width, canvas: cv };
 })();

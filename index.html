@@ -14,9 +14,15 @@
 <div id="app">
   <header id="topbar">
     <div id="logo">Pixelquarium</div>
+    <nav id="tabs">
+      <button id="tab-main" class="tab active"></button>
+      <button id="tab-pred" class="tab"></button>
+    </nav>
     <div class="stat coin"><span class="coin-icon"></span><span id="coins">0</span></div>
     <div class="stat" id="fishcount"></div>
     <div class="spacer"></div>
+    <button id="btn-fishlist" class="btn green"></button>
+    <button id="btn-dex" class="btn cyan"></button>
     <button id="btn-shop" class="btn yellow"></button>
     <button id="btn-feed" class="btn green"></button>
     <button id="btn-settings" class="btn blue"></button>
@@ -34,6 +40,8 @@
       <div class="row"><span id="l-growth"></span><span class="val" id="sel-grow"></span></div>
       <div class="bar"><div id="sel-growbar"></div></div>
       <div class="row hidden" id="hp-row"><span id="l-hp"></span><span class="val hp" id="sel-hp"></span></div>
+      <div class="row hidden" id="hu-row"><span id="l-hu"></span><span class="val hp" id="sel-hu"></span></div>
+      <div class="row"><span id="l-tank"></span><select id="sel-tank"></select></div>
       <div class="row"><span id="l-income"></span><span class="gold" id="sel-inc"></span></div>
       <button id="sel-sell" class="btn red"></button>
     </div>
@@ -65,12 +73,32 @@
     <button id="set-lang" class="btn blue"></button>
     <button id="set-palette" class="btn blue"></button>
     <button id="set-sound" class="btn blue"></button>
+    <label class="check-row"><input type="checkbox" id="set-screensaver"><span id="l-screensaver"></span></label>
     <div class="btn-row">
       <button id="set-export" class="btn green"></button>
       <button id="set-import" class="btn cyan"></button>
     </div>
     <button id="set-reset" class="btn red"></button>
     <button id="set-close" class="btn blue"></button>
+  </div>
+</div>
+
+<div id="fishlist-modal" class="modal hidden">
+  <div class="modal-box">
+    <h2 id="fishlist-title"></h2>
+    <div id="fishlist-hint" class="hint"></div>
+    <div id="fl-filter"></div>
+    <div id="fishlist"></div>
+    <button id="fishlist-close" class="btn blue"></button>
+  </div>
+</div>
+
+<div id="dex-modal" class="modal hidden">
+  <div class="modal-box">
+    <h2 id="dex-title"></h2>
+    <div id="dex-hint" class="hint"></div>
+    <div id="dex-grid"></div>
+    <button id="dex-close" class="btn blue"></button>
   </div>
 </div>
 
@@ -87,6 +115,7 @@
 <script src="js/fishsim.js"></script>
 <script src="js/renderer.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/screensaver.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
