@@ -160,10 +160,20 @@ PQ.economy = (function () {
   function assignTank(id, tank) {
     const f = S.fish.find((x) => x.id === id);
     if (!f || (f.tank || 0) === tank) return false;
-    if (tank > 0 && D().SPECIES_BY_ID[f.sp].pred) {
-      // pro Becken höchstens EIN Raubfisch
-      const occupied = S.fish.some((o) => o.id !== f.id && (o.tank || 0) === tank && D().SPECIES_BY_ID[o.sp].pred);
-      if (occupied) { E.emit('toast', t('predOccupied')); E.emit('sfx', 'deny'); return false; }
+    // zurück ins Aquarium: Haupttank-Kapazität darf nicht überschritten werden
+    if (tank === 0 && mainCount() >= tankCap()) {
+      E.emit('toast', t('tankFull')); E.emit('sfx', 'deny'); return false;
+    }
+    if (tank > 0) {
+      // maximal PRED_TANKS.maxFish Bewohner pro Spezialbecken
+      if (S.fish.filter((o) => o.id !== f.id && (o.tank || 0) === tank).length >= C.PRED_TANKS.maxFish) {
+        E.emit('toast', t('beckenFull')); E.emit('sfx', 'deny'); return false;
+      }
+      if (D().SPECIES_BY_ID[f.sp].pred) {
+        // pro Becken höchstens EIN Raubfisch
+        const occupied = S.fish.some((o) => o.id !== f.id && (o.tank || 0) === tank && D().SPECIES_BY_ID[o.sp].pred);
+        if (occupied) { E.emit('toast', t('predOccupied')); E.emit('sfx', 'deny'); return false; }
+      }
     }
     f.tank = tank;
     f.hu = 0;
@@ -198,13 +208,17 @@ PQ.economy = (function () {
     const dt = C.SIM_MS / 1000;
     const boost = Date.now() < S.boostUntil ? EC.boostMult : 1;
     const PT = C.PRED_TANKS;
-    S.coins += totalInc() * dt;
+    // Nicht aktive Anwendung (Tab im Hintergrund): nur 10 % des Einkommens
+    const activeFactor = document.hidden ? EC.inactiveRate : 1;
+    S.coins += totalInc() * dt * activeFactor;
     S.plants = S.plants.map((g) => Math.min(1, g + dt / EC.plantRegrowS));
     for (const f of S.fish.slice()) {
       const sp = D().SPECIES_BY_ID[f.sp];
       const inPredTank = sp.pred && (f.tank || 0) > 0 && f.g >= 1;
       // Raubfischbecken: Hunger-Timer — fällig? Nächsten normalen Fisch im
-      // selben Becken fressen; ohne Futterfisch verhungert der Raubfisch langsam.
+      // selben Becken fressen. Hungert er zu lange, entwickelt er sich zurück
+      // (f.rg) statt Schaden zu nehmen — bis zur ersten Stufe. Danach wächst
+      // er mit normalem Futter wieder heran; Fische frisst er erst ab 100 %.
       if (inPredTank) {
         f.hu = (f.hu || 0) + dt;
         if (f.hu >= PT.mealS) {
@@ -214,15 +228,19 @@ PQ.economy = (function () {
             if (va) PQ.fishsim.spawnBlood(va.x, va.y);
             killFish(victim);
             f.hu = 0;
+            f.rg = false;
             f.g = Math.min(PT.maxG, f.g + PT.mealGrowth); // wächst über 100 % hinaus
           } else if (f.hu >= PT.mealS + PT.starveAfterS) {
-            f.hp = (f.hp === undefined ? 1 : f.hp) - dt * PT.starveDrainPerS;
-            if (f.hp <= 0) { killFish(f, 'starved'); continue; }
+            f.rg = true; // Rückentwicklung beginnt
           }
         }
       }
-      const starving = inPredTank && (f.hu || 0) >= PT.mealS;
-      if (f.hp !== undefined && f.hp < 1 && !starving) f.hp = Math.min(1, f.hp + dt * C.PRED.hpRegenPerS * itemMult('hpRegenMult'));
+      if (f.rg) { // schrumpft bis zur ersten Stufe, dann normaler Neuaufbau
+        f.g = Math.max(PT.regressToG, f.g - dt * PT.shrinkPerS);
+        if (f.g <= PT.regressToG) { f.rg = false; f.hu = 0; }
+        continue;
+      }
+      if (f.hp !== undefined && f.hp < 1) f.hp = Math.min(1, f.hp + dt * C.PRED.hpRegenPerS * itemMult('hpRegenMult'));
       if (f.g >= 1) { S.dex[f.sp] = true; continue; } // Art gilt als entdeckt
       f.g = Math.min(1, f.g + (dt / (D().SPECIES_BY_ID[f.sp].grow * EC.growScale)) * boost);
     }

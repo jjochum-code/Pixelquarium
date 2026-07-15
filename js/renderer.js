@@ -83,7 +83,7 @@ PQ.renderer = (function () {
     const plantC = pastel ? '#8fd4a8' : '#2fae5d';
     const plantD = pastel ? '#6fb98d' : '#1f8a45';
     sim.plantRects = [];
-    const maxSegs = Math.max(4, Math.floor((sandY - 26) / 10));
+    const maxSegs = Math.max(4, Math.floor((sandY - 14) / 10));
     function stalk(px, segs, ph) {
       for (let sgi = 0; sgi < segs; sgi++) {
         const sway = Math.sin(tsec * 1.4 + ph + sgi * 0.5) * (sgi * 1.6);
@@ -99,7 +99,8 @@ PQ.renderer = (function () {
     [0.12, 0.2, 0.55, 0.88].forEach((fx, pi) => {
       const px = Math.floor(w * fx);
       const g0 = S.plants[pi] !== undefined ? S.plants[pi] : 0.4;
-      const segs = Math.max(2, Math.round(2 + g0 * (maxSegs - 2) * (0.85 + (pi % 3) * 0.075)));
+      // voll ausgewachsen reichen die Stiele bis zur Wasseroberfläche
+      const segs = Math.max(2, Math.round(2 + g0 * (maxSegs - 2)) - (pi % 3));
       // ab ~50 % Wachstum treiben Seitentriebe aus (bis zu 4 pro Pflanze)
       const shoots = g0 > 0.5 ? 1 + Math.floor((g0 - 0.5) * 6) : 0;
       let minX = px - 18, maxX = px + 30;
@@ -118,7 +119,7 @@ PQ.renderer = (function () {
     // deutlich breiter und dichter
     const px5 = Math.floor(w * 0.38);
     const g5 = S.plants[4] !== undefined ? S.plants[4] : 0.4;
-    const hseg = Math.max(2, Math.round(2 + g5 * (Math.max(4, Math.floor((sandY - 40) / 9)) - 2) * 0.9));
+    const hseg = Math.max(2, Math.round(2 + g5 * (Math.max(4, Math.floor((sandY - 40) / 9)) - 2)));
     const bC = pastel ? '#79b48e' : '#1f7a3d';
     const bD = pastel ? '#5f9a77' : '#14572a';
     const nl = 5 + Math.floor(g5 * 4); // 5–9 Blätter
@@ -249,14 +250,18 @@ PQ.renderer = (function () {
     sim.holes = holes;
   }
 
-  // Gekaufte Deko-Items: frei positionierbar (S.decoPos, Anker = Boden-Mitte).
+  // Gekaufte Deko-Items: Boden-Deko ist frei entlang des Bodens platzierbar
+  // (nur x wird gespeichert; y hängt immer am Sand — auch nach Fenster-Resize).
   // Trefferflächen landen in sim.decoRects (Drag & Drop in js/ui.js).
   function drawDeco(c, env) {
     const eco = PQ.economy;
     const pos = S.decoPos || {};
     sim.decoRects = [];
+    // Standhöhe: minimale Z-Verschiebung über die komplette Sandtiefe
+    // (pos.y = 0..1 innerhalb des Sandbands, jedes Frame aus sandY abgeleitet)
+    const floorFor = (p) => env.sandY + 4 + Math.max(0, Math.min(1, p.y === undefined ? 0.4 : p.y)) * 26;
     if (eco.hasItem('statue') && pos.statue) { // Stein-Statue (groß)
-      const x = Math.round(pos.statue.x * env.w), y = Math.round(pos.statue.y * env.h);
+      const x = Math.round(pos.statue.x * env.w), y = floorFor(pos.statue);
       c.fillStyle = env.pastel ? '#c3c9d8' : '#8b96b3';
       c.fillRect(x - 13, y - 88, 26, 88);
       c.fillRect(x - 24, y - 14, 48, 14);
@@ -268,7 +273,7 @@ PQ.renderer = (function () {
       sim.decoRects.push({ id: 'statue', x: x - 24, y: y - 102, w: 48, h: 102 });
     }
     if (eco.hasItem('chest') && pos.chest) { // Schatztruhe (groß), blubbert gelegentlich
-      const x = Math.round(pos.chest.x * env.w), y = Math.round(pos.chest.y * env.h);
+      const x = Math.round(pos.chest.x * env.w), y = floorFor(pos.chest);
       c.fillStyle = '#7a4a1f';
       c.fillRect(x - 25, y - 30, 50, 30);
       c.fillStyle = '#9c6428';
@@ -280,6 +285,56 @@ PQ.renderer = (function () {
       c.fillRect(x - 3, y - 32, 6, 4);
       sim.decoRects.push({ id: 'chest', x: x - 25, y: y - 42, w: 50, h: 42 });
       if (Math.random() < 0.01) FS.spawnBubbles(x, y - 44, 2, { spread: 10 });
+    }
+    if (eco.hasItem('skull') && pos.skull) { // Totenschädel (steinern, wie die Vorlage)
+      const x = Math.round(pos.skull.x * env.w), y = floorFor(pos.skull);
+      const bone = env.pastel ? '#d6dbe6' : '#c2c9d8';
+      const boneD = env.pastel ? '#aab1c4' : '#8d95ac';
+      const boneDD = env.pastel ? '#848ca2' : '#5f6780';
+      // Schädelkalotte (gestuft gerundet)
+      c.fillStyle = bone;
+      c.fillRect(x - 30, y - 52, 60, 30);
+      c.fillRect(x - 25, y - 60, 50, 10);
+      c.fillRect(x - 18, y - 65, 36, 6);
+      // Licht von oben
+      c.fillStyle = env.pastel ? '#eef1f7' : '#e2e7f0';
+      c.fillRect(x - 18, y - 65, 36, 3);
+      c.fillRect(x - 25, y - 60, 12, 3);
+      // Wangenknochen + Kiefer
+      c.fillStyle = bone;
+      c.fillRect(x - 26, y - 22, 52, 10);
+      c.fillRect(x - 18, y - 12, 36, 12);
+      c.fillStyle = boneD;
+      c.fillRect(x - 30, y - 30, 6, 8);
+      c.fillRect(x + 24, y - 30, 6, 8);
+      c.fillRect(x - 18, y - 12, 36, 3);
+      // Zähne (hell/dunkel gerastert)
+      for (let ti = 0; ti < 6; ti++) {
+        c.fillStyle = ti % 2 ? boneD : (env.pastel ? '#f2f4f9' : '#e8ecf4');
+        c.fillRect(x - 15 + ti * 5, y - 9, 4, 7);
+      }
+      // Stein-Sprenkel (deterministisch, wie die granitige Vorlage)
+      c.fillStyle = boneDD;
+      for (let i = 0; i < 14; i++) {
+        c.fillRect(x - 26 + ((i * 41) % 52), y - 58 + ((i * 29) % 34), 2, 2);
+      }
+      // Nasenhöhle
+      c.fillStyle = '#141b30';
+      c.fillRect(x - 3, y - 34, 6, 9);
+      c.fillRect(x - 5, y - 30, 10, 5);
+      // Augenhöhlen — dienen Höhlenfischen als Verstecke
+      const eyes = [{ x: x - 13, y: y - 40 }, { x: x + 13, y: y - 40 }];
+      for (const ey of eyes) {
+        c.fillStyle = '#141b30';
+        c.fillRect(ey.x - 8, ey.y - 7, 16, 14);
+        c.fillRect(ey.x - 10, ey.y - 4, 20, 8);
+        c.fillStyle = '#0b0f20';
+        c.fillRect(ey.x - 6, ey.y - 4, 12, 9);
+        c.fillStyle = boneD;
+        c.fillRect(ey.x - 10, ey.y - 7, 3, 3);
+        sim.holes.push({ x: ey.x, y: ey.y }); // als Höhle registrieren
+      }
+      sim.decoRects.push({ id: 'skull', x: x - 32, y: y - 65, w: 64, h: 65 });
     }
   }
 
@@ -316,10 +371,10 @@ PQ.renderer = (function () {
       if (PQ.economy.shinyOn(f) && Math.random() < 0.06) sim.fx.push({ x: a.x + (Math.random() - 0.5) * fw, y: a.y + (Math.random() - 0.5) * fh, txt: '·', t: 0.5, spark: true });
       // Prachtvolle Fische glitzern deutlich
       if (PQ.economy.fancyOn(f) && Math.random() < 0.12) sim.fx.push({ x: a.x + (Math.random() - 0.5) * fw, y: a.y + (Math.random() - 0.5) * fh, txt: '·', t: 0.6, spark: true });
-      // Hungriger Raubfisch im Becken: "!"-Warnung
+      // Hungriger Raubfisch im Becken: "!"-Warnung; bei Rückentwicklung "↓"
       const spD = D().SPECIES_BY_ID[f.sp];
       if (spD.pred && (f.tank || 0) > 0 && f.g >= 1 && (f.hu || 0) >= C.PRED_TANKS.mealS && Math.random() < 0.03) {
-        sim.fx.push({ x: a.x, y: a.y - fh / 2 - 6, txt: '!', t: 0.8 });
+        sim.fx.push({ x: a.x, y: a.y - fh / 2 - 6, txt: f.rg ? '↓' : '!', t: 0.8 });
       }
       rects.push({ id: f.id, tank: f.tank || 0, x: a.x - fw / 2, y: a.y - fh / 2, w: fw, h: fh });
     }
@@ -436,11 +491,22 @@ PQ.renderer = (function () {
         c.fillStyle = 'rgb(' + Math.round(top[0] + (bot[0] - top[0]) * k) + ',' + Math.round(top[1] + (bot[1] - top[1]) * k) + ',' + Math.round(top[2] + (bot[2] - top[2]) * k) + ')';
         c.fillRect(x0, y0 + Math.floor(ch * b / bands), cw, Math.ceil(ch / bands) + 1);
       }
-      // Sand
-      c.fillStyle = pastel ? '#f2e3b8' : '#e8c97a';
-      c.fillRect(x0, sandY, cw, y0 + ch - sandY);
-      c.fillStyle = pastel ? '#e3d0a0' : '#d4b25e';
-      for (let sx = x0; sx < x0 + cw - 8; sx += 14) c.fillRect(sx + 3, sandY + 6, 5, 4);
+      // Sand: gedünte Oberkante + Körnung (wie im Haupttank, deterministisch)
+      const s1 = pastel ? '#f2e3b8' : '#e8c97a';
+      const s2 = pastel ? '#e3d0a0' : '#d4b25e';
+      const s3 = pastel ? '#d6c294' : '#c2a052';
+      for (let sx = x0; sx < x0 + cw; sx += 6) {
+        const yo = Math.round(Math.sin(sx * 0.021 + i) * 3 + Math.sin(sx * 0.047 + i * 2.3) * 2);
+        c.fillStyle = s1;
+        c.fillRect(sx, sandY - 4 + yo, 6, (y0 + ch) - (sandY - 4 + yo));
+        c.fillStyle = s2;
+        c.fillRect(sx, sandY - 4 + yo, 6, 2);
+      }
+      c.fillStyle = s3;
+      for (let sx = x0; sx < x0 + cw - 8; sx += 13) {
+        const j = (sx * 7919) % 11;
+        c.fillRect(sx + (j % 4), sandY + 4 + (j % 3) * 4, 4, 3);
+      }
       // Wasseroberfläche
       c.fillStyle = 'rgba(255,255,255,0.25)';
       for (let sx = x0; sx < x0 + cw - 8; sx += 8) c.fillRect(sx, y0 + 4 + Math.sin(tsec * 1.5 + sx * 0.05) * 1.5, 8, 2);
@@ -449,12 +515,13 @@ PQ.renderer = (function () {
       // Glasrahmen
       c.strokeStyle = '#070b1e'; c.lineWidth = 4;
       c.strokeRect(x0 - 2, y0 - 2, cw + 4, ch + 4);
-      // Label + Besatz
+      // Label + Besatz (eigener Name, sonst "Becken N")
       const n = S.fish.filter((f) => (f.tank || 0) === i + 1).length;
+      const nm = (S.tankNames && S.tankNames[i + 1]) || (PQ.i18n.t('becken') + ' ' + (i + 1));
       c.font = '17px VT323, monospace';
       c.textAlign = 'left';
       c.fillStyle = 'rgba(255,255,255,0.75)';
-      c.fillText(PQ.i18n.t('becken') + ' ' + (i + 1) + ' · ' + (n || PQ.i18n.t('emptyTank')), x0 + 8, y0 + 20);
+      c.fillText(nm + ' · ' + (n || PQ.i18n.t('emptyTank')) + ' ✎', x0 + 8, y0 + 20);
     }
     sim.predCells = cells;
     sim.rects = allRects;

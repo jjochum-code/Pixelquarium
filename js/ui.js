@@ -13,6 +13,8 @@ PQ.ui = (function () {
   const $ = (id) => document.getElementById(id);
 
   const dispName = (f) => eco.dispName(f);
+  // Beckenname: eigener Name (S.tankNames) oder "Becken N" / Haupttank
+  const tankName = (tk) => tk === 0 ? t('mainTank') : ((S.tankNames && S.tankNames[tk]) || t('becken') + ' ' + tk);
   let toastTo = null;
 
   // ---------- HUD ----------
@@ -24,7 +26,6 @@ PQ.ui = (function () {
     $('btn-dex').textContent = t('fishdex');
     $('btn-feed').textContent = t('feed') + ' (' + fmt(eco.feedCost()) + ')';
     $('btn-settings').textContent = t('settings');
-    $('btn-reset').textContent = session.confirmResetTop ? t('confirmShort') : t('resetShort');
     $('tab-main').textContent = t('tabMain');
     $('tab-pred').textContent = t('tabPred');
     $('tab-main').classList.toggle('active', session.view !== 'pred');
@@ -194,7 +195,7 @@ PQ.ui = (function () {
       sel.appendChild(o);
     };
     mk(0, t('mainTank'));
-    for (let i = 1; i <= C.PRED_TANKS.count; i++) mk(i, t('becken') + ' ' + i);
+    for (let i = 1; i <= C.PRED_TANKS.count; i++) mk(i, tankName(i));
     sel.value = String(f.tank || 0);
   }
   function updateSel() {
@@ -242,7 +243,7 @@ PQ.ui = (function () {
     if (!d) return;
     const cv = PQ.renderer.canvas;
     const anchor = S.decoPos[d.id];
-    decoDrag = { id: d.id, ox: anchor.x * cv.width - p.x, oy: anchor.y * cv.height - p.y, moved: false };
+    decoDrag = { id: d.id, ox: anchor.x * cv.width - p.x, moved: false };
     e.preventDefault();
   }
   function onDecoMove(e) {
@@ -250,9 +251,11 @@ PQ.ui = (function () {
     const cv = PQ.renderer.canvas;
     const p = canvasPt(e);
     decoDrag.moved = true;
+    // Boden-Deko: x frei, y als minimale Z-Verschiebung innerhalb des Sandbands
+    const sandTop = cv.height - 34;
     S.decoPos[decoDrag.id] = {
       x: Math.max(0.04, Math.min(0.96, (p.x + decoDrag.ox) / cv.width)),
-      y: Math.max(0.25, Math.min(1, (p.y + decoDrag.oy) / cv.height)),
+      y: Math.max(0, Math.min(1, (p.y - sandTop) / 26)),
     };
   }
   function onDecoUp() {
@@ -272,10 +275,45 @@ PQ.ui = (function () {
       eco.removeDeco(d.id);
     }
   }
+  // ---------- Becken umbenennen (Klick auf die Kopfzeile eines Spezialbeckens) ----------
+  function showTankRename(cell) {
+    const inp = $('tank-rename');
+    inp.style.left = (cell.x0 + 4) + 'px';
+    inp.style.top = (cell.y0 + 2) + 'px';
+    inp.style.width = Math.min(220, cell.w - 8) + 'px';
+    inp.value = (S.tankNames && S.tankNames[cell.tank]) || '';
+    inp.placeholder = t('becken') + ' ' + cell.tank;
+    inp.classList.remove('hidden');
+    inp.focus();
+    inp.select();
+    const done = (saveIt) => {
+      inp.onblur = null;
+      inp.classList.add('hidden');
+      if (saveIt) {
+        const v = inp.value.trim();
+        if (!S.tankNames) S.tankNames = {};
+        if (v) S.tankNames[cell.tank] = v;
+        else delete S.tankNames[cell.tank]; // leer = zurück zum Standardnamen
+        PQ.state.save();
+        E.emit('sfx', 'blip');
+      }
+    };
+    inp.onblur = () => done(true);
+    inp.onkeydown = (ev) => {
+      if (ev.key === 'Enter') inp.blur();
+      else if (ev.key === 'Escape') done(false);
+    };
+  }
+
   function onTankClick(e) {
     if (suppressClick) return;
     const p = canvasPt(e);
     const x = p.x, y = p.y;
+    // Spezialbecken: Klick auf die Kopfzeile öffnet das Umbenennen
+    if (session.view === 'pred') {
+      const cell = FS.sim.predCells.find((cl) => x >= cl.x0 && x <= cl.x0 + cl.w && y >= cl.y0 && y <= cl.y0 + 26);
+      if (cell && !FS.fishAt(x, y)) { showTankRename(cell); return; }
+    }
     const hit = FS.fishAt(x, y);
     if (hit) {
       const f = S.fish.find((ff) => ff.id === hit.id);
@@ -323,7 +361,7 @@ PQ.ui = (function () {
     const chips = [
       { key: 'sp', label: t('species'), val: flFilter.sp ? (lang === 'de' ? D().SPECIES_BY_ID[flFilter.sp].de : D().SPECIES_BY_ID[flFilter.sp].en) : null },
       { key: 'rar', label: t('rarityLabel'), val: flFilter.rar ? (D().RARITY_BY_ID[flFilter.rar][lang] || D().RARITY_BY_ID[flFilter.rar].en) : null },
-      { key: 'tank', label: t('tankLabel'), val: flFilter.tank !== null ? (flFilter.tank === 0 ? t('mainTank') : t('becken') + ' ' + flFilter.tank) : null },
+      { key: 'tank', label: t('tankLabel'), val: flFilter.tank !== null ? tankName(flFilter.tank) : null },
     ];
     for (const ch of chips) {
       const el = document.createElement('button');
@@ -385,7 +423,7 @@ PQ.ui = (function () {
         f.g >= 1 ? () => setFlFilter('sp', f.sp) : null);
       stat(t('growth'), f.g >= 1 && !inPredTank ? t('adult') : Math.floor(f.g * 100) + '%');
       stat(t('income'), fmtInc(eco.fishInc(f)));
-      stat(t('tankLabel'), (f.tank || 0) === 0 ? t('mainTank') : t('becken') + ' ' + f.tank,
+      stat(t('tankLabel'), tankName(f.tank || 0),
         () => setFlFilter('tank', f.tank || 0));
       const hp = f.hp === undefined ? 1 : f.hp;
       if (hp < 1) stat(t('hp'), Math.floor(hp * 100) + '%');
@@ -514,18 +552,6 @@ PQ.ui = (function () {
     $('tab-main').onclick = () => setViewTab('main');
     $('tab-pred').onclick = () => setViewTab('pred');
     $('btn-settings').onclick = () => { updateSettings(); openModal('settings-modal'); E.emit('sfx', 'blip'); };
-    // Reset direkt in der Topbar (mit Doppelklick-Bestätigung)
-    $('btn-reset').onclick = () => {
-      if (!session.confirmResetTop) {
-        session.confirmResetTop = true;
-        updateHUD();
-        E.emit('sfx', 'deny');
-        setTimeout(() => { session.confirmResetTop = false; updateHUD(); }, 3000);
-        return;
-      }
-      session.confirmResetTop = false;
-      doReset();
-    };
 
     // Tank
     PQ.renderer.canvas.addEventListener('click', onTankClick);

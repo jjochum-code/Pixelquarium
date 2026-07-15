@@ -3,6 +3,20 @@
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
 Save-Format-Versionen (v1–v6) sind unabhängig davon und werden beim Laden automatisch migriert.
 
+## [0.8.1] — 2026-07-15
+
+### Hinzugefügt
+- 💀 **Totenschädel** (Itemshop, Deko): steinerner Schädel — seine **Augenhöhlen dienen Höhlenfischen als zusätzliche Verstecke**
+- ✏️ **Becken benennen**: Klick auf die Kopfzeile eines Spezialbeckens öffnet ein Eingabefeld (Enter speichert, Esc bricht ab, leer = Standardname); eigene Namen erscheinen überall (Becken-Label, Tank-Auswahl, Fischliste, Filter-Chips) — Save-Format v7
+
+> Hinweis: Save-Format v7 — alte Spielstände migrieren automatisch.
+
+### Geändert
+- ⚖️ **Becken-Regeln**: max. 3 Fische pro Spezialbecken; zurück ins Aquarium nur, wenn dort Platz ist
+- 🦈 **Raubfisch-Hunger entschärft**: Mahlzeit erst alle ~10 min (statt 4); hungernde Raubfische sterben nicht mehr, sondern **entwickeln sich bis zur ersten Stufe zurück** — dann mit normalem Futter wieder großziehen; Fische fressen sie erst wieder ab 100 % (für Extra-Größe und Geld-Bonus)
+- ⚙️ **Passiv-Modus**: Ist die Anwendung nicht aktiv (Tab im Hintergrund oder geschlossen), generieren die Fische nur noch **10 %** des Einkommens gegenüber dem aktiven Modus
+- 🔁 Reset-Knopf aus der Topbar in die Optionen verschoben
+
 ## [0.8.0] — 2026-07-15
 
 ### Hinzugefügt

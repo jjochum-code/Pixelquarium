@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.8.0** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.8.1** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — läuft komplett im Browser, **ohne Webserver, ohne Build-Schritt, ohne Abhängigkeiten**. Einfach `index.html` öffnen und losspielen. Aber Vorsicht beim Pack-Kauf: nicht jeder niedliche Jungfisch bleibt harmlos …
 
@@ -14,7 +14,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
 - 🕳️ **Höhlenbewohner:** scheue Arten, die nur im Lochstein leben — dort sind sie vor Räubern sicher
 - 🦈 **Spezialbecken:** 6 Einzelbecken (eigener Tab) — je ein Raubfisch pro Becken, der dort bis 180 % Größe wächst, aber regelmäßig mit zugewiesenen normalen Fischen gefüttert werden muss; der Siamesische Kampffisch wird dort PRACHTVOLL (Glitzern + 4× Einkommen)
-- 📈 **Idle-Loop:** Fische wachsen von Baby zu ausgewachsen und verdienen passiv Münzen — auch offline (20 %, max. 6 h); bewusst langsame Progression
+- 📈 **Idle-Loop:** Fische wachsen von Baby zu ausgewachsen und verdienen passiv Münzen — im inaktiven/Offline-Modus nur 10 % (max. 6 h); bewusst langsame Progression
 - 🍤 **Echtes Füttern:** Futter sinkt zu Boden, Fische jagen und fressen es wirklich (+ Wachstums-Boost, heilt Bisswunden)
 - 🛒 **Itemshop:** Deko (Statue, Schatztruhe — frei per Drag & Drop positionierbar) und Upgrades (Einkommen, Tank-Größe, Heilung)
 - 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben

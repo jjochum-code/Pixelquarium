@@ -4,9 +4,9 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.8.0',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.8.1',  // siehe CHANGELOG.md
   SAVE_KEY: 'pixelquarium.save',
-  SAVE_VERSION: 6,
+  SAVE_VERSION: 7,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -29,7 +29,8 @@ PQ.config = {
     clickCooldownMs: 60000,
     pelletGrowth: 0.006,  // Wachstum pro gefressenem Pellet
     pelletHeal: 0.15,     // Heilung (hp) pro gefressenem Pellet — Füttern heilt schnell
-    offlineRate: 0.2,     // Anteil des Einkommens offline
+    offlineRate: 0.1,     // Anteil des Einkommens, wenn die Anwendung nicht aktiv ist
+    inactiveRate: 0.1,    // dito für laufende, aber nicht sichtbare Anwendung (Tab im Hintergrund)
     offlineCapS: 6 * 3600,
     plantRegrowS: 43200,  // Sekunden bis Pflanze voll nachgewachsen (langsam)
     plantOfflineCapS: 48 * 3600,
@@ -51,14 +52,18 @@ PQ.config = {
   },
 
   // Raubfischbecken: 6 Einzelbecken (Tank 1–6; 0 = Haupttank). Pro Becken max.
-  // EIN Raubfisch — dort wächst er über 100 % hinaus, muss aber regelmäßig
-  // mit zugewiesenen normalen Fischen gefüttert werden, sonst verhungert er.
+  // EIN Raubfisch — dort wächst er über 100 % hinaus, muss aber gelegentlich
+  // mit zugewiesenen normalen Fischen gefüttert werden. Hungert er zu lange,
+  // stirbt er NICHT, sondern entwickelt sich bis zur ersten Stufe zurück und
+  // muss erst wieder mit normalem Futter großgezogen werden.
   PRED_TANKS: {
     count: 6,
+    maxFish: 3,            // maximale Bewohner pro Spezialbecken
     maxG: 1.8,             // Raubfische wachsen hier bis 180 % Größe
-    mealS: 240,            // alle ~4 min braucht ein ausgewachsener Raubfisch einen Fisch
-    starveAfterS: 240,     // Toleranz nach Fälligkeit, danach verliert er Zustand
-    starveDrainPerS: 0.0025,
+    mealS: 600,            // erst nach ~10 min braucht ein ausgewachsener Raubfisch einen Fisch
+    starveAfterS: 300,     // Toleranz nach Fälligkeit, danach beginnt die Rückentwicklung
+    shrinkPerS: 0.002,     // Rückentwicklung (Wachstum/s) beim Hungern
+    regressToG: 0.15,      // bis hierhin schrumpft ein hungernder Raubfisch ("erste Stufe")
     mealGrowth: 0.08,      // Wachstum pro gefressenem Fisch (über 100 % hinaus)
     fancyG: 1.4,           // ab dieser Größe gilt ein Prachtfisch als "prachtvoll"
     fancyIncMult: 4,       // Einkommens-Multiplikator für prachtvolle Fische
@@ -69,8 +74,9 @@ PQ.config = {
   // + i18n-Keys item<Id> / itemDesc<Id> in allen Sprachen.
   // Mögliche effect-Keys: incomeMult, capacity, hpRegenMult.
   ITEMS: [
-    { id: 'statue', type: 'deco',    price: 400,  defaultPos: { x: 0.63, y: 0.96 } },
-    { id: 'chest',  type: 'deco',    price: 800,  defaultPos: { x: 0.30, y: 0.96 } },
+    { id: 'statue', type: 'deco',    price: 400,  defaultPos: { x: 0.63, y: 0.4 } },
+    { id: 'chest',  type: 'deco',    price: 800,  defaultPos: { x: 0.30, y: 0.4 } },
+    { id: 'skull',  type: 'deco',    price: 1200, defaultPos: { x: 0.48, y: 0.4 } },
     { id: 'filter', type: 'upgrade', price: 1500, effect: { incomeMult: 1.15 } },
     { id: 'tankXL', type: 'upgrade', price: 2500, effect: { capacity: 5 } },
     { id: 'medkit', type: 'upgrade', price: 1200, effect: { hpRegenMult: 3 } },
