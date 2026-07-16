@@ -1,7 +1,15 @@
 // Pixelquarium — Spielzustand & Persistenz
-// Einziger Ort, der localStorage anfasst. Neue Statusfelder:
-// 1. Default in fresh() ergänzen, 2. in serialize() aufnehmen,
-// 3. SAVE_VERSION in config.js erhöhen und Migration in MIGRATIONS eintragen.
+// Einziger Ort, der localStorage anfasst.
+//
+// Feld-Legende für Fische (kompakt gehalten, weil sie 1:1 im Save landen):
+//   sp   Art (Species-Id)         g    Wachstum 0..1 (Becken: bis 1.8)
+//   sh   Shiny-Flag               nm   eigener Name (leer = Artname)
+//   hp   Zustand 0..1             hu   Hunger-Sekunden (nur Raubfisch im Becken)
+//   lb   letzter Klick-Bonus      tank 0 = Haupttank, 1..6 = Spezialbecken
+//   rg   Rückentwicklung läuft (hungernder Raubfisch)
+//
+// Neue Statusfelder: 1. Default in fresh() ergänzen, 2. in serialize()
+// aufnehmen, 3. SAVE_VERSION in config.js erhöhen + Migration eintragen.
 window.PQ = window.PQ || {};
 
 PQ.state = (function () {

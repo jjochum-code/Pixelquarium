@@ -260,8 +260,10 @@ PQ.renderer = (function () {
     // Standhöhe: minimale Z-Verschiebung über die komplette Sandtiefe
     // (pos.y = 0..1 innerhalb des Sandbands, jedes Frame aus sandY abgeleitet)
     const floorFor = (p) => env.sandY + 4 + Math.max(0, Math.min(1, p.y === undefined ? 0.4 : p.y)) * 26;
-    if (eco.hasItem('statue') && pos.statue) { // Stein-Statue (groß)
+    if (eco.hasItem('statue') && pos.statue) { // Stein-Statue (groß, 4×)
       const x = Math.round(pos.statue.x * env.w), y = floorFor(pos.statue);
+      const S4 = 3;
+      c.save(); c.translate(x, y); c.scale(S4, S4); c.translate(-x, -y);
       c.fillStyle = env.pastel ? '#c3c9d8' : '#8b96b3';
       c.fillRect(x - 13, y - 88, 26, 88);
       c.fillRect(x - 24, y - 14, 48, 14);
@@ -270,10 +272,13 @@ PQ.renderer = (function () {
       c.fillRect(x - 8, y - 78, 7, 58);
       c.fillRect(x + 4, y - 68, 5, 48);
       c.fillRect(x - 24, y - 5, 48, 5);
-      sim.decoRects.push({ id: 'statue', x: x - 24, y: y - 102, w: 48, h: 102 });
+      c.restore();
+      sim.decoRects.push({ id: 'statue', x: x - 24 * S4, y: y - 102 * S4, w: 48 * S4, h: 102 * S4 });
     }
-    if (eco.hasItem('chest') && pos.chest) { // Schatztruhe (groß), blubbert gelegentlich
+    if (eco.hasItem('chest') && pos.chest) { // Schatztruhe (groß, 4×), blubbert gelegentlich
       const x = Math.round(pos.chest.x * env.w), y = floorFor(pos.chest);
+      const S4 = 3;
+      c.save(); c.translate(x, y); c.scale(S4, S4); c.translate(-x, -y);
       c.fillStyle = '#7a4a1f';
       c.fillRect(x - 25, y - 30, 50, 30);
       c.fillStyle = '#9c6428';
@@ -283,11 +288,14 @@ PQ.renderer = (function () {
       c.fillStyle = '#ffd94a';
       c.fillRect(x - 5, y - 36, 10, 12);
       c.fillRect(x - 3, y - 32, 6, 4);
-      sim.decoRects.push({ id: 'chest', x: x - 25, y: y - 42, w: 50, h: 42 });
-      if (Math.random() < 0.01) FS.spawnBubbles(x, y - 44, 2, { spread: 10 });
+      c.restore();
+      sim.decoRects.push({ id: 'chest', x: x - 25 * S4, y: y - 42 * S4, w: 50 * S4, h: 42 * S4 });
+      if (Math.random() < 0.01) FS.spawnBubbles(x, y - 44 * S4, 2, { spread: 10 });
     }
-    if (eco.hasItem('skull') && pos.skull) { // Totenschädel (steinern, wie die Vorlage)
+    if (eco.hasItem('skull') && pos.skull) { // Totenschädel (steinern, wie die Vorlage, 4×)
       const x = Math.round(pos.skull.x * env.w), y = floorFor(pos.skull);
+      const S4 = 3;
+      c.save(); c.translate(x, y); c.scale(S4, S4); c.translate(-x, -y);
       const bone = env.pastel ? '#d6dbe6' : '#c2c9d8';
       const boneD = env.pastel ? '#aab1c4' : '#8d95ac';
       const boneDD = env.pastel ? '#848ca2' : '#5f6780';
@@ -332,9 +340,10 @@ PQ.renderer = (function () {
         c.fillRect(ey.x - 6, ey.y - 4, 12, 9);
         c.fillStyle = boneD;
         c.fillRect(ey.x - 10, ey.y - 7, 3, 3);
-        sim.holes.push({ x: ey.x, y: ey.y }); // als Höhle registrieren
+        sim.holes.push({ x: x + (ey.x - x) * S4, y: y + (ey.y - y) * S4 }); // als Höhle registrieren (skaliert)
       }
-      sim.decoRects.push({ id: 'skull', x: x - 32, y: y - 65, w: 64, h: 65 });
+      c.restore();
+      sim.decoRects.push({ id: 'skull', x: x - 32 * S4, y: y - 65 * S4, w: 64 * S4, h: 65 * S4 });
     }
   }
 
