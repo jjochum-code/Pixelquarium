@@ -98,6 +98,18 @@ Bestehende Module müssen nicht angefasst werden.
   leben am Lochstein (`drawRockHoles` in `renderer.js`, Positionen in
   `sim.holes`), machen nur kurze Ausflüge, holen Futter nur in Lochnähe und
   sind im Loch (`a.inHole`) vor Raubfischen sicher.
+- **Hintergründe**: `js/backgrounds.js` hält je Motiv eine Funktion (ctx, env)
+  und wird als Layer 'bg' zwischen Wasser und Sand gezeichnet. Aktiv ist stets
+  nur `S.bg`; Kauf und Umschalten laufen über die ITEMS-Einträge mit `type: 'bg'`.
+- **Steckbriefe**: `js/fishlore.js` baut aus den Art-Eigenschaften drei Sätze
+  (Verhalten / Vorlieben / Geld) und das Tag-Nacht-Label. Arten tragen `diel`
+  ('day' | 'night' | 'crep'), in `fishdata.js` OHNE rng-Aufruf abgeleitet, damit
+  die prozedurale Generierung und alte Spielstände stabil bleiben.
+- **Schwimmen**: Verhalten in `fishsim.js` (`avoidPredators`, `updateRest`,
+  `updateCuriosity`, `updateNibble`, `startle`, Burst-and-Glide in `updateFish`),
+  Optik in `renderer.js` (`drawSwimming`: Schwanzgelenk, Neigung, Bankieren,
+  Squash/Stretch, Brustflossen). Charakterwerte liegen pro Fisch in
+  `sim.anim` (nur Laufzeit), Tunables in `config.SWIM`, Schalter `S.swimAnim`.
 - **Wasseroberfläche**: `surface`-Layer (oberster) mit Wellenlinie und
   driftenden Wasserlinsen; Fische bleiben darunter (Clamp in `fishsim.js`).
 - **Itemshop**: `PQ.config.ITEMS` (Deko + Upgrades). `economy.buyItem/hasItem`;

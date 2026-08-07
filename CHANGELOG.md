@@ -1,7 +1,62 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v6) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v7) sind unabhängig davon und werden beim Laden automatisch migriert.
+
+## [0.8.7] — 2026-08-07
+
+### Hinzugefügt
+- 🖼️ **Hintergrund „Korallenriff"** im Itemshop (500.000 Münzen, neuer Item-Typ `bg` in `js/backgrounds.js`, zwischen Wasser und Sand gezeichnet, jederzeit ein- und ausschaltbar):
+  - Riff in **doppelter Höhe** aus drei gestaffelten Bänken in Sandtönen, mit geglätteter Kammlinie, Furchen, Lichtkanten und Krustenbewuchs
+  - **Acht Bewuchstypen**: Hirnkoralle, Geweihkoralle, Fächerkoralle, Röhrenschwämme, Anemone, Tischkoralle, Seepeitsche und Kelp — in Gruppen auf den Kanten, mit Kontaktschatten und farbigem Lichthof
+  - **Grünbewuchs**: Algenpolster und wogende Halmbüschel auf dem Fels, Kelpwald an beiden Beckenrändern
+  - **Graue Felsbrocken** an den Bankfüßen, **Luftperspektive** (Dunstschleier, Größen- und Farbstaffelung), Sonnenlicht-Schleier und ferne Fischschwärme
+
+### Geändert
+- 🌿 **Wasserpflanze** (Breitblatt) wächst als Baumstruktur: richtungsgeführte Zweige mit eigener Krümmung, Gravitropismus und unregelmäßig nach beiden Seiten abzweigenden Nebentrieben; enge Trefferflächen pro Zweig
+- 🪸 **Deko-Tiefensortierung**: weit nach vorn gezogene Deko wird vor den Pflanzen gezeichnet
+- 🐠 **Ruhigeres Schwimmen**: lange Geradeaus-Phasen (6–13 s), seltenere aber kräftigere Schübe und weniger Wasserwiderstand — kein Pulsen mehr
+- 🐡 **Brustflossen** nur noch bei hochrückigen, breiten Formen; Größe und Ansatz leiten sich aus der Körpergeometrie ab
+- 🎯 **Deko-Platzierung** weicht belegten Stellen und dem Lochstein-Bereich aus (`freeDecoX`)
+- 🔘 Buttons brechen nicht mehr um (`white-space: nowrap`)
+
+## [0.8.6] — 2026-08-07
+
+### Hinzugefügt
+- 🏳️‍🌈 **Drei Sonderfische mit Flaggenfarben**: **Regenbogen-Pride-Fisch** (legendär, Skalar-Form), **Trans-Pride-Fisch** (legendär, hochrückig) und **Saarbrücker Blau-Schwarz** (episch, oval) — neues Sprite-Muster `flag` zeichnet waagerechte Farbbänder über die Körperhöhe, mit nur zarter Schattierung, damit die Farben erkennbar bleiben
+
+## [0.8.5] — 2026-07-27
+
+### Hinzugefügt
+- 📖 **Steckbriefe im Fischdex**: zu jeder aufgedeckten Art drei kurze Absätze — Verhalten (aus Körperform, Raubfisch-/Höhlen-Eigenschaft), Vorlieben (Futter, Umgebung, Deko) und Geld (Verdienst pro Minute, Verkaufswert, Wachstumsdauer); komponiert in `js/fishlore.js`, keine Handpflege pro Art
+- 🌗 **Tag/Nacht vorbereitet**: jede Art hat jetzt `diel` (tagaktiv / nachtaktiv / dämmerungsaktiv), abgeleitet aus dem Artnamen (Höhlenbewohner nachtaktiv, Räuber dämmerungs-/nachtaktiv) — im Dex als Badge sichtbar, bereit für einen späteren Tag/Nacht-Zyklus
+- 💰 **Verdienst pro Minute** in „Meine Fische" neben dem Sekunden-Einkommen
+
+## [0.8.4] — 2026-07-27
+
+### Hinzugefügt
+- 💧 **Wasserreflexionen** (dezent, abschaltbar in den Optionen): gestauchtes, wellenversetztes **Spiegelbild an der Unterseite der Wasseroberfläche** für Fische nahe der Oberfläche und **Refraktion der obersten Wasserzeilen** — alles knapp unter der Oberfläche wirkt gebrochen
+
+## [0.8.3] — 2026-07-27
+
+### Hinzugefügt
+- 🐟 **Schwimmanimation**: Schwanzschlag mit eigenem Gelenk (Frequenz und Ausschlag aus Körperform + individueller Streuung), gekoppelt an das Tempo — Gleiten fast still, Sprint hochfrequent; Körper **neigt** sich in die Bewegungsrichtung, **bankiert** in Kurven und wird beim Schub kurz **gestreckt** (Squash/Stretch); breite Formen **rudern mit den Brustflossen**
+- 🌊 **Burst-and-Glide**: Fische geben kurze Schübe und gleiten dann aus, statt gleichmäßig zu ziehen; dazwischen ziehen sie immer wieder **ruhige gerade Bahnen**, statt dauernd die Richtung zu wechseln
+- 😱 **Angst-Feld** um ausgewachsene Raubfische: Kleinfische weichen aktiv aus, scheue früher und heftiger
+- 🎭 **Charakter pro Fisch** (mutig/scheu) + **Neugier**: mutige Fische inspizieren gelegentlich Deko-Stücke
+- 😴 **Ruhephasen**: Fische dösen ab und zu tief unten mit langsamem Schlag
+- 👉 **Schreckreaktion**: Klick aufs freie Wasser jagt die Fische in der Nähe auseinander
+- 🏖️ **Bodenfische zupfen im Sand** — mit kleinen Sandwölkchen; **Oberflächengänger** suchen ebenso die Wasserlinie ab und schnappen dort (Kringel + Bläschen)
+- 🍤 **Fressrausch**: Gedrängel ums Futter und Schnappen an der Oberfläche
+- ⚙️ Schalter **Schwimmanimation** in den Optionen (Save-Format bleibt kompatibel)
+
+## [0.8.2] — 2026-07-27
+
+### Hinzugefügt
+- 🍍 **Ananashaus** (Itemshop, Deko): aufrechte, symmetrische Ananas nach Vorlage — Rautengitter mit Schuppen-Stricheln, breite Blattkrone, blaugrau gerahmte **Rundfenster (versetzt) und Bogentür**; Tür und beide Fenster sind vollwertige Höhlen-Eingänge für Höhlenbewohner
+
+### Geändert
+- 💰 Deko deutlich teurer (Langzeit-Ziele): Statue 1.800, Schatztruhe 4.500, Totenschädel 9.000, Ananashaus 16.000 Münzen
 
 ## [0.8.1] — 2026-07-15
 

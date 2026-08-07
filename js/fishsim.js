@@ -5,7 +5,7 @@
 window.PQ = window.PQ || {};
 
 PQ.fishsim = (function () {
-  const E = PQ.events, EC = PQ.config.ECON, PC = PQ.config.PRED, PT = PQ.config.PRED_TANKS;
+  const E = PQ.events, EC = PQ.config.ECON, PC = PQ.config.PRED, PT = PQ.config.PRED_TANKS, SW = PQ.config.SWIM;
   const S = PQ.state.S;
   const D = () => window.PQ_DATA;
 
@@ -26,6 +26,7 @@ PQ.fishsim = (function () {
     decoRects: [],     // Trefferflächen der Deko-Items (vom Renderer gefüllt)
     holes: [],         // Höhlen-Eingänge: Lochstein + Schädel-Augen (vom Renderer gefüllt)
     predCells: [],     // Zell-Geometrie der Spezialbecken (vom Renderer gefüllt)
+    sandFx: [],        // Sandwölkchen, wenn Bodenfische im Sand zupfen
   };
 
   E.on('fish-removed', (id) => sim.anim.delete(id));
@@ -96,22 +97,51 @@ PQ.fishsim = (function () {
     sim.blood = sim.blood.filter((b) => b.t < b.tmax);
   }
 
+  function updateSandFx(env) {
+    for (const p of sim.sandFx) {
+      p.t += env.dt;
+      p.y += (p.surf ? 3 : -5) * env.dt;   // Oberflächenkringel sinken leicht ab
+      p.r += (p.surf ? 7 : 5) * env.dt;
+    }
+    sim.sandFx = sim.sandFx.filter((p) => p.t < p.tmax);
+  }
+
   // Persönlichkeit pro Fisch: bevorzugte Tiefe, Tempo, Wackeln.
   // Lebt nur zur Laufzeit — im Save steht davon nichts.
   function ensureAnim(f, w, h, x0, y0) {
     x0 = x0 || 0; y0 = y0 || 0;
     if (!sim.anim.has(f.id)) {
+      const sp = D().SPECIES_BY_ID[f.sp] || {};
+      const sd = (D().SHAPE_DEF && D().SHAPE_DEF[sp.shape]) || { rx: 6, ry: 4 };
+      const slim = sd.rx / Math.max(1, sd.ry); // schlank = schnellere, flachere Schläge
+      const depth0 = rand(0.15, 0.7);          // bevorzugtes Tiefenband
       sim.anim.set(f.id, {
         x: x0 + rand(60, Math.max(60, w - 120)),
         y: y0 + rand(60, Math.max(60, h - 160)),
         vx: (Math.random() < 0.5 ? -1 : 1) * rand(14, 20), vy: 0,
         ph: Math.random() * 6.28,            // Phase des Schwimm-Wackelns
         tw: 0,                               // Timer bis zum nächsten Richtungsimpuls
-        depth: rand(0.15, 0.7),              // bevorzugtes Tiefenband (0=oben, 1=unten)
+        depth: depth0,                       // bevorzugtes Tiefenband (0=oben, 1=unten)
         tempo: rand(0.6, 0.9),               // individueller Geschwindigkeitsfaktor
         wobble: rand(0.6, 1.6),              // Stärke des vertikalen Schwingens
         wfreq: rand(0.7, 1.4),               // Frequenz des Schwingens
         ty: null, tt: 0,                     // vertikales Wander-Ziel + Timer
+        // ---- Schwimm-Charakter (pro Art geprägt, individuell gestreut) ----
+        bold: rand(0.2, 1),                  // 0 = scheu, 1 = mutig (Fluchtradius, Neugier)
+        tailF: rand(0.85, 1.15) * (2.4 + slim * 0.8), // Grundfrequenz des Schwanzschlags
+        tailA: rand(0.85, 1.15) * (0.13 + 0.22 / slim), // Ausschlag des Schwanzes (rad)
+        finF: rand(2.4, 3.6),                // Frequenz der Brustflossen
+        wide: (sd.ry >= 4 && slim <= 1.3) || !!sp.pect, // breite Form (oder pect) -> rudert mit Brustflossen
+        bottom: slim >= 2.4,                 // langgestreckt -> Bodenfisch, zupft im Sand
+        surfer: slim < 2.4 && depth0 < 0.42, // flachwasserliebend -> sucht die Oberfläche ab
+        thrust: 0, burstT: rand(0, 1.2),     // Burst-and-Glide
+        turn: 0, pvx: 0,                     // Drehrate (fürs Bankieren)
+        cruise: 0, cruiseT: rand(1, 3),      // Geradeaus-Strecke + Timer bis zur nächsten
+        panic: 0,                            // Restangst nach Flucht/Schreck
+        rest: 0, restT: rand(20, 90),        // Ruhephase + Timer
+        cur: null, curioT: rand(8, 40),      // Neugier-Ziel an der Deko
+        nibT: rand(4, 14),                   // nächstes Zupfen im Sand
+        surfT: rand(6, 18),                  // nächstes Schnappen an der Oberfläche
       });
     }
     return sim.anim.get(f.id);
@@ -245,15 +275,134 @@ PQ.fishsim = (function () {
     }
   }
 
+  // Angst-Feld: Kleinfische weichen ausgewachsenen Raubfischen aktiv aus.
+  // Scheue Fische (niedriges bold) reagieren früher und heftiger.
+  function avoidPredators(f, a, sp, tank, dt) {
+    if (sp.pred) return;
+    const R = SW.fearR * (1.5 - 0.5 * a.bold);
+    for (const o of S.fish) {
+      if (o.id === f.id || tankOf(o) !== tank) continue;
+      const osp = D().SPECIES_BY_ID[o.sp];
+      if (!osp.pred || o.g < 1) continue;
+      const oa = sim.anim.get(o.id);
+      if (!oa) continue;
+      const dx = a.x - oa.x, dy = a.y - oa.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d > R) continue;
+      const k = 1 - d / R;
+      a.vx += (dx / d) * 170 * k * dt;
+      a.vy += (dy / d) * 120 * k * dt;
+      a.panic = Math.max(a.panic, 0.4 + k);
+      a.rest = 0;
+    }
+  }
+
+  // Ruhephasen: ab und zu dösen die Fische tief unten mit langsamem Schlag.
+  function updateRest(a, dt, busy) {
+    if (a.rest > 0) {
+      a.rest -= dt;
+      if (a.rest <= 0) a.restT = rand(SW.restEveryS[0], SW.restEveryS[1]);
+      return;
+    }
+    a.restT -= dt;
+    if (a.restT <= 0 && !busy && a.panic <= 0) a.rest = rand(SW.restS[0], SW.restS[1]);
+  }
+
+  // Neugier: mutige Fische inspizieren gelegentlich ein Deko-Stück.
+  function updateCuriosity(a, dt, busy) {
+    if (a.cur) {
+      a.cur.t -= dt;
+      if (a.cur.t <= 0) a.cur = null;
+      return;
+    }
+    a.curioT -= dt;
+    if (a.curioT > 0 || busy || a.rest > 0 || a.bold < 0.45 || !sim.decoRects.length) return;
+    const r = sim.decoRects[Math.floor(Math.random() * sim.decoRects.length)];
+    a.cur = {
+      x: r.x + r.w / 2 + (Math.random() - 0.5) * r.w * 0.7,
+      y: r.y + r.h * rand(0.25, 0.8),
+      t: rand(SW.curioS[0], SW.curioS[1]),
+    };
+    a.curioT = rand(SW.curioEveryS[0], SW.curioEveryS[1]);
+  }
+
+  // Bodenfische zupfen im Sand — kleine Sandwölkchen als Lebenszeichen.
+  function updateNibble(a, env, dt, busy) {
+    if (!a.bottom || busy || a.rest > 0) return;
+    a.nibT -= dt;
+    if (a.nibT > 0) return;
+    a.nibT = rand(SW.nibbleEveryS[0], SW.nibbleEveryS[1]);
+    a.ty = env.sandY - 14;                       // Nase zum Boden
+    if (Math.abs(a.y - (env.sandY - 14)) < 26) {
+      sim.sandFx.push({ x: a.x + (a.vx < 0 ? -8 : 8), y: env.sandY - 6, r: 2, t: 0, tmax: rand(0.7, 1.3) });
+      a.thrust = Math.max(a.thrust, 0.5);
+    }
+  }
+
+  // Oberflächengänger schnappen an der Wasserlinie — kleine Kringel als Lebenszeichen.
+  function updateSurfacePick(a, env, dt, busy) {
+    if (!a.surfer || busy || a.rest > 0) return;
+    a.surfT -= dt;
+    if (a.surfT > 0) return;
+    a.surfT = rand(SW.nibbleEveryS[0], SW.nibbleEveryS[1]);
+    const top = (env.y0 || 0) + 22;
+    a.ty = top;                                  // Maul zur Oberfläche
+    if (Math.abs(a.y - top) < 26) {
+      sim.sandFx.push({ x: a.x + (a.vx < 0 ? -8 : 8), y: top - 6, r: 2, t: 0, tmax: rand(0.6, 1.1), surf: true });
+      spawnBubbles(a.x, top, 1, { spread: 5, rMin: 1, rVar: 1 });
+      a.thrust = Math.max(a.thrust, 0.5);
+    }
+  }
+
+  // Schreckreaktion: Klick aufs Wasser jagt die Fische in der Nähe davon.
+  function startle(x, y, tank) {
+    tank = tank || 0;
+    for (const f of S.fish) {
+      if (tankOf(f) !== tank) continue;
+      const a = sim.anim.get(f.id);
+      if (!a) continue;
+      const dx = a.x - x, dy = a.y - y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d > SW.startleR) continue;
+      const k = 1 - d / SW.startleR;
+      a.vx += (dx / d) * 130 * k * (1.4 - a.bold * 0.6);
+      a.vy += (dy / d) * 90 * k;
+      a.panic = Math.max(a.panic, 1 + k);
+      a.thrust = 1; a.rest = 0; a.cur = null;
+    }
+  }
+
   // Ruhiges Umherschwimmen im eigenen Tiefenband, mit gelegentlichen
   // Ausflügen, Richtungsimpulsen und sanfter Separation von Nachbarn.
   function wander(f, a, env, isBabyPred) {
     const { h, sandY, dt } = env;
     const y0 = env.y0 || 0, tank = env.tank || 0;
 
+    if (a.cur) { // Neugier: Deko inspizieren statt zu wandern
+      a.vx += clamp(a.cur.x - a.x, -55, 55) * 1.5 * dt;
+      a.vy += clamp(a.cur.y - a.y, -40, 40) * 1.5 * dt;
+      return;
+    }
+    if (a.rest > 0) { // Dösen: tief unten treiben, kaum Vortrieb
+      a.ty = sandY - 26;
+      a.vy += Math.sign(a.ty - a.y) * 16 * dt;
+      a.vx *= (1 - 1.4 * dt);
+      return;
+    }
+    // Geradeaus-Phase: ab und zu zieht ein Fisch eine ruhige, gerade Bahn —
+    // vertikales Ziel wird gehalten, Richtungsimpulse pausieren.
+    if (a.cruise > 0) {
+      a.cruise -= dt;
+      if (a.cruise <= 0) a.cruiseT = rand(1.2, 3.5);
+    } else {
+      a.cruiseT -= dt;
+      if (a.cruiseT <= 0) { a.cruise = rand(6, 13); a.ty = a.y; }
+    }
+    const straight = a.cruise > 0;
+
     a.tt -= dt;
-    if (a.ty === null || a.tt <= 0) {
-      a.tt = rand(3, 6);
+    if (!straight && (a.ty === null || a.tt <= 0)) {
+      a.tt = rand(4, 8);
       const localSand = sandY - y0;
       const base = y0 + 30 + a.depth * (localSand - 80);
       a.ty = Math.random() < 0.3
@@ -261,13 +410,13 @@ PQ.fishsim = (function () {
         : base + (Math.random() - 0.5) * h * 0.3;      // Drift ums eigene Tiefenband
       a.ty = clamp(a.ty, y0 + 30, sandY - 30);
     }
-    a.vy += Math.sign(a.ty - a.y) * 24 * dt;
+    a.vy += Math.sign(a.ty - a.y) * (straight ? 10 : 24) * dt;
     a.vy = clamp(a.vy, -26, 26);
-    if (Math.abs(a.ty - a.y) < 8) a.vy *= (1 - 3 * dt);
+    if (straight || Math.abs(a.ty - a.y) < 8) a.vy *= (1 - (straight ? 4.5 : 3) * dt);
 
     if (a.tw <= 0) {
-      a.tw = rand(1.5, 4);
-      a.vx += (Math.random() - 0.5) * 34;
+      a.tw = straight ? rand(3, 6) : rand(2, 5);
+      a.vx += (Math.random() - 0.5) * (straight ? 12 : 30);
       // Frühwarnzeichen: junge Raubfische stoßen ab und zu nach Nachbarn
       if (isBabyPred && Math.random() < PC.babyLungeChance) lungeAtNeighbour(f, a);
     }
@@ -305,6 +454,7 @@ PQ.fishsim = (function () {
     sim.pellets = sim.pellets.filter((p) => p !== pellet.p);
     sim.fx.push({ x: a.x, y: a.y - 14, txt: '♥', t: 0.8 });
     spawnBubbles(a.x, a.y, 2, { spread: 10, rMin: 1, rVar: 1.5, vyMin: 30 });
+    if (pellet.p.y < 60) spawnBubbles(a.x, a.y - 6, 3, { spread: 8, rMin: 1, rVar: 1, vyMin: 46 }); // Schnappen an der Oberfläche
     E.emit('sfx', 'bubble');
     if (f.g < 1) f.g = Math.min(1, f.g + EC.pelletGrowth);
     // Futter heilt Bisswunden deutlich schneller als die passive Regeneration
@@ -336,22 +486,49 @@ PQ.fishsim = (function () {
     a.tw -= dt;
     const pellet = adultPred ? null : findNearestPellet(a, tank);
     const prey = adultPred ? findPrey(f, a, tank, dt) : null;
+    const busy = !!(pellet || prey);
+
+    a.panic = Math.max(0, a.panic - dt * 0.8);
+    avoidPredators(f, a, sp, tank, dt);
+    updateRest(a, dt, busy);
+    updateCuriosity(a, dt, busy);
+    updateNibble(a, env, dt, busy);
+    updateSurfacePick(a, env, dt, busy);
 
     if (sp.cave && sim.holes.length) {
       moveCaveFish(f, a, pellet, env.y0 || 0, dt);
     } else if (prey) {
       chasePrey(f, a, prey, sp, dt);
-    } else if (pellet) {
+    } else if (pellet) { // Fressrausch: schnell hin, dabei Gedrängel
       a.vx += Math.sign(pellet.p.x + 2 - a.x) * 120 * dt;
       a.vy += Math.sign(pellet.p.y + 2 - a.y) * 90 * dt;
       a.vy = clamp(a.vy, -40, 40);
+      a.vy += (Math.random() - 0.5) * 34 * dt;
+      a.rest = 0;
     } else {
       wander(f, a, env, !!sp.pred && !adultPred);
     }
 
-    a.vx = clamp(a.vx, -70, 70);
-    a.x += a.vx * a.tempo * dt;
-    a.y += a.vy * a.tempo * dt;
+    // Burst-and-Glide: kurzer Schub, dann Gleiten (Vortrieb aus a.thrust)
+    a.burstT -= dt;
+    if (a.burstT <= 0) {
+      const hot = busy || a.panic > 0;
+      a.burstT = hot ? rand(0.22, 0.5) : rand(SW.burstMinS, SW.burstMaxS) * (a.rest > 0 ? 2.2 : 1);
+      const power = (hot ? 1 : rand(0.7, 1)) * (a.rest > 0 ? 0.3 : 1);
+      a.thrust = Math.min(1, Math.max(a.thrust, power));
+      a.vx += Math.sign(a.vx || (Math.random() - 0.5)) * 34 * power;
+    }
+    a.thrust = Math.max(0, a.thrust - dt * SW.thrustDecay);
+    a.vx *= (1 - SW.drag * dt);
+    a.vy *= (1 - SW.drag * dt);
+
+    a.turn = clamp((a.vx - a.pvx) / 26, -1, 1); // fürs Bankieren im Renderer
+    a.pvx = a.vx;
+
+    a.vx = clamp(a.vx, -84, 84);
+    const speed = a.tempo * (0.85 + 0.4 * a.thrust) * (a.rest > 0 ? 0.5 : 1) * (1 + 0.35 * a.panic);
+    a.x += a.vx * speed * dt;
+    a.y += a.vy * speed * dt;
     a.y += Math.sin(tsec * a.wfreq + a.ph) * 7 * a.wobble * dt;
 
     eatPelletIfClose(f, a, pellet, sp);
@@ -394,5 +571,5 @@ PQ.fishsim = (function () {
   const plantAt = (x, y) => sim.plantRects.find((r) => inRect(r, x, y)) || null;
   const decoAt = (x, y) => sim.decoRects.find((r) => inRect(r, x, y)) || null;
 
-  return { sim, ensureAnim, updateFish, updatePellets, updateBubbles, updateBlood, updateFx, spawnBubbles, spawnBlood, fishAt, plantAt, decoAt };
+  return { sim, ensureAnim, updateFish, updatePellets, updateBubbles, updateBlood, updateFx, updateSandFx, startle, spawnBubbles, spawnBlood, fishAt, plantAt, decoAt };
 })();

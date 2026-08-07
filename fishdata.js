@@ -157,6 +157,53 @@ const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
   SPECIES_BY_ID[sp.id] = sp;
 })();
 
+// Sonder-Arten mit Flaggenfarben (pattern 'flag' -> waagerechte Bänder aus `bands`).
+// Bewusst ans Ende gehängt, damit bestehende Spielstände unverändert bleiben.
+[
+  {
+    en: 'Pride Rainbowfish', de: 'Regenbogen-Pride-Fisch', rarity: 'legendary', shape: 'angel',
+    bands: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'],
+  },
+  {
+    en: 'Trans Pride Fish', de: 'Trans-Pride-Fisch', rarity: 'legendary', shape: 'tall',
+    bands: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'],
+  },
+  {
+    en: 'Saarbrücken Blue-Black', de: 'Saarbrücker Blau-Schwarz', rarity: 'epic', shape: 'oval',
+    bands: ['#0b1e4b', '#12142b', '#1b3f8f', '#12142b', '#0b1e4b'],
+    pect: true, finCol: ['#ffd23f', '#fff2a8', '#c99a12'], // gelbe Brustflossen
+  },
+].forEach((fs) => {
+  const r = RARITY_BY_ID[fs.rarity];
+  const inc = Math.round(r.inc * 1.3 * 100) / 100;
+  const sp = {
+    id: 's' + SPECIES.length,
+    en: fs.en, de: fs.de,
+    rarity: fs.rarity, shape: fs.shape, pred: false,
+    pal: [fs.bands[0], fs.bands[fs.bands.length - 1], fs.bands[Math.floor(fs.bands.length / 2)]],
+    pattern: 'flag', bands: fs.bands,
+    pect: !!fs.pect, finCol: fs.finCol || null,
+    inc, sell: Math.round(inc * 600), grow: r.grow, size: r.size,
+  };
+  SPECIES.push(sp);
+  SPECIES_BY_ID[sp.id] = sp;
+});
+
+// Tag/Nacht-Rhythmus: aus dem Artnamen abgeleitet (KEIN rng-Aufruf, sonst
+// verschiebt sich die prozedurale Generierung und alte Spielstände brechen).
+// 'day' = tagaktiv, 'night' = nachtaktiv, 'crep' = dämmerungsaktiv.
+// Vorbereitung für den Tag/Nacht-Zyklus: der Renderer/die Ökonomie können
+// später sp.diel gegen die Tageszeit prüfen.
+const DIEL = ['day', 'night', 'crep'];
+SPECIES.forEach((sp) => {
+  if (sp.diel) return;
+  if (sp.cave) { sp.diel = 'night'; return; }      // Höhlenbewohner meiden Licht
+  let hash = 0;
+  for (let i = 0; i < sp.en.length; i++) hash = (hash * 31 + sp.en.charCodeAt(i)) % 9973;
+  sp.diel = sp.pred ? DIEL[hash % 2 === 0 ? 2 : 1]  // Räuber jagen dämmerungs- oder nachtaktiv
+    : DIEL[hash % 3 === 0 ? 2 : (hash % 3 === 1 ? 0 : (hash % 7 < 4 ? 0 : 1))];
+});
+
 // ---- pixel sprite rendering ----
 const SPR_W = 32, SPR_H = 24;
 const OUTLINE = '#20264a';
@@ -200,13 +247,22 @@ function makeSprite(sp, shiny, dmg) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!inB(x, y)) continue;
     let c = c1;
-    if (sp.pattern === 'belly' && y > cy + d.ry * 0.25) c = c2;
+    if (sp.pattern === 'flag' && sp.bands) {
+      // Flaggen-Fisch: Körperhöhe in gleich hohe Streifen teilen (oben = erstes Band)
+      const k = (y - (cy - d.ry)) / Math.max(1, d.ry * 2);
+      c = sp.bands[Math.min(sp.bands.length - 1, Math.max(0, Math.floor(k * sp.bands.length)))];
+    }
+    else if (sp.pattern === 'belly' && y > cy + d.ry * 0.25) c = c2;
     else if (sp.pattern === 'back' && y < cy - d.ry * 0.25) c = c2;
     else if (sp.pattern === 'stripes' && ((x + 100) % 4) < 2) c = c2;
     else if (sp.pattern === 'dots' && (x % 4 === 1 && y % 3 === 1)) c = c2;
     // shading: light along back, dark along belly edge
     const ny = (y - cy) / d.ry;
-    if (ny < -0.55) c = c === c2 ? shade(c2, 1.25) : c1l;
+    if (sp.pattern === 'flag') {
+      // nur zart modellieren, damit die Flaggenfarben erkennbar bleiben
+      if (ny < -0.72) c = shade(c, 1.15);
+      else if (ny > 0.75) c = shade(c, 0.86);
+    } else if (ny < -0.55) c = c === c2 ? shade(c2, 1.25) : c1l;
     else if (ny > 0.62) c = c === c2 ? c2d : c1d;
     set(x, y, c);
   }
@@ -321,5 +377,5 @@ function spriteDataUrl(sp, shiny, scale, dmg) {
   return u;
 }
 
-return { RARITIES, RARITY_BY_ID, SPECIES, SPECIES_BY_ID, SHINY_PAL, SPR_W, SPR_H, makeSprite, spriteDataUrl };
+return { RARITIES, RARITY_BY_ID, SPECIES, SPECIES_BY_ID, SHINY_PAL, SHAPE_DEF, DIEL, SPR_W, SPR_H, makeSprite, spriteDataUrl };
 })();

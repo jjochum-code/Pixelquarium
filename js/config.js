@@ -4,7 +4,7 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.8.1',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.8.7',  // siehe CHANGELOG.md
   SAVE_KEY: 'pixelquarium.save',
   SAVE_VERSION: 7,
   AUTOSAVE_MS: 5000,
@@ -69,14 +69,32 @@ PQ.config = {
     fancyIncMult: 4,       // Einkommens-Multiplikator für prachtvolle Fische
   },
 
+  // Schwimm-Animation & Verhalten (js/fishsim.js zieht daraus, Renderer nur Optik)
+  SWIM: {
+    drag: 0.28,            // Wasserwiderstand pro Sekunde (macht Gleiten sichtbar)
+    thrustDecay: 0.55,     // wie schnell ein Flossenschlag verpufft (klein = langes Gleiten)
+    burstMinS: 2.6,        // Pause zwischen Schüben beim gemütlichen Schwimmen
+    burstMaxS: 5.5,
+    fearR: 74,             // Fluchtradius um ausgewachsene Raubfische (scheue Fische mehr)
+    restEveryS: [45, 130], // Abstand zwischen Ruhephasen
+    restS: [6, 16],        // Dauer einer Ruhephase
+    curioEveryS: [20, 60], // Abstand zwischen Deko-Erkundungen
+    curioS: [3, 7],
+    nibbleEveryS: [6, 16], // Bodenfische zupfen im Sand
+    startleR: 230,         // Schreckradius beim Klick aufs Wasser
+  },
+
   // Itemshop: Deko (rein optisch, eigener Render-Layer) und Upgrades
   // (effect wird von js/economy.js ausgewertet). Neues Item: Eintrag anhängen
   // + i18n-Keys item<Id> / itemDesc<Id> in allen Sprachen.
   // Mögliche effect-Keys: incomeMult, capacity, hpRegenMult.
   ITEMS: [
-    { id: 'statue', type: 'deco',    price: 400,  defaultPos: { x: 0.63, y: 0.4 } },
-    { id: 'chest',  type: 'deco',    price: 800,  defaultPos: { x: 0.30, y: 0.4 } },
-    { id: 'skull',  type: 'deco',    price: 1200, defaultPos: { x: 0.48, y: 0.4 } },
+    { id: 'statue', type: 'deco',    price: 1800,  defaultPos: { x: 0.63, y: 0.4 } },
+    { id: 'chest',  type: 'deco',    price: 4500,  defaultPos: { x: 0.30, y: 0.4 } },
+    { id: 'skull',  type: 'deco',    price: 9000, defaultPos: { x: 0.48, y: 0.4 } },
+    { id: 'pineapple', type: 'deco', price: 16000, defaultPos: { x: 0.17, y: 0.35 } },
+    // Hintergründe (Endgame): nur EINER ist aktiv, umschaltbar im Itemshop
+    { id: 'reef', type: 'bg', price: 500000 },
     { id: 'filter', type: 'upgrade', price: 1500, effect: { incomeMult: 1.15 } },
     { id: 'tankXL', type: 'upgrade', price: 2500, effect: { capacity: 5 } },
     { id: 'medkit', type: 'upgrade', price: 1200, effect: { hpRegenMult: 3 } },

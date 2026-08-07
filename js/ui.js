@@ -110,14 +110,19 @@ PQ.ui = (function () {
       name.textContent = t('item' + idU);
       const kind = document.createElement('div');
       kind.className = 'kind';
-      kind.textContent = t(it.type === 'deco' ? 'deco' : 'upgrade');
+      kind.textContent = t(it.type === 'deco' ? 'deco' : it.type === 'bg' ? 'background' : 'upgrade');
       const desc = document.createElement('div');
       desc.className = 'desc';
       desc.textContent = t('itemDesc' + idU);
       const btn = document.createElement('button');
       btn.className = 'btn yellow';
       const placed = it.type === 'deco' ? !!(S.decoPos && S.decoPos[it.id]) : true;
-      if (eco.hasItem(it.id) && placed) {
+      if (it.type === 'bg' && eco.hasItem(it.id)) { // Motiv ein-/ausschalten
+        const on = S.bg === it.id;
+        btn.textContent = on ? '✓ ' + t('bgActive') : t('bgActivate');
+        if (!on) btn.classList.remove('yellow');
+        btn.onclick = () => { eco.setBg(it.id); E.emit('sfx', 'blip'); renderItems(); };
+      } else if (eco.hasItem(it.id) && placed) {
         btn.textContent = '✓ ' + t('owned');
         btn.disabled = true;
       } else if (eco.hasItem(it.id)) { // gekaufte, entfernte Deko wieder platzieren
@@ -246,6 +251,13 @@ PQ.ui = (function () {
     decoDrag = { id: d.id, ox: anchor.x * cv.width - p.x, moved: false };
     e.preventDefault();
   }
+  // Deko darf nicht aus dem Becken ragen: Rand aus der echten Breite des Elements
+  // (Trefferfläche des letzten Frames, sonst konservativer Standardwert)
+  function clampDecoX(id, xNorm, cvW) {
+    const rect = FS.sim.decoRects.find((d) => d.id === id);
+    const m = ((rect ? rect.w / 2 : 60) + 2) / cvW;
+    return Math.max(m, Math.min(1 - m, xNorm));
+  }
   function onDecoMove(e) {
     if (!decoDrag) return;
     const cv = PQ.renderer.canvas;
@@ -254,7 +266,7 @@ PQ.ui = (function () {
     // Boden-Deko: x frei, y als minimale Z-Verschiebung innerhalb des Sandbands
     const sandTop = cv.height - 34;
     S.decoPos[decoDrag.id] = {
-      x: Math.max(0.04, Math.min(0.96, (p.x + decoDrag.ox) / cv.width)),
+      x: clampDecoX(decoDrag.id, (p.x + decoDrag.ox) / cv.width, cv.width),
       y: Math.max(0, Math.min(1, (p.y - sandTop) / 26)),
     };
   }
@@ -323,6 +335,10 @@ PQ.ui = (function () {
       return;
     }
     const pr = FS.plantAt(x, y);
+    if (!pr && !FS.decoAt(x, y)) { // Klick aufs freie Wasser: Fische schrecken auf
+      FS.startle(x, y, session.view === 'pred' ? undefined : 0);
+      E.emit('sfx', 'blip');
+    }
     if (pr) { // Pflanze segmentweise zurückschneiden — mehrere Klicks nötig
       E.emit('fx', { x, y: y - 8, txt: '✂', t: 1 });
       const cur = S.plants[pr.i] !== undefined ? S.plants[pr.i] : 0.4;
@@ -423,6 +439,7 @@ PQ.ui = (function () {
         f.g >= 1 ? () => setFlFilter('sp', f.sp) : null);
       stat(t('growth'), f.g >= 1 && !inPredTank ? t('adult') : Math.floor(f.g * 100) + '%');
       stat(t('income'), fmtInc(eco.fishInc(f)));
+      stat(t('perMin'), fmt(eco.fishInc(f) * 60) + t('perMinUnit'));
       stat(t('tankLabel'), tankName(f.tank || 0),
         () => setFlFilter('tank', f.tank || 0));
       const hp = f.hp === undefined ? 1 : f.hp;
@@ -491,6 +508,22 @@ PQ.ui = (function () {
       nm.className = 'fname';
       nm.textContent = isKnown ? (PQ.i18n.lang() === 'de' ? sp.de : sp.en) : '???';
       card.append(img, nm);
+      if (isKnown) { // Steckbrief: Verhalten, Vorlieben, Geld
+        const badges = document.createElement('div');
+        badges.className = 'fbadges';
+        badges.append(badge(rar[PQ.i18n.lang()] || rar.en, rar.color));
+        badges.append(badge(PQ.fishlore.dielLabel(sp), sp.diel === 'night' ? '#7d8ff0' : sp.diel === 'crep' ? '#e0a04a' : '#f2d14a'));
+        if (sp.pred) badges.append(badge(t('predator'), null, 'pred'));
+        card.append(badges);
+        const lore = document.createElement('div');
+        lore.className = 'dex-lore';
+        for (const line of PQ.fishlore.describe(sp)) {
+          const p = document.createElement('p');
+          p.textContent = line;
+          lore.appendChild(p);
+        }
+        card.appendChild(lore);
+      }
       wrap.appendChild(card);
     }
     openModal('dex-modal');
@@ -503,6 +536,10 @@ PQ.ui = (function () {
     $('set-lang').textContent = t('lang');
     $('set-palette').textContent = S.palette === 'bright' ? t('paletteB') : t('paletteP');
     $('set-sound').textContent = S.sound ? t('soundOn') : t('soundOff');
+    $('l-swimanim').textContent = t('swimAnim');
+    $('set-swimanim').checked = S.swimAnim !== false;
+    $('l-waterfx').textContent = t('waterFx');
+    $('set-waterfx').checked = S.waterFx !== false;
     $('l-screensaver').textContent = t('screensaver');
     $('set-screensaver').checked = !!S.screensaver;
     $('set-export').textContent = t('export');
@@ -588,6 +625,16 @@ PQ.ui = (function () {
     $('set-lang').onclick = () => { S.lang = PQ.i18n.nextLang(); PQ.state.save(); refreshAll(); };
     $('set-palette').onclick = () => { S.palette = S.palette === 'bright' ? 'pastel' : 'bright'; PQ.state.save(); updateSettings(); };
     $('set-sound').onclick = () => { S.sound = !S.sound; PQ.state.save(); updateSettings(); };
+    $('set-swimanim').addEventListener('change', (e) => {
+      S.swimAnim = e.target.checked;
+      PQ.state.save();
+      E.emit('sfx', 'blip');
+    });
+    $('set-waterfx').addEventListener('change', (e) => {
+      S.waterFx = e.target.checked;
+      PQ.state.save();
+      E.emit('sfx', 'blip');
+    });
     $('set-screensaver').addEventListener('change', (e) => {
       S.screensaver = e.target.checked;
       PQ.state.save();

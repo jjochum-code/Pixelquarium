@@ -26,12 +26,42 @@ PQ.economy = (function () {
     E.emit('hud');
     E.emit('sfx', 'coin');
   }
-  // Deko an Standardposition (wieder) in den Tank stellen
+  // Hintergrund-Motiv aktivieren (nur eines gleichzeitig; erneut = ausschalten)
+  function setBg(id) {
+    if (id && !hasItem(id)) return;
+    S.bg = S.bg === id ? null : id;
+    PQ.state.save();
+  }
+
+  // Deko in den Tank stellen: Standardposition, aber ausgewichen, falls dort
+  // schon ein anderes Stück steht (sonst verschwindet Kleines hinter Großem)
   function placeDeco(id) {
     const it = C.ITEMS.find((x) => x.id === id);
     if (!it || it.type !== 'deco' || !hasItem(id)) return;
-    S.decoPos[id] = { x: it.defaultPos.x, y: it.defaultPos.y };
+    S.decoPos[id] = { x: freeDecoX(id, it.defaultPos.x), y: it.defaultPos.y };
     PQ.state.save();
+  }
+  // Nächste freie x-Position (0..1): probiert die Wunschstelle und weicht dann
+  // in wachsenden Schritten aus, gemessen an den Trefferflächen des Renderers
+  function freeDecoX(id, wish) {
+    const cvW = PQ.renderer && PQ.renderer.canvas ? PQ.renderer.canvas.width : 900;
+    const rects = PQ.fishsim.sim.decoRects.filter((r) => r.id !== id).slice();
+    // Der Lochstein ist keine Deko, steht aber fest bei 0.78 · Breite — als
+    // Sperrzone mitrechnen, sonst überdeckt Deko seine Höhlen-Eingänge
+    rects.push({ id: 'rock', x: cvW * 0.78 - 90, w: 180 });
+    if (!rects.length) return wish;
+    const own = rects.reduce((m, r) => Math.max(m, r.w), 160) / cvW; // eigene Breite grob schätzen
+    const free = (x) => rects.every((r) => {
+      const c = (r.x + r.w / 2) / cvW;
+      return Math.abs(c - x) > (r.w / cvW + own) * 0.45;
+    });
+    for (let step = 0; step <= 10; step++) {
+      for (const dir of [1, -1]) {
+        const x = Math.max(0.08, Math.min(0.92, wish + dir * step * 0.09));
+        if (free(x)) return x;
+      }
+    }
+    return wish;
   }
   // Deko aus dem Tank nehmen (Item bleibt gekauft, im Shop wieder platzierbar)
   function removeDeco(id) {
@@ -247,5 +277,5 @@ PQ.economy = (function () {
     E.emit('hud');
   }
 
-  return { fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, assignTank };
+  return { setBg, fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, assignTank };
 })();

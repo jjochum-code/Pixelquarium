@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.8.1** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.8.7** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — läuft komplett im Browser, **ohne Webserver, ohne Build-Schritt, ohne Abhängigkeiten**. Einfach `index.html` öffnen und losspielen. Aber Vorsicht beim Pack-Kauf: nicht jeder niedliche Jungfisch bleibt harmlos …
 
@@ -12,11 +12,14 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - 🐠 **104 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
 - ❓ **Verdeckte Identität:** Artname und Shiny-Status zeigen sich erst, wenn der Fisch ausgewachsen ist
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
-- 🕳️ **Höhlenbewohner:** scheue Arten, die nur im Lochstein leben — dort sind sie vor Räubern sicher
+- 🕳️ **Höhlenbewohner:** scheue Arten, die nur in Höhlen leben (Lochstein, Totenschädel-Augen, Ananashaus) — dort sind sie vor Räubern sicher
 - 🦈 **Spezialbecken:** 6 Einzelbecken (eigener Tab) — je ein Raubfisch pro Becken, der dort bis 180 % Größe wächst, aber regelmäßig mit zugewiesenen normalen Fischen gefüttert werden muss; der Siamesische Kampffisch wird dort PRACHTVOLL (Glitzern + 4× Einkommen)
 - 📈 **Idle-Loop:** Fische wachsen von Baby zu ausgewachsen und verdienen passiv Münzen — im inaktiven/Offline-Modus nur 10 % (max. 6 h); bewusst langsame Progression
+- 🐟 **Lebendige Fische:** Schwanzschlag am Tempo gekoppelt, Neigung/Bankieren in Kurven, Squash beim Schub, Brustflossen-Rudern; dazu Burst-and-Glide, Ruhephasen, Neugier an Deko, Flucht vor Raubfischen, Schreckreaktion beim Klick aufs Wasser (abschaltbar in den Optionen)
+- 🖼️ **Hintergrund-Motiv:** Korallenriff als Endgame-Kulisse — im Itemshop gekauft und jederzeit umschaltbar
+- 💧 **Wasserreflexionen:** Spiegelbilder unter der Oberfläche und gebrochene Wasserzeilen (dezent, abschaltbar)
 - 🍤 **Echtes Füttern:** Futter sinkt zu Boden, Fische jagen und fressen es wirklich (+ Wachstums-Boost, heilt Bisswunden)
-- 🛒 **Itemshop:** Deko (Statue, Schatztruhe — frei per Drag & Drop positionierbar) und Upgrades (Einkommen, Tank-Größe, Heilung)
+- 🛒 **Itemshop:** Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar) und Upgrades (Einkommen, Tank-Größe, Heilung)
 - 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben
 - 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt)
 - 🌍 **Zweisprachig:** Deutsch / English, umschaltbar (EN-Fallback für neue Sprachen)
@@ -38,7 +41,7 @@ Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigk
 - `index.html` — Markup & UI-Gerüst
 - `style.css` — komplettes Styling
 - `fishdata.js` — Fischarten-Daten & prozeduraler Pixel-Sprite-Renderer
-- `js/` — Spiellogik in 10 Modulen (config, events, i18n, state, sound, economy, fishsim, renderer, ui, main)
+- `js/` — Spiellogik in 13 Modulen (config, events, i18n, state, sound, economy, fishsim, backgrounds, fishlore, renderer, ui, screensaver, main)
 - `ARCHITECTURE.md` — Modulübersicht, Datenfluss & Erweiterungs-Rezepte
 - `CHANGELOG.md` — Versionsübersicht
 

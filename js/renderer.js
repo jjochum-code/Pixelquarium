@@ -122,19 +122,60 @@ PQ.renderer = (function () {
     const hseg = Math.max(2, Math.round(2 + g5 * (Math.max(4, Math.floor((sandY - 40) / 9)) - 2)));
     const bC = pastel ? '#79b48e' : '#1f7a3d';
     const bD = pastel ? '#5f9a77' : '#14572a';
-    const nl = 5 + Math.floor(g5 * 4); // 5–9 Blätter
-    const spread = hseg * 9 + 18;
-    sim.plantRects.push({ i: 4, x: px5 - spread, y: sandY - 18 - hseg * 9, w: spread * 2, h: hseg * 9 + 18 });
-    for (let k = 0; k < nl; k++) {
-      const dir = (k - (nl - 1) / 2) / Math.max(1, (nl - 1) / 2);
-      const sway = Math.sin(tsec * 1.1 + k * 1.7) * 3;
-      for (let s2 = 0; s2 < hseg; s2++) {
-        const lx = px5 + dir * s2 * 9 + sway * (s2 / hseg);
-        const ly = sandY - 8 - s2 * 9;
-        const wd = s2 === hseg - 1 ? 11 : 19; // runde Spitze
+    const nl = 5 + Math.floor(g5 * 4); // 5–9 Hauptzweige
+    let bb = null; // je Zweig eine eigene, enge Trefferfläche (siehe unten)
+    const noteHit = (x, y, w2, h2) => {
+      sim.plantRects.push({ i: 4, x: Math.round(x), y: Math.round(y), w: Math.round(w2), h: Math.round(h2) });
+    };
+
+    // Deterministisches Rauschen: gleiche Pflanze wächst über Frames hinweg
+    // identisch, sieht aber von Zweig zu Zweig unterschiedlich aus.
+    const nz = (i) => {
+      const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+      return v - Math.floor(v);
+    };
+
+    // Zweig wächst richtungsgeführt (Winkel statt fester Fächer-Achse), krümmt
+    // sich unterwegs und gabelt sich in der oberen Hälfte nach beiden Seiten.
+    function branch(bx, by, ang, len, wd0, seed, depth) {
+      let lx = bx, ly = by, a = ang;
+      const segH = 9 - depth * 2;
+      // Krümmung über die Zweiglänge verteilt, damit sie sich nicht aufsummiert
+      const curve = ((nz(seed) - 0.5) * 1.1) / Math.max(4, len);
+      for (let s2 = 0; s2 < len; s2++) {
+        // Gravitropismus: leichte Rückstellkraft zur Startrichtung, dazu Rauschen
+        a += curve + (nz(seed + s2 * 3.1) - 0.5) * 0.06 + (ang - a) * 0.12;
+        a = Math.max(ang - 0.75, Math.min(ang + 0.75, a)); // Zweig kippt nie nach unten
+        const sway = Math.sin(tsec * 1.1 + seed + s2 * 0.35) * (1.5 + depth) * (s2 / Math.max(1, len));
+        lx += Math.sin(a) * segH + sway * 0.35;
+        ly -= Math.cos(a) * segH;
+        const taper = 1 - (s2 / len) * 0.45;
+        const wd = Math.max(4, Math.round(wd0 * taper));
         c.fillStyle = s2 % 2 ? bC : bD;
-        c.fillRect(Math.round(lx - wd / 2), ly, wd, 10);
+        c.fillRect(Math.round(lx - wd / 2), Math.round(ly), wd, segH + 1);
+        if (bb) { // Ausdehnung dieses Hauptzweigs mitschreiben
+          bb.x0 = Math.min(bb.x0, lx - wd / 2); bb.x1 = Math.max(bb.x1, lx + wd / 2);
+          bb.y0 = Math.min(bb.y0, ly); bb.y1 = Math.max(bb.y1, ly + segH + 1);
+        }
+        // Nebentriebe ab der oberen Hälfte, Seite und Winkel gestreut
+        const forkFrom = Math.ceil(len * 0.45);
+        if (depth < 2 && len >= 4 && s2 >= forkFrom && nz(seed + s2 * 7.7) > 0.55) {
+          const side = nz(seed + s2 * 2.3) > 0.5 ? 1 : -1;
+          const sub = Math.max(2, Math.round((len - s2) * (0.6 + nz(seed + s2) * 0.5)));
+          branch(lx, ly, a + side * (0.5 + nz(seed + s2 * 5.5) * 0.5),
+            sub, Math.max(6, wd0 - 6), seed + s2 * 4.3 + 11, depth + 1);
+        }
       }
+    }
+    for (let k = 0; k < nl; k++) {
+      const t0 = nl === 1 ? 0 : (k / (nl - 1)) * 2 - 1;         // -1 .. 1
+      const ang = t0 * 0.7 + (nz(k * 3.7) - 0.5) * 0.35;        // gestreute Startrichtung
+      const len = Math.max(3, Math.round(hseg * (0.55 + nz(k * 9.1) * 0.35)));
+      const bx = px5 + (nz(k * 5.3) - 0.5) * 14;
+      bb = { x0: bx, x1: bx, y0: sandY - 8, y1: sandY - 8 };
+      branch(bx, sandY - 8, ang, len, 19, k * 6.1, 0);
+      noteHit(bb.x0 - 6, bb.y0 - 4, bb.x1 - bb.x0 + 12, bb.y1 - bb.y0 + 12);
+      bb = null;
     }
   }
 
@@ -253,15 +294,23 @@ PQ.renderer = (function () {
   // Gekaufte Deko-Items: Boden-Deko ist frei entlang des Bodens platzierbar
   // (nur x wird gespeichert; y hängt immer am Sand — auch nach Fenster-Resize).
   // Trefferflächen landen in sim.decoRects (Drag & Drop in js/ui.js).
-  function drawDeco(c, env) {
+  // Tiefensortierung: weit nach vorn gezogene Deko (pos.y >= DECO_FRONT_Y) wird
+  // in einem zweiten Durchgang NACH den Pflanzen gezeichnet und steht damit
+  // sichtbar vor ihnen. `front` wählt den Durchgang.
+  const DECO_FRONT_Y = 0.5;
+  function drawDeco(c, env, front) {
     const eco = PQ.economy;
     const pos = S.decoPos || {};
-    sim.decoRects = [];
+    if (!front) sim.decoRects = [];
+    // gehört das Stück in diesen Durchgang?
+    const pass = (p) => (((p.y === undefined ? 0.4 : p.y) >= DECO_FRONT_Y) === !!front);
     // Standhöhe: minimale Z-Verschiebung über die komplette Sandtiefe
     // (pos.y = 0..1 innerhalb des Sandbands, jedes Frame aus sandY abgeleitet)
     const floorFor = (p) => env.sandY + 4 + Math.max(0, Math.min(1, p.y === undefined ? 0.4 : p.y)) * 26;
-    if (eco.hasItem('statue') && pos.statue) { // Stein-Statue (groß, 4×)
-      const x = Math.round(pos.statue.x * env.w), y = floorFor(pos.statue);
+    // x-Klemmung: halfW = halbe Breite in Pixeln, damit kein Element aus dem Becken ragt
+    const centerFor = (p, halfW) => Math.round(Math.max(halfW, Math.min(env.w - halfW, p.x * env.w)));
+    if (eco.hasItem('statue') && pos.statue && pass(pos.statue)) { // Stein-Statue (groß, 4×)
+      const x = centerFor(pos.statue, 24 * 3), y = floorFor(pos.statue);
       const S4 = 3;
       c.save(); c.translate(x, y); c.scale(S4, S4); c.translate(-x, -y);
       c.fillStyle = env.pastel ? '#c3c9d8' : '#8b96b3';
@@ -275,8 +324,8 @@ PQ.renderer = (function () {
       c.restore();
       sim.decoRects.push({ id: 'statue', x: x - 24 * S4, y: y - 102 * S4, w: 48 * S4, h: 102 * S4 });
     }
-    if (eco.hasItem('chest') && pos.chest) { // Schatztruhe (groß, 4×), blubbert gelegentlich
-      const x = Math.round(pos.chest.x * env.w), y = floorFor(pos.chest);
+    if (eco.hasItem('chest') && pos.chest && pass(pos.chest)) { // Schatztruhe (groß, 4×), blubbert gelegentlich
+      const x = centerFor(pos.chest, 25 * 3), y = floorFor(pos.chest);
       const S4 = 3;
       c.save(); c.translate(x, y); c.scale(S4, S4); c.translate(-x, -y);
       c.fillStyle = '#7a4a1f';
@@ -292,8 +341,8 @@ PQ.renderer = (function () {
       sim.decoRects.push({ id: 'chest', x: x - 25 * S4, y: y - 42 * S4, w: 50 * S4, h: 42 * S4 });
       if (Math.random() < 0.01) FS.spawnBubbles(x, y - 44 * S4, 2, { spread: 10 });
     }
-    if (eco.hasItem('skull') && pos.skull) { // Totenschädel (steinern, wie die Vorlage, 4×)
-      const x = Math.round(pos.skull.x * env.w), y = floorFor(pos.skull);
+    if (eco.hasItem('skull') && pos.skull && pass(pos.skull)) { // Totenschädel (steinern, wie die Vorlage, 4×)
+      const x = centerFor(pos.skull, 32 * 3), y = floorFor(pos.skull);
       const S4 = 3;
       c.save(); c.translate(x, y); c.scale(S4, S4); c.translate(-x, -y);
       const bone = env.pastel ? '#d6dbe6' : '#c2c9d8';
@@ -345,6 +394,165 @@ PQ.renderer = (function () {
       c.restore();
       sim.decoRects.push({ id: 'skull', x: x - 32 * S4, y: y - 65 * S4, w: 64 * S4, h: 65 * S4 });
     }
+    if (eco.hasItem('pineapple') && pos.pineapple && pass(pos.pineapple)) drawPineapple(c, env, pos.pineapple, floorFor, centerFor);
+  }
+
+  // Ananashaus (Vorlage: aufrechte, symmetrische Ananas mit Rautengitter,
+  // blaugrauen Rundfenstern und Bogentür). Wird einmal in einen Offscreen-Canvas
+  // gepixelt und dann nur noch skaliert gezeichnet.
+  const PINE = { w: 96, h: 132, body: 82, S: 3 }; // Zeichenfläche + Fruchthöhe
+  const PINE_OPEN = [ // Öffnungen relativ zur Fußmitte — alles Höhlen-Eingänge
+    { ox: 0, oy: -17, w: 10, h: 18, door: true, closed: true }, // geschlossenes Türblatt (kein Höhlen-Eingang)
+    { ox: -13, oy: -57, w: 9, h: 9 },
+    { ox: 21, oy: -43, w: 8, h: 8 },
+  ];
+  let pineCache = null, pineKey = '';
+
+  function buildPineapple(pastel) {
+    const W = PINE.w, HT = PINE.h, H = PINE.body;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = HT;
+    const c = cv.getContext('2d');
+    const cx = Math.floor(W / 2), gy = HT;
+    const orange = pastel ? '#f0a44f' : '#e0872a';
+    const orangeL = pastel ? '#ffc57a' : '#f2a63f';
+    const orangeD = pastel ? '#c97a30' : '#b25f18';
+    const orangeDD = pastel ? '#9d5a20' : '#89440f';
+    const leaf = pastel ? '#a3dd6d' : '#7cc242';
+    const leafL = pastel ? '#c6ef9b' : '#a5db5c';
+    const leafD = pastel ? '#61a63f' : '#3f7d22';
+    const blue = pastel ? '#b9c6e6' : '#98a8cc';
+    const blueL = pastel ? '#dbe4f7' : '#c3cfe8';
+    const blueD = pastel ? '#8090b8' : '#68789e';
+    const dark = '#141a2e', darker = '#080c18';
+    // Silhouette: symmetrische, fast runde Frucht in 2-px-Stufen
+    const hw = [];
+    for (let r = 0; r < H; r++) {
+      const t = r / (H - 1);
+      const w0 = 34 * Math.sqrt(Math.sin(Math.PI * (0.10 + 0.80 * t)));
+      hw[r] = Math.max(9, Math.round(w0 / 2) * 2);
+    }
+    // Grundfläche + Rautengitter + Strichel in jeder Raute (pixelweise)
+    for (let r = 0; r < H; r++) {
+      const py = gy - H + r, w = hw[r];
+      for (let dx = -w; dx <= w; dx++) {
+        const edge = w - Math.abs(dx);
+        const a = ((dx + r) % 16 + 16) % 16;
+        const b = ((dx - r) % 16 + 16) % 16;
+        let col = orange;
+        if (dx < -w + 7) col = orangeL;            // Lichtseite
+        else if (edge < 4) col = orangeD;          // Randabdunklung
+        if (a < 2 || b < 2) col = orangeD;         // Gitterlinien
+        if (edge < 2) col = orangeDD;              // Außenkante
+        if (a > 6 && a < 10 && b > 5 && b < 11 && edge > 5) col = orangeDD; // Strichel
+        c.fillStyle = col;
+        c.fillRect(cx + dx, py, 1, 1);
+      }
+    }
+    // Blattkrone: breite, spitze Wedel, symmetrisch gefächert (zeilenweise = lückenlos)
+    const leaves = [
+      { lean: 0, h: 50, w: 19 }, { lean: -17, h: 45, w: 18 }, { lean: 17, h: 45, w: 18 },
+      { lean: -31, h: 37, w: 16 }, { lean: 31, h: 37, w: 16 },
+      { lean: -42, h: 27, w: 13 }, { lean: 42, h: 27, w: 13 },
+    ];
+    const by = gy - H + 7;
+    for (const lf of leaves) {
+      for (let i = 0; i <= lf.h; i++) {
+        const k = i / lf.h;
+        const wid = Math.max(1, Math.round(lf.w * Math.sin(Math.PI * Math.min(1, 0.18 + k * 0.82)) * (1 - k * 0.55)));
+        const off = lf.lean * (k * 0.5 + k * k * 0.5);
+        const py = Math.round(by - i);
+        const lx = Math.round(cx - wid / 2 + off);
+        c.fillStyle = leafD; // Blattrand
+        c.fillRect(lx - 1, py, wid + 2, 1);
+        c.fillStyle = k < 0.45 ? leaf : leafL; // Spitzen heller
+        c.fillRect(lx, py, wid, 1);
+        if (wid > 4) { c.fillStyle = leafD; c.fillRect(lx + Math.floor(wid / 2), py, 1, 1); } // Mittelrippe
+      }
+    }
+    // Schornstein (wie in der Vorlage): blaugraues Rohr mit Kappe, rechts oben
+    (function () { // Knie-Rohr: erst seitlich aus der Frucht, dann senkrecht hoch
+      const t = 2;                       // Rohrdicke
+      const y0 = gy - H + 12;            // Austritt an der Flanke
+      const x0 = cx + 17, x1 = cx + 30;  // kürzeres waagerechtes Stück
+      const yTop = Math.round(y0 - (y0 - 8) * 0.18); // niedriges Steigrohr
+      c.fillStyle = blueD;               // Kontur
+      c.fillRect(x0, y0 - 1, x1 - x0 + t + 1, t + 2);
+      c.fillRect(x1 - 1, yTop - 1, t + 2, y0 - yTop + t);
+      c.fillStyle = blue;
+      c.fillRect(x0, y0, x1 - x0 + t, t);
+      c.fillRect(x1, yTop, t, y0 - yTop + t);
+      c.fillStyle = blueL;               // Lichtkante
+      c.fillRect(x0, y0, x1 - x0 + t, 1);
+      c.fillRect(x1, yTop, 1, y0 - yTop);
+      c.fillStyle = darker;              // Rauchabzug
+      c.fillRect(x1 + 1, yTop, t - 2, 3);
+      c.fillStyle = blueD;               // Mini-Dach (Spitzdach) auf dem Rohr
+      c.fillRect(x1 - 3, yTop - 2, t + 6, 2);
+      c.fillRect(x1 - 1, yTop - 4, t + 2, 2);
+      c.fillStyle = blue;
+      c.fillRect(x1 - 2, yTop - 2, t + 4, 1);
+      c.fillRect(x1, yTop - 4, t, 1);
+    })();
+    // Fenster + Tür: runde blaugraue Rahmen, dunkle Öffnung (Höhlen-Eingänge)
+    for (const o of PINE_OPEN) {
+      const ox = cx + o.ox, oy = gy + o.oy;
+      if (o.door) { // Bogentür — geschlossenes Türblatt (Rahmen + Blatt + Griff)
+        for (let r = 0; r <= o.h * 2; r++) {
+          const py = oy + o.h - r;
+          const k = Math.max(0, (r - (o.h * 2 - o.w)) / o.w); // Rundung am Scheitel
+          const w = Math.round(o.w * Math.sqrt(Math.max(0, 1 - k * k)));
+          if (w <= 0) continue;
+          c.fillStyle = blueD; c.fillRect(ox - w, py, w * 2, 1);           // Türblatt-Kante
+          if (w > 2) { c.fillStyle = blue; c.fillRect(ox - w + 1, py, (w - 1) * 2, 1); }
+          if (w > 4) { c.fillStyle = blueL; c.fillRect(ox - w + 2, py, 2, 1); }
+        }
+        // ovales Einlege-Feld (wie in der Vorlage) + Rundknauf
+        const pw = o.w - 5, ph = o.h - 7, pcy = oy - 1;
+        for (let dy = -ph; dy <= ph; dy++) {
+          const w2 = Math.round(pw * Math.sqrt(Math.max(0, 1 - (dy / ph) * (dy / ph) * 0.85)));
+          c.fillStyle = blueD;
+          c.fillRect(ox - w2, pcy + dy, w2 * 2, 1);
+          if (w2 > 1) { c.fillStyle = dy < 0 ? blueL : blue; c.fillRect(ox - w2 + 1, pcy + dy, (w2 - 1) * 2, 1); }
+        }
+        c.fillStyle = blueD; // Knauf
+        c.fillRect(ox - 2, pcy - 1, 4, 4);
+        c.fillStyle = blueL;
+        c.fillRect(ox - 1, pcy - 1, 2, 2);
+      } else { // Rundfenster mit Rahmenring
+        const R = o.w + 4;
+        for (let dy = -R; dy <= R; dy++) {
+          for (let dx = -R; dx <= R; dx++) {
+            const d = Math.sqrt(dx * dx + dy * dy);
+            if (d > R) continue;
+            let col;
+            if (d > o.w - 1) col = dx + dy < -3 ? blueL : (dx > 3 ? blueD : blue);
+            else if (d > o.w - 3) col = dark;
+            else col = darker;
+            c.fillStyle = col;
+            c.fillRect(ox + dx, oy + dy, 1, 1);
+          }
+        }
+      }
+    }
+    return cv;
+  }
+
+  function drawPineapple(c, env, p, floorFor, centerFor) {
+    // Skalierung höhenabhängig deckeln, damit die Blattkrone auch in flachen
+    // Becken (kleines Fenster) vollständig im Wasser bleibt
+    const S = Math.max(1, Math.min(PINE.S, ((env.sandY || env.h) + 26) * 0.9 / PINE.h));
+    const halfW = Math.round(PINE.w / 2 * S), hFull = Math.round(PINE.h * S);
+    const key = env.pastel ? 'p' : 'b';
+    if (!pineCache || pineKey !== key) { pineCache = buildPineapple(!!env.pastel); pineKey = key; }
+    const x = centerFor(p, halfW), y = floorFor(p);
+    const sm = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    c.drawImage(pineCache, x - halfW, y - hFull, halfW * 2, hFull);
+    c.imageSmoothingEnabled = sm;
+    for (const o of PINE_OPEN) if (!o.closed) sim.holes.push({ x: x + o.ox * S, y: y + o.oy * S });
+    sim.decoRects.push({ id: 'pineapple', x: x - halfW, y: y - hFull, w: halfW * 2, h: hFull });
+    if (Math.random() < 0.006) FS.spawnBubbles(x, y - PINE.body * S, 1, { spread: 8 });
   }
 
   function drawPellets(c, env) {
@@ -370,8 +578,14 @@ PQ.renderer = (function () {
       c.save();
       c.translate(a.x, a.y);
       if (a.vx < 0) c.scale(-1, 1);
-      c.drawImage(img, -fw / 2, -fh / 2, fw, fh);
+      if (S.swimAnim === false) {
+        c.drawImage(img, -fw / 2, -fh / 2, fw, fh);
+      } else {
+        drawSwimming(c, img, a, fw, fh, D().SPECIES_BY_ID[f.sp], env.tsec || 0);
+      }
       c.restore();
+      // Dezente Spiegelung an der Unterseite der Wasseroberfläche
+      if (S.waterFx !== false && !env.predView) drawSurfaceMirror(c, img, a, fw, fh, env);
       if (f.id === session.selId) {
         c.strokeStyle = '#ffd94a'; c.lineWidth = 2; c.setLineDash([5, 4]);
         c.strokeRect(a.x - fw / 2 - 4, a.y - fh / 2 - 4, fw + 8, fh + 8);
@@ -389,6 +603,116 @@ PQ.renderer = (function () {
     }
     c.filter = 'none';
     if (!env.rectsOut) sim.rects = rects;
+  }
+
+  // Schwimm-Animation: Schwanz schwenkt um sein Gelenk, Körper neigt sich in die
+  // Bewegungsrichtung, bankiert in Kurven und wird beim Schub kurz gestreckt.
+  // Breite Formen rudern zusätzlich mit den Brustflossen.
+  function drawSwimming(c, img, a, fw, fh, sp, tsec) {
+    const W = D().SPR_W, Hs = D().SPR_H;
+    const sd = (D().SHAPE_DEF && D().SHAPE_DEF[sp.shape]) || { rx: 6, ry: 4 };
+    const thrust = a.thrust || 0;
+    // Haltung: Neigung in Bewegungsrichtung, Bankieren in Kurven, Squash beim Schub
+    const tilt = Math.max(-0.45, Math.min(0.45, Math.atan2(a.vy || 0, Math.max(18, Math.abs(a.vx || 0))) * 0.5));
+    const bank = 1 - Math.min(0.24, Math.abs(a.turn || 0) * 0.24);
+    c.rotate(tilt);
+    c.scale(1 + 0.09 * thrust, (1 - 0.07 * thrust) * bank);
+    // Schwanzflosse getrennt zeichnen: sanftes Schwenken plus Verkürzung im
+    // Umkehrpunkt (wirkt wie durchs Wasser gedrücktes Ruder, nicht wie ein Propeller)
+    const cutPx = Math.max(4, 18 - sd.rx);                 // Sprite-Spalte des Flossenansatzes
+    const px2 = (v) => -fw / 2 + (v / W) * fw;
+    const beatPh = tsec * (a.tailF || 3) * (0.5 + 0.8 * thrust) + (a.ph || 0);
+    const beat = Math.sin(beatPh);
+    const amp = (a.tailA || 0.18) * 0.55 * (0.25 + 0.75 * thrust) * (a.rest > 0 ? 0.3 : 1);
+    const tw = ((cutPx + 1) / W) * fw;
+    c.save();
+    c.translate(px2(cutPx), 0);
+    c.rotate(beat * amp);
+    c.scale(0.9 + 0.1 * Math.abs(Math.cos(beatPh)), 1); // Flosse verkürzt sich im Schlag
+    c.drawImage(img, 0, 0, cutPx + 1, Hs, -tw, -fh / 2, tw, fh);
+    c.restore();
+    c.drawImage(img, cutPx, 0, W - cutPx, Hs, px2(cutPx), -fh / 2, ((W - cutPx) / W) * fw, fh);
+    // Brustflosse: gefächertes Pixel-Blatt, das langsam rudert (nur breite Formen)
+    if (a.wide) drawPectoralFin(c, a, fw, fh, sd, sp, tsec);
+  }
+
+  // Brustflosse als kleiner, gestufter Fächer mit Konturkante — schwingt
+  // langsam vor und zurück und legt sich in der Rückholphase an.
+  function drawPectoralFin(c, a, fw, fh, sd, sp, tsec) {
+    const W = D().SPR_W, Hs = D().SPR_H;
+    const pal = sp.finCol || sp.pal || ['#cfd8ee', '#e8eefc', '#8fa0c8'];
+    const ph = tsec * (a.finF || 3) * 0.45 + (a.ph || 0);
+    const sweep = Math.sin(ph);
+    const open = 0.55 + 0.45 * Math.max(0, sweep);         // Rückholphase = angelegt
+    // Maße aus der Körpergeometrie: kleine Flosse am Rumpf, nie am Sprite-Rahmen
+    const L = (sd.rx * 0.45 / W) * fw, Hh = (sd.ry * 0.5 / Hs) * fh;
+    if (L < 2 || Hh < 1.5) return;
+    c.save();
+    c.translate(((18 - sd.rx * 0.15) / W) * fw - fw / 2, ((12 + sd.ry * 0.4) / Hs) * fh - fh / 2);
+    c.rotate(0.35 + sweep * 0.3);
+    c.scale(open, 1);
+    const steps = 3;
+    for (let i = 0; i < steps; i++) {
+      const k = i / steps;
+      const seg = Math.max(1, L / steps);
+      const hgt = Math.max(1, Hh * (1 - k * 0.5));
+      c.fillStyle = pal[2] || pal[0];                      // Konturkante
+      c.fillRect(-seg * i - seg, -1, seg, hgt + 2);
+      c.fillStyle = i < 2 ? (pal[1] || pal[0]) : pal[0];   // Flossenblatt, außen dunkler
+      c.fillRect(-seg * i - seg, 0, seg, hgt);
+    }
+    c.restore();
+  }
+
+  // Spiegelbild direkt unter der Wasserlinie: gestaucht, wellenversetzt und
+  // schnell ausblendend — nur für Fische, die nah genug an der Oberfläche sind.
+  const MIRROR_TOP = 8, MIRROR_H = 26, MIRROR_RANGE = 110;
+  function drawSurfaceMirror(c, img, a, fw, fh, env) {
+    const depth = a.y - MIRROR_TOP;
+    if (depth < 6 || depth > MIRROR_RANGE) return;
+    const k = 1 - depth / MIRROR_RANGE;             // Nähe zur Oberfläche
+    const wob = Math.sin((env.tsec || 0) * 1.5 + a.x * 0.045) * 2;
+    c.save();
+    c.beginPath();
+    c.rect(0, MIRROR_TOP, env.w, MIRROR_H);
+    c.clip();
+    c.globalAlpha = 0.22 * k * k;
+    c.translate(a.x + wob, MIRROR_TOP + 2 + depth * 0.06);
+    if (a.vx < 0) c.scale(-1, 1);
+    c.scale(1, -0.42);                              // gestaucht und gespiegelt
+    c.drawImage(img, -fw / 2, -fh, fw, fh);
+    c.restore();
+  }
+
+  // Refraktion: die obersten Wasserzeilen zeilenweise horizontal versetzen,
+  // damit alles knapp unter der Oberfläche gebrochen wirkt.
+  function drawRefraction(c, env) {
+    if (S.waterFx === false) return;
+    const top = MIRROR_TOP, band = 16, w = env.w;
+    const sm = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    for (let y = top; y < top + band; y++) {
+      const k = 1 - (y - top) / band;               // oben stärker, unten auslaufend
+      const off = Math.round(Math.sin((env.tsec || 0) * 1.3 + y * 0.55) * 2.2 * k);
+      if (!off) continue;
+      c.drawImage(c.canvas, 0, y, w, 1, off, y, w, 1);
+      // Rand auffüllen, damit keine leere Spalte entsteht
+      if (off > 0) c.drawImage(c.canvas, 0, y, off, 1, 0, y, off, 1);
+      else c.drawImage(c.canvas, w + off, y, -off, 1, w + off, y, -off, 1);
+    }
+    c.imageSmoothingEnabled = sm;
+  }
+
+  // Sandwölkchen, wenn Bodenfische im Sand zupfen
+  function drawSandFx(c, env) {
+    FS.updateSandFx(env);
+    for (const p of sim.sandFx) {
+      const k = 1 - p.t / p.tmax;
+      c.fillStyle = p.surf
+        ? 'rgba(214,236,255,' + (0.45 * k).toFixed(3) + ')'   // Kringel an der Oberfläche
+        : 'rgba(232,206,150,' + (0.5 * k).toFixed(3) + ')';   // Sandwölkchen
+      c.fillRect(Math.round(p.x - p.r), Math.round(p.y - p.r), Math.ceil(p.r * 2), Math.ceil(p.r * 2));
+    }
   }
 
   // Blutwolke nach einem Biss — weiche, sich ausbreitende rote Pixel
@@ -462,15 +786,19 @@ PQ.renderer = (function () {
   }
 
   registerLayer('water', drawWater);
+  registerLayer('bg', (c, env) => PQ.backgrounds.draw(c, env)); // Motiv hinter allem
   registerLayer('sand', drawSand);
   registerLayer('rocks', drawRocks);
   registerLayer('rockholes', drawRockHoles);
-  registerLayer('deco', drawDeco);
+  registerLayer('deco', (c, env) => drawDeco(c, env, false));      // hinter den Pflanzen
   registerLayer('plants', drawPlants);
+  registerLayer('decofront', (c, env) => drawDeco(c, env, true));  // davor (nach vorn gezogen)
+  registerLayer('sandfx', drawSandFx);
   registerLayer('pellets', drawPellets);
   registerLayer('fish', drawFish);
   registerLayer('blood', drawBlood); // über den Fischen, unter den Blasen
   registerLayer('bubbles', drawBubbles);
+  registerLayer('refraction', drawRefraction); // direkt unter der Oberfläche brechen
   registerLayer('surface', drawSurface); // Oberfläche + Wasserlinsen zuoberst
   registerLayer('fx', drawFx);
 

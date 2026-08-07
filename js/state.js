@@ -19,7 +19,7 @@ PQ.state = (function () {
   function fresh() {
     return {
       coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
-      lang: 'de', palette: 'bright', sound: true, boostUntil: 0, items: [], decoPos: {}, screensaver: false, dex: {}, tankNames: {},
+      lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, dex: {}, tankNames: {},
     };
   }
 
@@ -83,7 +83,7 @@ PQ.state = (function () {
   function serialize() {
     return {
       v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants,
-      lang: S.lang, palette: S.palette, sound: S.sound, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, dex: S.dex, tankNames: S.tankNames,
+      lang: S.lang, palette: S.palette, sound: S.sound, swimAnim: S.swimAnim, waterFx: S.waterFx, bg: S.bg, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, dex: S.dex, tankNames: S.tankNames,
       uid, last: Date.now(),
     };
   }
@@ -100,7 +100,7 @@ PQ.state = (function () {
       coins: sv.coins,
       fish: sv.fish.filter((f) => window.PQ_DATA.SPECIES_BY_ID[f.sp]),
       plants: sv.plants, lang: sv.lang, palette: sv.palette,
-      sound: sv.sound, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, dex: sv.dex || {}, tankNames: sv.tankNames || {},
+      sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' ? 'reef' : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, dex: sv.dex || {}, tankNames: sv.tankNames || {},
     });
     applyOfflineProgress(sv.last);
     return true;
