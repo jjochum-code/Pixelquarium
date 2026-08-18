@@ -13,6 +13,17 @@ PQ.ui = (function () {
   const $ = (id) => document.getElementById(id);
 
   const dispName = (f) => eco.dispName(f);
+  // Laune als Text + Farbe (0..1) und Kurzgrund
+  const moodLabel = (v) => v >= 0.9 ? t('moodVeryHappy') : v >= 0.7 ? t('moodHappy')
+    : v >= 0.45 ? t('moodOk') : v >= 0.25 ? t('moodSad') : t('moodVerySad');
+  const moodColor = (v) => v >= 0.7 ? '#5fd068' : v >= 0.45 ? '#ffd23f' : '#ff6b6b';
+  const moodReason = (r) => r ? ({ hungry: t('moodHungry'), overfed: t('moodOverfed'), overgrown: t('moodOvergrown'), hurt: t('moodHurt') })[r] : '';
+  const moodHint = (r) => r ? ({ hungry: t('moodHintHungry'), overfed: t('moodHintOverfed'), overgrown: t('moodHintOvergrown'), hurt: t('moodHintHurt') })[r] : '';
+  function moodText(f) {
+    const m = eco.moodOf(f);
+    const rs = moodReason(m.reason);
+    return { txt: moodLabel(m.v) + ' (' + Math.round(m.v * 100) + ' %)' + (rs ? ' — ' + rs : ''), col: moodColor(m.v), hint: moodHint(m.reason) };
+  }
   // Beckenname: eigener Name (S.tankNames) oder "Becken N" / Haupttank
   const tankName = (tk) => tk === 0 ? t('mainTank') : ((S.tankNames && S.tankNames[tk]) || t('becken') + ' ' + tk);
   let toastTo = null;
@@ -25,6 +36,11 @@ PQ.ui = (function () {
     $('btn-fishlist').textContent = t('myFish');
     $('btn-dex').textContent = t('fishdex');
     $('btn-feed').textContent = t('feed') + ' (' + fmt(eco.feedCost()) + ')';
+    const mv = eco.avgMood();
+    const ms = $('moodstat');
+    ms.textContent = t('mood') + ': ' + moodLabel(mv);
+    ms.style.color = moodColor(mv);
+    ms.classList.toggle('hidden', !S.fish.length);
     $('btn-settings').textContent = t('settings');
     $('tab-main').textContent = t('tabMain');
     $('tab-pred').textContent = t('tabPred');
@@ -137,6 +153,34 @@ PQ.ui = (function () {
     }
   }
 
+  // ---------- "Was ist neu?" (einmal pro Spielversion) ----------
+  function openNews() {
+    const rn = C.RELEASE_NOTES;
+    const items = rn[PQ.i18n.lang()] || rn.en;
+    $('news-title').textContent = t('newsTitle');
+    $('news-sub').textContent = t('newsSub')(rn.version);
+    const list = $('news-list');
+    list.innerHTML = '';
+    for (const it of items) {
+      const li = document.createElement('li');
+      li.textContent = it;
+      list.appendChild(li);
+    }
+    $('news-close').textContent = t('newsClose');
+    openModal('news-modal');
+  }
+  function closeNews() {
+    S.seenVer = C.GAME_VERSION;
+    PQ.state.save();
+    closeModal('news-modal');
+    E.emit('sfx', 'blip');
+  }
+  // Nach dem Laden aufrufen: zeigt das Fenster nur beim ersten Start dieser Version
+  function maybeShowNews() {
+    if (S.seenVer === C.GAME_VERSION) return;
+    openNews();
+  }
+
   // ---------- Reveal (neue Fische) ----------
   function showReveal(newFish) {
     closeModal('shop-modal');
@@ -221,6 +265,12 @@ PQ.ui = (function () {
     $('hp-row').classList.toggle('hidden', hp >= 1);
     $('l-hp').textContent = t('hp');
     $('sel-hp').textContent = Math.floor(hp * 100) + '%';
+    // Laune
+    $('l-mood').textContent = t('mood');
+    const mt = moodText(f);
+    $('sel-mood').textContent = mt.txt;
+    $('sel-mood').style.color = mt.col;
+    $('mood-row').title = mt.hint;
     // Hunger-Anzeige für Raubfische im Becken (100 % = Mahlzeit fällig)
     const showHu = inPredTank && f.g >= 1;
     $('hu-row').classList.toggle('hidden', !showHu);
@@ -325,6 +375,16 @@ PQ.ui = (function () {
     if (session.view === 'pred') {
       const cell = FS.sim.predCells.find((cl) => x >= cl.x0 && x <= cl.x0 + cl.w && y >= cl.y0 && y <= cl.y0 + 26);
       if (cell && !FS.fishAt(x, y)) { showTankRename(cell); return; }
+    }
+    // Wasserlinsen an der Oberfläche abfischen (Start-Cluster bleiben)
+    if (session.view !== 'pred') {
+      const wr = FS.weedAt(x, y);
+      if (wr) {
+        E.emit('fx', { x, y: y + 14, txt: '✂', t: 1 });
+        eco.removeWeed(wr.i);
+        closeSel();
+        return;
+      }
     }
     const hit = FS.fishAt(x, y);
     if (hit) {
@@ -444,6 +504,8 @@ PQ.ui = (function () {
         () => setFlFilter('tank', f.tank || 0));
       const hp = f.hp === undefined ? 1 : f.hp;
       if (hp < 1) stat(t('hp'), Math.floor(hp * 100) + '%');
+      const ml = moodText(f);
+      stat(t('mood'), ml.txt);
       if (inPredTank && f.g >= 1) stat(t('hunger'), Math.min(100, Math.floor((f.hu || 0) / C.PRED_TANKS.mealS * 100)) + '%');
       // Verkaufen
       const sell = document.createElement('button');
@@ -598,6 +660,7 @@ PQ.ui = (function () {
     PQ.renderer.canvas.addEventListener('contextmenu', onTankContext);
 
     // Detail-Panel
+    $('news-close').onclick = closeNews;
     $('sel-close').onclick = closeSel;
     $('sel-sell').onclick = () => { if (session.selId && eco.sellFish(session.selId)) closeSel(); };
     $('sel-name').addEventListener('input', (e) => {
@@ -669,5 +732,5 @@ PQ.ui = (function () {
     updateHUD();
   }
 
-  return { init, toast, openSel, closeSel, updateHUD };
+  return { init, toast, openSel, closeSel, updateHUD, maybeShowNews };
 })();

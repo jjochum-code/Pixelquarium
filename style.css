@@ -189,6 +189,14 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
 .pack .desc { font-family: 'VT323', monospace; font-size: 17px; color: #9fb4e8; text-align: center; line-height: 1.25; min-height: 42px; }
 .pack .risk { font-family: 'VT323', monospace; font-size: 16px; color: #ff8a78; }
 .items-h { margin-top: 18px; }
+/* "Was ist neu?"-Fenster: Liste der Neuerungen */
+#news-modal .modal-box { max-width: 620px; }
+#news-list {
+  font-family: 'VT323', monospace; font-size: 20px; color: #dce8ff;
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 4px 0 16px 0; padding-left: 22px; text-align: left; line-height: 1.15;
+}
+#news-list li { list-style: '\2022  '; }
 .hint { font-family: 'VT323', monospace; font-size: 16px; color: #9fb4e8; text-align: center; margin: -4px 0 10px 0; }
 #items { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .item { width: 172px; background: #1a2350; border: 4px solid #070b1e; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: center; }

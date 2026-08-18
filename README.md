@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.8.7** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.8.8** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — läuft komplett im Browser, **ohne Webserver, ohne Build-Schritt, ohne Abhängigkeiten**. Einfach `index.html` öffnen und losspielen. Aber Vorsicht beim Pack-Kauf: nicht jeder niedliche Jungfisch bleibt harmlos …
 
@@ -9,7 +9,8 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 ## ✨ Features
 
 - 🎴 **Fisch-Packs (Gacha):** 3 Pack-Stufen mit 6 Seltenheiten — Gewöhnlich bis Mythisch — plus seltene ✨Shiny✨-Varianten
-- 🐠 **104 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
+- 🐠 **114 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
+- 😀 **Laune:** Fische werden glücklich durch regelmäßiges Futter (einmal pro Stunde) und unglücklich durch Überfütterung, zugewachsene Becken und Bissverletzungen — glückliche Fische verdienen mehr
 - ❓ **Verdeckte Identität:** Artname und Shiny-Status zeigen sich erst, wenn der Fisch ausgewachsen ist
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
 - 🕳️ **Höhlenbewohner:** scheue Arten, die nur in Höhlen leben (Lochstein, Totenschädel-Augen, Ananashaus) — dort sind sie vor Räubern sicher
@@ -20,8 +21,9 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - 💧 **Wasserreflexionen:** Spiegelbilder unter der Oberfläche und gebrochene Wasserzeilen (dezent, abschaltbar)
 - 🍤 **Echtes Füttern:** Futter sinkt zu Boden, Fische jagen und fressen es wirklich (+ Wachstums-Boost, heilt Bisswunden)
 - 🛒 **Itemshop:** Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar) und Upgrades (Einkommen, Tank-Größe, Heilung)
-- 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben
+- 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben, vermehren sich und müssen abgefischt werden
 - 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt)
+- 🆕 **Release-Notizen:** beim ersten Start einer neuen Version zeigt ein Fenster alle Neuerungen
 - 🌍 **Zweisprachig:** Deutsch / English, umschaltbar (EN-Fallback für neue Sprachen)
 - 🎨 **Zwei Farbstimmungen:** Bunt & Knallig oder Pastell & Soft
 - 🔊 **Sounds** komplett per Web Audio generiert (keine Audiodateien)
@@ -51,7 +53,7 @@ Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigk
 - [ ] 🐣 **Zuchtbecken** — zwei passende Fische in einem Spezialbecken bekommen Nachwuchs
 - [ ] 🏥 **Quarantänebecken** — verletzte Fische heilen in einem Spezialbecken deutlich schneller
 - [ ] 🎭 **Becken-Typen** — jedes Spezialbecken bekommt einen wählbaren Typ (Raubfisch / Zucht / Quarantäne / Schaubecken)
-- [x] 📖 **Fischdex / Sammelalbum** *(v0.8)* — alle 104 Arten; aufgedeckt, sobald ein Exemplar ausgewachsen ist; *offen: Shiny-Markierung im Dex*
+- [x] 📖 **Fischdex / Sammelalbum** *(v0.8)* — alle 107 Arten; aufgedeckt, sobald ein Exemplar ausgewachsen ist; *offen: Shiny-Markierung im Dex*
 - [ ] 🪸 **Deko-Shop ausbauen** — Grundlage steht (Itemshop, v0.4): mehr Deko wie Korallen & Schiffswrack, Deko mit Einkommens-Boni
 - [ ] 🏆 **Achievements** und **Level/XP-System**
 - [ ] ♻️ **Prestige-Mechanik** — Reset gegen permanente Boni

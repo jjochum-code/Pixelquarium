@@ -4,9 +4,39 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.8.7',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.8.8',  // siehe CHANGELOG.md
+  // "Was ist neu"-Fenster: erscheint einmal, wenn ein Spielstand zum ersten Mal
+  // mit dieser Spielversion geöffnet wird (State-Feld S.seenVer).
+  RELEASE_NOTES: {
+    version: '0.8.8',
+    de: [
+      'Siamesischer Kampffisch in neuer Halfmoon-Form — großer Fächerschwanz, lange Schleierflossen',
+      'Sieben Farbvarianten des Kampffischs: Königsblau, Türkis, Koi, Schmetterling, Schwarze Orchidee, Senfgas, Grün-Gold',
+      'Shiny-Raubfische möglich — mit 15 % der normalen Shiny-Chance',
+      'Laune der Fische: einmal pro Stunde füttern macht glücklich, Überfütterung (mehr als 6× pro Stunde), zugewachsene Becken und Bissverletzungen machen unglücklich',
+      'Glückliche Fische verdienen mehr (0,55× bis 1,35×)',
+      'Wasserlinsen vermehren sich und müssen abgefischt werden — die Start-Linsen bleiben',
+      'Zugewachsenes Becken färbt das Wasser grünlich-trüb',
+      'Fische untersuchen den Sandboden (Sandwolke) und stupsen die Wasserlinsen an',
+      'Blasen steigen aus dem Schornstein des Ananashauses auf',
+      'Behoben: der Hunger-Stand bleibt beim Umsetzen in ein anderes Becken erhalten',
+    ],
+    en: [
+      'Siamese Fighting Fish reshaped as a halfmoon betta — big fan tail, long veil fins',
+      'Seven colour variants: Royal Blue, Turquoise, Koi, Butterfly, Black Orchid, Mustard Gas, Green Gold',
+      'Shiny predators are possible now — at 15 % of the usual shiny odds',
+      'Fish mood: feeding once an hour makes them happy; overfeeding (more than 6× an hour), an overgrown tank and bite wounds make them unhappy',
+      'Happy fish earn more (0.55× to 1.35×)',
+      'Duckweed spreads and has to be skimmed off — the starter clusters stay',
+      'An overgrown tank turns the water green and murky',
+      'Fish probe the sand floor (sand cloud) and nudge the duckweed',
+      'Bubbles rise from the pineapple house chimney',
+      'Fixed: hunger no longer resets when moving a fish to another tank',
+    ],
+  },
+
   SAVE_KEY: 'pixelquarium.save',
-  SAVE_VERSION: 7,
+  SAVE_VERSION: 10,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -38,10 +68,37 @@ PQ.config = {
     plantTrimStep: 0.18,  // so viel Wachstum nimmt EIN Schnitt weg — mehrfach klicken!
     shinyIncMult: 8,      // Einkommens-Multiplikator für Shiny
     shinySellMult: 10,    // Verkaufs-Multiplikator für Shiny
+    predShinyMult: 0.15, // Raubfische können shiny sein, aber nur mit 15 % der normalen Chance
   },
 
   // Raubfische (Arten mit pred:true in fishdata.js): fressen ausgewachsen
   // kein Futter mehr, sondern greifen andere Fische an.
+  // Wasserlinsen an der Oberfläche: die Start-Cluster bleiben immer im Becken
+  // (und wachsen nach), alles darüber vermehrt sich und muss abgefischt werden.
+  WEED: {
+    baseCount: 5,          // Start-Cluster — nicht entfernbar
+    max: 26,               // Obergrenze an Clustern
+    spreadS: 150,          // Sekunden bis zum nächsten Cluster (bei wenig Bewuchs)
+    spreadPerCluster: 4,   // je vorhandener Cluster geht es schneller
+    spreadMinS: 40,        // aber nie schneller als das
+    coverPerCluster: 0.06, // Beitrag zum "zugewachsen"-Wert je Cluster über der Basis
+  },
+
+  // Laune der Fische (0 = sehr unglücklich, 1 = sehr glücklich). Speist sich aus
+  // Fütterungsrhythmus, Pflanzenbewuchs und Verletzungen; wirkt aufs Einkommen.
+  MOOD: {
+    feedWindowMs: 3600000, // Betrachtungsfenster: eine Stunde
+    overfeedFrom: 6,       // ab der 7. Fütterung in dieser Stunde: Überfütterung
+    overfeedPer: 0.14,     // Abzug pro Fütterung über der Grenze
+    starveDrop: 0.55,      // maximaler Abzug, wenn länger nicht gefüttert wurde
+    starveFullAfterH: 3,   // nach so vielen Stunden ohne Futter ist der Abzug voll
+    overgrownFrom: 0.72,   // ab diesem Durchschnittswuchs gilt das Becken als zugewachsen
+    overgrownDrop: 0.35,   // maximaler Abzug durch zugewachsenes Becken
+    injuryDrop: 0.6,       // Abzug bei völlig zerbissenem Fisch (skaliert mit hp)
+    incMin: 0.55,          // Einkommensfaktor bei Laune 0
+    incMax: 1.35,          // Einkommensfaktor bei Laune 1
+  },
+
   PRED: {
     spawnWeight: 0.45,    // Raubfisch-Arten werden beim Ziehen untergewichtet (1 = normal)
     hungerMinS: 20,       // Mindestabstand zwischen Angriffen (Sekunden)
@@ -81,6 +138,15 @@ PQ.config = {
     curioEveryS: [20, 60], // Abstand zwischen Deko-Erkundungen
     curioS: [3, 7],
     nibbleEveryS: [6, 16], // Bodenfische zupfen im Sand
+    proberChance: 0.65,    // Anteil der Fische, die den Sand untersuchen
+    weederChance: 0.5,     // Anteil der Fische, die die Wasserlinsen inspizieren
+    probeEveryS: [14, 42], // Abstand zwischen "Sand untersuchen"-Ausflügen
+    weedEveryS: [16, 44],  // Abstand zwischen Wasserlinsen-Besuchen
+    probeShare: 0.12,      // höchstens dieser Anteil der Fische untersucht gleichzeitig
+    weedShare: 0.12,       // dito für die Wasserlinsen (mindestens ein Fisch)
+    weedHoldS: [2, 3.6],   // so lange stupsen sie oben an den Linsen
+    probeHoldS: [2.6, 4.5],// so lange schwebt ein Fisch dabei über dem Boden
+    probeReachPx: 46,      // so dicht am Sand wirbelt die Wolke auf
     startleR: 230,         // Schreckradius beim Klick aufs Wasser
   },
 

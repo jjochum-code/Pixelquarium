@@ -7,6 +7,8 @@
 //   hp   Zustand 0..1             hu   Hunger-Sekunden (nur Raubfisch im Becken)
 //   lb   letzter Klick-Bonus      tank 0 = Haupttank, 1..6 = Spezialbecken
 //   rg   Rückentwicklung läuft (hungernder Raubfisch)
+// Laune: kein Fischfeld — sie wird aus S.feeds (Fütterungszeitpunkte), dem
+// Pflanzenbewuchs und f.hp berechnet (js/economy.js: moodOf).
 //
 // Neue Statusfelder: 1. Default in fresh() ergänzen, 2. in serialize()
 // aufnehmen, 3. SAVE_VERSION in config.js erhöhen + Migration eintragen.
@@ -19,7 +21,7 @@ PQ.state = (function () {
   function fresh() {
     return {
       coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
-      lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, dex: {}, tankNames: {},
+      feeds: [], weed: [], weedT: 0, seenVer: C.GAME_VERSION, lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, dex: {}, tankNames: {},
     };
   }
 
@@ -68,6 +70,13 @@ PQ.state = (function () {
       v: 6,
     }),
     6: (sv) => ({ ...sv, tankNames: sv.tankNames || {}, v: 7 }), // v6 -> v7: benennbare Spezialbecken
+    8: (sv) => ({ ...sv, weed: [], weedT: 0, v: 9 }), // v8 -> v9: Wasserlinsen vermehren sich
+    9: (sv) => ({ ...sv, seenVer: sv.seenVer || null, v: 10 }), // v9 -> v10: "Was ist neu"-Fenster
+    7: (sv) => ({ // v7 -> v8: Laune — Fütterungszeitpunkte der letzten Stunden
+      ...sv,
+      feeds: sv.feeds || (sv.boostUntil ? [sv.boostUntil - C.ECON.boostMs] : []),
+      v: 8,
+    }),
   };
   function migrate(sv) {
     let v = sv.v || 0;
@@ -82,7 +91,7 @@ PQ.state = (function () {
   // ---- Speichern / Laden ----
   function serialize() {
     return {
-      v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants,
+      v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants, feeds: S.feeds, weed: S.weed, weedT: S.weedT, seenVer: S.seenVer,
       lang: S.lang, palette: S.palette, sound: S.sound, swimAnim: S.swimAnim, waterFx: S.waterFx, bg: S.bg, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, dex: S.dex, tankNames: S.tankNames,
       uid, last: Date.now(),
     };
@@ -99,7 +108,8 @@ PQ.state = (function () {
     Object.assign(S, {
       coins: sv.coins,
       fish: sv.fish.filter((f) => window.PQ_DATA.SPECIES_BY_ID[f.sp]),
-      plants: sv.plants, lang: sv.lang, palette: sv.palette,
+      plants: sv.plants, feeds: Array.isArray(sv.feeds) ? sv.feeds : [],
+      weed: Array.isArray(sv.weed) ? sv.weed : [], weedT: sv.weedT || 0, seenVer: sv.seenVer || null, lang: sv.lang, palette: sv.palette,
       sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' ? 'reef' : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, dex: sv.dex || {}, tankNames: sv.tankNames || {},
     });
     applyOfflineProgress(sv.last);
@@ -113,6 +123,7 @@ PQ.state = (function () {
     const EC = C.ECON, D = window.PQ_DATA;
     const dtP = Math.min((Date.now() - last) / 1000, EC.plantOfflineCapS);
     S.plants = S.plants.map((g) => Math.min(1, g + dtP / EC.plantRegrowS));
+    PQ.economy.growWeed(dtP); // Wasserlinsen vermehren sich auch offline
     if (!S.fish.length) return;
     const dt = Math.min((Date.now() - last) / 1000, EC.offlineCapS);
     S.fish.forEach((f) => { f.g = Math.min(1, f.g + dt / (D.SPECIES_BY_ID[f.sp].grow * EC.growScale)); });

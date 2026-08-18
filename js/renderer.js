@@ -38,8 +38,17 @@ PQ.renderer = (function () {
   }
 
   function drawWater(c, env) {
-    const top = env.pastel ? [143, 196, 232] : [47, 127, 224];
-    const bot = env.pastel ? [91, 134, 201] : [16, 55, 140];
+    let top = env.pastel ? [143, 196, 232] : [47, 127, 224];
+    let bot = env.pastel ? [91, 134, 201] : [16, 55, 140];
+    // Zugewachsenes Becken: das Wasser wird zunehmend grünlich-trüb
+    const og = PQ.economy.overgrownLevel ? PQ.economy.overgrownLevel() : 0;
+    if (og > 0) {
+      const gTop = env.pastel ? [150, 205, 150] : [56, 152, 96];
+      const gBot = env.pastel ? [104, 150, 112] : [22, 88, 54];
+      const k = og * 0.7;
+      top = top.map((v, i) => v + (gTop[i] - v) * k);
+      bot = bot.map((v, i) => v + (gBot[i] - v) * k);
+    }
     const bands = 14;
     for (let i = 0; i < bands; i++) {
       const k = i / (bands - 1);
@@ -401,6 +410,8 @@ PQ.renderer = (function () {
   // blaugrauen Rundfenstern und Bogentür). Wird einmal in einen Offscreen-Canvas
   // gepixelt und dann nur noch skaliert gezeichnet.
   const PINE = { w: 96, h: 132, body: 82, S: 3 }; // Zeichenfläche + Fruchthöhe
+  // Schornsteinmündung relativ zur Fußmitte (Rohrspitze) — Austritt der Blasen
+  const PINE_CHIMNEY = { ox: 31, oy: -85 };
   const PINE_OPEN = [ // Öffnungen relativ zur Fußmitte — alles Höhlen-Eingänge
     { ox: 0, oy: -17, w: 10, h: 18, door: true, closed: true }, // geschlossenes Türblatt (kein Höhlen-Eingang)
     { ox: -13, oy: -57, w: 9, h: 9 },
@@ -552,7 +563,10 @@ PQ.renderer = (function () {
     c.imageSmoothingEnabled = sm;
     for (const o of PINE_OPEN) if (!o.closed) sim.holes.push({ x: x + o.ox * S, y: y + o.oy * S });
     sim.decoRects.push({ id: 'pineapple', x: x - halfW, y: y - hFull, w: halfW * 2, h: hFull });
-    if (Math.random() < 0.006) FS.spawnBubbles(x, y - PINE.body * S, 1, { spread: 8 });
+    // ab und an blubbert es aus dem Schornstein
+    if (Math.random() < 0.012) {
+      FS.spawnBubbles(x + PINE_CHIMNEY.ox * S, y + PINE_CHIMNEY.oy * S, 1 + (Math.random() < 0.4 ? 1 : 0), { spread: 3 });
+    }
   }
 
   function drawPellets(c, env) {
@@ -745,8 +759,20 @@ PQ.renderer = (function () {
     }
   }
 
-  // Wasseroberfläche: gewellte Lichtlinie + driftende Wasserlinsen (Deckweed)
-  let weed = null;
+  // Wasseroberfläche: gewellte Lichtlinie + driftende Wasserlinsen (Deckweed).
+  // Die Cluster stehen im Spielstand (S.weed) und vermehren sich; die Blatt-
+  // anordnung wird deterministisch aus cl.sd erzeugt und zwischengespeichert.
+  const weedLeaves = new Map();
+  function leavesFor(cl) {
+    if (weedLeaves.has(cl.sd)) return weedLeaves.get(cl.sd);
+    let s = cl.sd || 1;
+    const rng = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+    const out = [];
+    const cnt = 3 + Math.floor(rng() * 4);
+    for (let l = 0; l < cnt; l++) out.push({ dx: (rng() - 0.5) * 44, dy: rng() * 6, s: 9 + Math.floor(rng() * 6) });
+    weedLeaves.set(cl.sd, out);
+    return out;
+  }
   function drawSurface(c, env) {
     const { w, tsec, pastel } = env;
     // Wellenlinie
@@ -757,25 +783,24 @@ PQ.renderer = (function () {
       c.fillStyle = pastel ? 'rgba(255,255,255,0.14)' : 'rgba(190,225,255,0.18)';
       c.fillRect(x, 8 + yo, 8, 3);
     }
-    // Wasserlinsen-Cluster (einmal pro Tankbreite ausgewürfelt)
-    if (!weed || weed.w !== w) {
-      const rng = () => Math.random();
-      weed = { w, clusters: [] };
-      const n = Math.max(5, Math.floor(w / 130));
-      for (let i = 0; i < n; i++) {
-        const leaves = [];
-        const cnt = 3 + Math.floor(rng() * 4);
-        for (let l = 0; l < cnt; l++) leaves.push({ dx: (rng() - 0.5) * 44, dy: rng() * 6, s: 9 + Math.floor(rng() * 6) });
-        weed.clusters.push({ x: rng() * w, ph: rng() * 6.28, leaves });
-      }
-    }
+    // Wasserlinsen-Cluster aus dem Spielstand
+    const eco = PQ.economy;
+    sim.weedRects = [];
+    eco.ensureWeed();
     const leafC = pastel ? '#9fd8ae' : '#3fbf6a';
     const leafD = pastel ? '#7fbd92' : '#2d9950';
-    for (const cl of weed.clusters) {
-      const cxp = cl.x + Math.sin(tsec * 0.12 + cl.ph) * 24; // langsames Driften
-      const bob = Math.sin(tsec * 1.5 + cxp * 0.045) * 2;    // wippt mit der Welle
-      for (let li = 0; li < cl.leaves.length; li++) {
-        const lf = cl.leaves[li];
+    const clusters = S.weed || [];
+    for (let ci = 0; ci < clusters.length; ci++) {
+      const cl = clusters[ci];
+      const leaves = leavesFor(cl);
+      const cxp = cl.x * w + Math.sin(tsec * 0.12 + cl.ph) * 24; // langsames Driften
+      const bob = Math.sin(tsec * 1.5 + cxp * 0.045) * 2;        // wippt mit der Welle
+      // Trefferfläche zum Abfischen (nur im Haupt-Aquarium)
+      let minX = Infinity, maxX = -Infinity;
+      for (const lf of leaves) { minX = Math.min(minX, cxp + lf.dx); maxX = Math.max(maxX, cxp + lf.dx + lf.s); }
+      sim.weedRects.push({ i: ci, base: !!cl.b, x: Math.round(minX) - 2, y: 0, w: Math.round(maxX - minX) + 4, h: 16 });
+      for (let li = 0; li < leaves.length; li++) {
+        const lf = leaves[li];
         c.fillStyle = li % 2 ? leafC : leafD;
         c.fillRect(Math.round(cxp + lf.dx), Math.round(4 + lf.dy + bob), lf.s, 6);
         c.fillRect(Math.round(cxp + lf.dx + 2), Math.round(2 + lf.dy + bob), lf.s - 4, 2);
@@ -808,7 +833,7 @@ PQ.renderer = (function () {
     c.fillStyle = '#0d1330';
     c.fillRect(0, 0, w, h);
     // Keine Pflanzen/Deko/Höhlen in dieser Ansicht — alte Trefferflächen leeren
-    sim.plantRects = []; sim.decoRects = []; sim.holes = [];
+    sim.plantRects = []; sim.decoRects = []; sim.holes = []; sim.weedRects = [];
     const cols = 3, rows = 2, pad = 16;
     const cw = Math.floor((w - pad * (cols + 1)) / cols);
     const ch = Math.floor((h - pad * (rows + 1)) / rows);

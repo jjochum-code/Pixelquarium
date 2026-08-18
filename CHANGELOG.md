@@ -1,7 +1,30 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v7) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v10) sind unabhängig davon und werden beim Laden automatisch migriert.
+
+## [0.8.8] — 2026-08-18
+
+### Hinzugefügt
+- 🆕 **„Was ist neu?"-Fenster**: erscheint einmal, wenn ein Spielstand zum ersten Mal mit einer neuen Spielversion geöffnet wird (`config.RELEASE_NOTES`, `S.seenVer`, Save v10)
+- 🐟 **Kampffisch als Halfmoon-Form** (neue Körperform `betta`): großer halbrunder Fächerschwanz mit Flossenstrahlen, gewellter Kante und hellen Spitzen, dazu lange Rücken- und Afterflosse
+- 🎨 **Sieben Farbvarianten des Siamesischen Kampffischs** (alle legendär, Raubfisch, prachtvoll im Spezialbecken): Königsblau, Türkis, Koi, Schmetterling, Schwarze Orchidee, Senfgas, Grün-Gold — jetzt 114 Arten
+- ✨ **Shiny-Raubfische**: Raubfische können shiny sein, mit 15 % der normalen Pack-Chance (`ECON.predShinyMult`)
+- 🫧 **Ananashaus**: Blasen steigen jetzt gelegentlich aus der Schornsteinmündung auf
+
+- 🏖️ **Boden untersuchen**: Fische sinken ab und an zum Sand, schweben dort kurz auf der Stelle und wirbeln eine aufsteigende Sandwolke auf
+- 🌿 **Wasserlinsen anstupsen**: andere steigen zu einem Linsen-Cluster auf und hinterlassen Kringel und Bläschen an der Oberfläche — beide Ausflüge macht nur ein Teil der Fische (`config.SWIM.proberChance` / `weederChance`), der Rest schwimmt einfach
+- 🟢 **Grünes Wasser bei Bewuchs**: je zugewachsener das Becken (Pflanzen oder Wasserlinsen), desto grünlich-trüber das Wasser
+- 🌿 **Wasserlinsen vermehren sich** (`config.WEED`, Save v9): neue Cluster treiben in wachsendem Tempo nach (auch offline) und werden per Klick auf die Oberfläche abgefischt; die fünf Start-Cluster bleiben immer im Becken. Zu viele Linsen gelten als „zugewachsen" und drücken die Laune
+- 😀 **Laune der Fische** (`config.MOOD`, Save v8): jeder Fisch hat einen Stimmungswert 0–100 %, sichtbar im HUD, im Detailpanel und in „Meine Fische"
+  - **Fütterung**: mindestens einmal pro Stunde macht sehr glücklich; ohne Futter sinkt die Laune über drei Stunden ab
+  - **Überfütterung**: ab der 7. Fütterung pro Stunde werden die Fische unglücklich
+  - **Zugewachsenes Aquarium**: hoher Pflanzenbewuchs drückt die Laune (Haupttank)
+  - **Verletzungen**: Bisswunden ziehen die Laune, je schlimmer der Zustand
+  - **Einkommen**: Faktor 0,55× (sehr unglücklich) bis 1,35× (sehr glücklich)
+
+### Behoben
+- 🍽️ **Hunger-Stand bleibt beim Umsetzen erhalten**: `assignTank` setzte den Hunger-Timer zurück
 
 ## [0.8.7] — 2026-08-07
 
@@ -23,7 +46,7 @@ Save-Format-Versionen (v1–v7) sind unabhängig davon und werden beim Laden aut
 ## [0.8.6] — 2026-08-07
 
 ### Hinzugefügt
-- 🏳️‍🌈 **Drei Sonderfische mit Flaggenfarben**: **Regenbogen-Pride-Fisch** (legendär, Skalar-Form), **Trans-Pride-Fisch** (legendär, hochrückig) und **Saarbrücker Blau-Schwarz** (episch, oval) — neues Sprite-Muster `flag` zeichnet waagerechte Farbbänder über die Körperhöhe, mit nur zarter Schattierung, damit die Farben erkennbar bleiben
+- 🏳️‍🌈 **Drei Sonderfische mit Flaggenfarben** (jetzt 107 Arten): **Regenbogen-Pride-Fisch** (legendär, Skalar-Form), **Trans-Pride-Fisch** (legendär, hochrückig) und **Saarbrücker Blau-Schwarz** (episch, oval) — neues Sprite-Muster `flag` zeichnet waagerechte Farbbänder über die Körperhöhe, mit nur zarter Schattierung, damit die Farben erkennbar bleiben
 
 ## [0.8.5] — 2026-07-27
 

@@ -24,6 +24,7 @@ PQ.fishsim = (function () {
     rects: [],         // Trefferflächen der Fische (letzter Frame)
     plantRects: [],    // Trefferflächen der Pflanzen (vom Renderer gefüllt)
     decoRects: [],     // Trefferflächen der Deko-Items (vom Renderer gefüllt)
+    weedRects: [],     // Trefferflächen der Wasserlinsen-Cluster (vom Renderer gefüllt)
     holes: [],         // Höhlen-Eingänge: Lochstein + Schädel-Augen (vom Renderer gefüllt)
     predCells: [],     // Zell-Geometrie der Spezialbecken (vom Renderer gefüllt)
     sandFx: [],        // Sandwölkchen, wenn Bodenfische im Sand zupfen
@@ -100,7 +101,7 @@ PQ.fishsim = (function () {
   function updateSandFx(env) {
     for (const p of sim.sandFx) {
       p.t += env.dt;
-      p.y += (p.surf ? 3 : -5) * env.dt;   // Oberflächenkringel sinken leicht ab
+      p.y += (p.vy !== undefined ? p.vy : (p.surf ? 3 : -5)) * env.dt; // Oberflächenkringel sinken leicht ab
       p.r += (p.surf ? 7 : 5) * env.dt;
     }
     sim.sandFx = sim.sandFx.filter((p) => p.t < p.tmax);
@@ -141,6 +142,10 @@ PQ.fishsim = (function () {
         rest: 0, restT: rand(20, 90),        // Ruhephase + Timer
         cur: null, curioT: rand(8, 40),      // Neugier-Ziel an der Deko
         nibT: rand(4, 14),                   // nächstes Zupfen im Sand
+        probeCd: rand(4, 12), probeGo: 0,     // Sand untersuchen: Timer + laufender Ausflug
+        weedCd: rand(6, 18), weedGo: 0, weedX: null, // Wasserlinsen inspizieren
+        prober: Math.random() < SW.proberChance,     // nicht jeder Fisch wühlt im Sand
+        weeder: Math.random() < SW.weederChance,     // und nicht jeder stupst die Linsen an
         surfT: rand(6, 18),                  // nächstes Schnappen an der Oberfläche
       });
     }
@@ -339,6 +344,78 @@ PQ.fishsim = (function () {
     }
   }
 
+  // Wie viele Fische gerade denselben Ausflug machen — verhindert, dass das halbe
+  // Becken gleichzeitig im Sand wühlt oder an den Linsen hängt.
+  function busyCount(key) {
+    let n = 0;
+    for (const a of sim.anim.values()) if (a[key] > 0) n++;
+    return n;
+  }
+  const shareLimit = (share) => Math.max(1, Math.round(sim.anim.size * share));
+
+  // Jeder Fisch, der dicht über dem Sand kurz auf einer Stelle schwebt, untersucht
+  // den Boden — dabei wirbelt eine kleine Sandwolke auf.
+  function updateSandProbe(a, env, dt, busy) {
+    if (!a.prober || busy || a.rest > 0 || a.weedGo > 0) return;
+    if (a.probeGo > 0) {                          // läuft gerade: über dem Sand schweben
+      a.probeGo -= dt;
+      a.ty = env.sandY - 18;
+      a.vy += Math.sign(a.ty - a.y) * 90 * dt;    // zielstrebig zum Boden absinken
+      a.vx *= (1 - 1.6 * dt);                     // fast auf der Stelle stehen
+      if (!a.probeDone && env.sandY - a.y < SW.probeReachPx + (a.fh || 0) / 2) {
+        a.probeDone = true;
+        // aufsteigende Wolke: mehrere Partikel mit unterschiedlichem Auftrieb
+        const px = a.x + (a.vx < 0 ? -6 : 6);
+        for (let i = 0; i < 4; i++) {
+          sim.sandFx.push({
+            x: px + rand(-6, 12), y: env.sandY - 4 - i * 2,
+            r: rand(1.5, 2.5), t: 0, tmax: rand(1.1, 1), vy: rand(-18, -10),
+          });
+        }
+      }
+      if (a.probeGo <= 0) {
+        a.probeCd = rand(SW.probeEveryS[0], SW.probeEveryS[1] - SW.probeEveryS[0]);
+        a.probeDone = false;
+      }
+      return;
+    }
+    a.probeCd -= dt;
+    if (a.probeCd > 0) return;
+    if (busyCount('probeGo') >= shareLimit(SW.probeShare)) { a.probeCd = rand(2, 5); return; } // warten, bis wieder Platz ist
+    a.probeGo = rand(SW.probeHoldS[0], SW.probeHoldS[1] - SW.probeHoldS[0]);
+  }
+
+  // Manche Fische schwimmen ab und an nach oben und stupsen die Wasserlinsen an —
+  // kleine Kringel und Bläschen an der Oberfläche.
+  function updateWeedVisit(a, env, dt, busy) {
+    if (!a.weeder || busy || a.rest > 0 || (env.tank || 0) !== 0) return;
+    const top = (env.y0 || 0) + 24;
+    if (a.weedGo > 0) {
+      a.weedGo -= dt;
+      a.ty = top;
+      a.vy += Math.sign(a.ty - a.y) * 80 * dt;                       // nach oben steigen
+      if (a.weedX !== null) a.vx += Math.sign(a.weedX - a.x) * 45 * dt; // zum Linsen-Cluster
+      if (!a.weedDone && a.y - top < 26 + (a.fh || 0) / 2) {
+        a.weedDone = true;
+        sim.sandFx.push({ x: a.x, y: top - 8, r: 2, t: 0, tmax: rand(0.8, 0.7), surf: true });
+        spawnBubbles(a.x, top - 2, 2, { spread: 7, rMin: 1, rVar: 1.4 });
+        a.thrust = Math.max(a.thrust, 0.5);
+      }
+      if (a.weedGo <= 0) {
+        a.weedCd = rand(SW.weedEveryS[0], SW.weedEveryS[1] - SW.weedEveryS[0]);
+        a.weedDone = false; a.weedX = null;
+      }
+      return;
+    }
+    a.weedCd -= dt;
+    if (a.weedCd <= 0) {
+      if (busyCount('weedGo') >= shareLimit(SW.weedShare)) { a.weedCd = rand(2, 5); return; }
+      const weeds = (PQ.state.S.weed || []);
+      a.weedX = weeds.length ? weeds[Math.floor(Math.random() * weeds.length)].x * env.w : a.x;
+      a.weedGo = rand(SW.weedHoldS[0], SW.weedHoldS[1] - SW.weedHoldS[0]);
+    }
+  }
+
   // Oberflächengänger schnappen an der Wasserlinie — kleine Kringel als Lebenszeichen.
   function updateSurfacePick(a, env, dt, busy) {
     if (!a.surfer || busy || a.rest > 0) return;
@@ -470,6 +547,7 @@ PQ.fishsim = (function () {
     if (a.x < x0 + fw / 2 + 6) { a.x = x0 + fw / 2 + 6; a.vx = Math.abs(a.vx); }
     if (a.x > x0 + env.w - fw / 2 - 6) { a.x = x0 + env.w - fw / 2 - 6; a.vx = -Math.abs(a.vx); }
     a.y = clamp(a.y, y0 + fh / 2 + 18, env.sandY - fh / 2 - 4);
+    a.fh = fh; // gerenderte Höhe merken (u. a. für den Abstand zum Sand)
     return { fw, fh };
   }
 
@@ -494,6 +572,8 @@ PQ.fishsim = (function () {
     updateCuriosity(a, dt, busy);
     updateNibble(a, env, dt, busy);
     updateSurfacePick(a, env, dt, busy);
+    updateSandProbe(a, env, dt, busy);
+    updateWeedVisit(a, env, dt, busy);
 
     if (sp.cave && sim.holes.length) {
       moveCaveFish(f, a, pellet, env.y0 || 0, dt);
@@ -570,6 +650,7 @@ PQ.fishsim = (function () {
   }
   const plantAt = (x, y) => sim.plantRects.find((r) => inRect(r, x, y)) || null;
   const decoAt = (x, y) => sim.decoRects.find((r) => inRect(r, x, y)) || null;
+  const weedAt = (x, y) => sim.weedRects.find((r) => inRect(r, x, y)) || null;
 
-  return { sim, ensureAnim, updateFish, updatePellets, updateBubbles, updateBlood, updateFx, updateSandFx, startle, spawnBubbles, spawnBlood, fishAt, plantAt, decoAt };
+  return { sim, ensureAnim, updateFish, updatePellets, updateBubbles, updateBlood, updateFx, updateSandFx, startle, spawnBubbles, spawnBlood, fishAt, plantAt, decoAt, weedAt };
 })();

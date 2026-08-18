@@ -64,6 +64,7 @@ const SHAPE_DEF = {
   tiny:   { rx: 3, ry: 2, tail: 2 },
   shark:  { rx: 8, ry: 3, tail: 3, dorsal: true },
   angel:  { rx: 4, ry: 5, tail: 2, angel: true },
+  betta:  { rx: 6, ry: 3, tail: 0, betta: true }, // Halfmoon-Kampffisch: großer Fächerschwanz
   puffer: { rx: 5, ry: 5, tail: 2, spikes: true },
   eel:    { rx: 9, ry: 2, tail: 2 },
 };
@@ -149,8 +150,8 @@ const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
   const sp = {
     id: 's' + SPECIES.length,
     en: 'Siamese Fighting Fish', de: 'Siamesischer Kampffisch',
-    rarity: 'legendary', shape: 'angel', pred: true, fancy: true,
-    pal: ['#e0446f', '#ffb1d4', '#7b2c8f'], pattern: 'stripes',
+    rarity: 'legendary', shape: 'betta', pred: true, fancy: true,
+    pal: ['#c9d2e6', '#26397f', '#d8263a'], pattern: 'back',
     inc, sell: Math.round(inc * 600), grow: r.grow, size: r.size * 1.05,
   };
   SPECIES.push(sp);
@@ -184,6 +185,30 @@ const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
     pattern: 'flag', bands: fs.bands,
     pect: !!fs.pect, finCol: fs.finCol || null,
     inc, sell: Math.round(inc * 600), grow: r.grow, size: r.size,
+  };
+  SPECIES.push(sp);
+  SPECIES_BY_ID[sp.id] = sp;
+});
+
+// Farbvarianten des Kampffischs (Halfmoon-Form, gleiche Eigenschaften wie das
+// Original — nur andere Palette). Ans Ende gehängt: alte Spielstände bleiben gültig.
+[
+  { en: 'Siamese Fighting Fish "Royal Blue"', de: 'Siamesischer Kampffisch »Königsblau«', pal: ['#3a74e6', '#0e2a72', '#1f9bd8'], pattern: 'back' },
+  { en: 'Siamese Fighting Fish "Turquoise"', de: 'Siamesischer Kampffisch »Türkis«', pal: ['#25c0a3', '#0a5f57', '#37dcb4'], pattern: 'back' },
+  { en: 'Siamese Fighting Fish "Koi"', de: 'Siamesischer Kampffisch »Koi«', pal: ['#f4eee2', '#e0472a', '#ef8a1e'], pattern: 'back' },
+  { en: 'Siamese Fighting Fish "Butterfly"', de: 'Siamesischer Kampffisch »Schmetterling«', pal: ['#9a55e0', '#f0dcff', '#efe4ff'], pattern: 'back' },
+  { en: 'Siamese Fighting Fish "Black Orchid"', de: 'Siamesischer Kampffisch »Schwarze Orchidee«', pal: ['#2c2545', '#584bb0', '#1b1730'], pattern: 'back' },
+  { en: 'Siamese Fighting Fish "Mustard Gas"', de: 'Siamesischer Kampffisch »Senfgas«', pal: ['#1d3f8c', '#0d1f4d', '#e2b418'], pattern: 'back' },
+  { en: 'Siamese Fighting Fish "Green Gold"', de: 'Siamesischer Kampffisch »Grün-Gold«', pal: ['#1f9c86', '#f2c414', '#e8b81c'], pattern: 'belly' },
+].forEach((bv) => {
+  const r = RARITY_BY_ID.legendary;
+  const inc = Math.round(r.inc * 1.5 * 100) / 100;
+  const sp = {
+    id: 's' + SPECIES.length,
+    en: bv.en, de: bv.de,
+    rarity: 'legendary', shape: 'betta', pred: true, fancy: true,
+    pal: bv.pal, pattern: bv.pattern,
+    inc, sell: Math.round(inc * 600), grow: r.grow, size: r.size * 1.05,
   };
   SPECIES.push(sp);
   SPECIES_BY_ID[sp.id] = sp;
@@ -236,7 +261,28 @@ function makeSprite(sp, shiny, dmg) {
   };
   // forked tail (left side) with ray detail
   const bx = cx - d.rx;
-  for (let i = 0; i <= d.tail + 1; i++) {
+  if (d.betta) {
+    // Halfmoon-Schwanzflosse: großer Halbkreis-Fächer mit Flossenstrahlen und
+    // leicht gewellter Außenkante; dunkler Ansatz, hellere Spitzen.
+    const R = 9;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = x - bx, dy = y - cy;
+      if (dx > 0.5) continue;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 1) continue;
+      const ang = Math.atan2(dy, dx);
+      const sweep = Math.PI - Math.abs(ang);            // 0 = gerade nach hinten
+      if (sweep > 1.28) continue;                       // Fächer öffnet ~145°
+      const edge = R * (0.95 + 0.05 * Math.sin(sweep * 6)); // leicht gewellte Kante
+      if (dist > edge) continue;
+      const ray = Math.round(sweep * 4);                // breite Flossenstrahlen
+      const t = dist / edge;
+      let c = ray % 2 ? c3 : shade(c3, 0.85);
+      if (t > 0.82) c = ray % 2 ? c3l : c3;             // hellere Spitzen
+      else if (t < 0.28) c = c3d;                       // dunkler Ansatz
+      set(x, y, c);
+    }
+  } else for (let i = 0; i <= d.tail + 1; i++) {
     const half = Math.min(i, d.ry);
     for (let y = cy - half; y <= cy + half; y++) {
       if (i >= 2 && Math.abs(y - cy) < half - 1 && i === d.tail + 1) continue; // fork notch
@@ -276,6 +322,20 @@ function makeSprite(sp, shiny, dmg) {
     for (let i = 0; i < 4; i++)
       for (let j = 0; j <= i; j++)
         set(cx - 1 - j, cy - d.ry - 4 + i, j % 2 ? c3 : c3d);
+  } else if (d.betta) {
+    // lange Rückenflosse (nach hinten gefegt) + noch längere Afterflosse
+    for (let i = 0; i <= 6; i++) {
+      const xx = cx + 1 - i;
+      const hh = Math.round(1 + 3 * Math.min(1, i / 5));
+      for (let j = 1; j <= hh; j++) set(xx, cy - d.ry - j + 1, (i + j) % 2 ? c3 : c3d);
+      set(xx, cy - d.ry - hh + 1, c3l);
+    }
+    for (let i = 0; i <= 7; i++) {
+      const xx = cx - i;
+      const hh = Math.round(1 + 4 * Math.min(1, i / 6));
+      for (let j = 1; j <= hh; j++) set(xx, cy + d.ry + j - 1, (i + j) % 2 ? c3 : c3d);
+      set(xx, cy + d.ry + hh - 1, c3l);
+    }
   } else if (!d.angel && !d.spikes) {
     const dw = Math.max(3, Math.round(d.rx * 0.6));
     for (let i = 0; i < dw; i++) {

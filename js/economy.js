@@ -71,13 +71,109 @@ PQ.economy = (function () {
     E.emit('sfx', 'blip');
   }
 
+  // ---- Wasserlinsen ----
+  // Cluster im Save: { x: 0..1 relativ zur Beckenbreite, ph: Driftphase,
+  // sd: Seed für die Blattanordnung, b: true = Start-Cluster (bleibt immer).
+  const WD = C.WEED;
+  function makeWeed(base) {
+    return { x: Math.random(), ph: Math.round(Math.random() * 628) / 100, sd: Math.floor(Math.random() * 1e6), b: !!base };
+  }
+  // Start-Cluster nachziehen (auch nach dem Abfischen bleiben sie erhalten)
+  function ensureWeed() {
+    if (!Array.isArray(S.weed)) S.weed = [];
+    let base = S.weed.filter((cl) => cl.b).length;
+    while (base < WD.baseCount) { S.weed.push(makeWeed(true)); base++; }
+  }
+  // Vermehrung: alle spreadS Sekunden ein neuer Cluster, mit mehr Bewuchs schneller
+  function growWeed(dt) {
+    ensureWeed();
+    if (S.weed.length >= WD.max) return 0;
+    S.weedT = (S.weedT || 0) + dt;
+    const iv = Math.max(WD.spreadMinS, WD.spreadS - S.weed.length * WD.spreadPerCluster);
+    let added = 0;
+    while (S.weedT >= iv && S.weed.length < WD.max) {
+      S.weedT -= iv;
+      S.weed.push(makeWeed(false));
+      added++;
+    }
+    if (S.weed.length >= WD.max) S.weedT = 0;
+    return added;
+  }
+  // Bewuchsgrad durch Wasserlinsen (0..1) — zählt nur, was über der Basis liegt
+  function weedCover() {
+    if (!Array.isArray(S.weed)) return 0;
+    const extra = Math.max(0, S.weed.length - WD.baseCount);
+    return Math.max(0, Math.min(1, extra * WD.coverPerCluster));
+  }
+  // Cluster abfischen (Start-Cluster lassen sich nicht entfernen)
+  function removeWeed(idx) {
+    const cl = S.weed && S.weed[idx];
+    if (!cl) return false;
+    if (cl.b) { E.emit('toast', t('weedBase')); E.emit('sfx', 'blip'); return false; }
+    S.weed.splice(idx, 1);
+    PQ.state.save();
+    E.emit('toast', t('weedRemoved'));
+    E.emit('sfx', 'blip');
+    return true;
+  }
+
+  // ---- Laune ----
+  // Ein Wert 0..1 pro Fisch aus drei Einflüssen: Fütterungsrhythmus (mindestens
+  // einmal pro Stunde = rundum glücklich, mehr als MOOD.overfeedFrom = Überfütterung),
+  // zugewachsenes Becken und Verletzungen durch Raubfische. Die Umgebungswerte
+  // ändern sich langsam, darum werden sie eine Sekunde lang zwischengespeichert.
+  const MO = C.MOOD;
+  let moodEnvCache = null, moodEnvAt = 0;
+  function moodEnv() {
+    const now = Date.now();
+    if (moodEnvCache && now - moodEnvAt < 1000) return moodEnvCache;
+    const feeds = S.feeds || [];
+    const inWindow = feeds.filter((ts) => ts >= now - MO.feedWindowMs).length;
+    const last = feeds.length ? feeds[feeds.length - 1] : 0;
+    const hrs = last ? (now - last) / MO.feedWindowMs : 99;
+    const plants = S.plants && S.plants.length
+      ? S.plants.reduce((s, g) => s + g, 0) / S.plants.length : 0;
+    const plantCover = Math.max(0, Math.min(1, (plants - MO.overgrownFrom) / (1 - MO.overgrownFrom)));
+    const overgrown = Math.max(plantCover, weedCover()); // Pflanzen oder Wasserlinsen
+    moodEnvCache = { feeds: inWindow, hrs, overgrown };
+    moodEnvAt = now;
+    return moodEnvCache;
+  }
+  // Bewuchsgrad des Haupt-Aquariums (0..1): Pflanzen oder Wasserlinsen.
+  // Der Renderer färbt das Wasser damit grünlicher.
+  function overgrownLevel() { return moodEnv().overgrown; }
+  // Laune eines Fisches: { v: 0..1, reason: stärkster Grund für Abzüge }
+  function moodOf(f) {
+    const env = moodEnv();
+    const drops = [];
+    if (env.hrs > 1) { // seit über einer Stunde kein Futter
+      drops.push({ k: 'hungry', v: Math.min(1, (env.hrs - 1) / Math.max(0.5, MO.starveFullAfterH - 1)) * MO.starveDrop });
+    }
+    if (env.feeds > MO.overfeedFrom) { // überfüttert
+      drops.push({ k: 'overfed', v: Math.min(1, (env.feeds - MO.overfeedFrom) * MO.overfeedPer) });
+    }
+    if (!(f.tank > 0) && env.overgrown > 0) { // zugewachsenes Aquarium
+      drops.push({ k: 'overgrown', v: env.overgrown * MO.overgrownDrop });
+    }
+    const hp = f.hp === undefined ? 1 : f.hp;
+    if (hp < 1) drops.push({ k: 'hurt', v: (1 - hp) * MO.injuryDrop }); // je schlimmer verletzt, desto unglücklicher
+    let v = 1;
+    for (const d of drops) v -= d.v;
+    drops.sort((a, b) => b.v - a.v);
+    return { v: Math.max(0, Math.min(1, v)), reason: drops.length ? drops[0].k : null };
+  }
+  // Einkommensfaktor: glückliche Fische bringen mehr, unglückliche weniger
+  const moodMult = (f) => MO.incMin + (MO.incMax - MO.incMin) * moodOf(f).v;
+  // Durchschnittslaune (für die Anzeige im HUD)
+  const avgMood = () => S.fish.length ? S.fish.reduce((s, f) => s + moodOf(f).v, 0) / S.fish.length : 1;
+
   // ---- Kennzahlen ----
-  // Shiny zeigt sich (optisch UND wirtschaftlich) erst, wenn der Fisch ausgewachsen
-  // ist — und Raubfische können nie Shiny sein (gilt auch für alte Spielstände)
-  const shinyOn = (f) => !!f.sh && f.g >= 1 && !D().SPECIES_BY_ID[f.sp].pred;
+  // Shiny zeigt sich (optisch UND wirtschaftlich) erst, wenn der Fisch ausgewachsen ist.
+  // Raubfische können ebenfalls shiny sein, nur deutlich seltener (EC.predShinyMult).
+  const shinyOn = (f) => !!f.sh && f.g >= 1;
   // Prachtvoll: fancy-Arten (Siam. Kampffisch), die im Raubfischbecken groß geworden sind
   const fancyOn = (f) => !!D().SPECIES_BY_ID[f.sp].fancy && f.g >= C.PRED_TANKS.fancyG;
-  const fishInc = (f) => D().SPECIES_BY_ID[f.sp].inc * (0.15 + 0.85 * f.g) * (shinyOn(f) ? EC.shinyIncMult : 1) * (fancyOn(f) ? C.PRED_TANKS.fancyIncMult : 1) * EC.incomeScale;
+  const fishInc = (f) => D().SPECIES_BY_ID[f.sp].inc * (0.15 + 0.85 * f.g) * (shinyOn(f) ? EC.shinyIncMult : 1) * (fancyOn(f) ? C.PRED_TANKS.fancyIncMult : 1) * moodMult(f) * EC.incomeScale;
   const sellValue = (f) => Math.round(D().SPECIES_BY_ID[f.sp].sell * (0.25 + 0.75 * f.g) * EC.sellScale) * (shinyOn(f) ? EC.shinySellMult : 1);
   const totalInc = () => S.fish.reduce((s, f) => s + fishInc(f), 0) * itemMult('incomeMult');
   const feedCost = () => Math.max(EC.feedBase, EC.feedPerFish * S.fish.length);
@@ -109,8 +205,9 @@ PQ.economy = (function () {
     let rw = Math.random() * wts.reduce((a, b) => a + b, 0);
     let sp = pool[pool.length - 1];
     for (let i = 0; i < pool.length; i++) { rw -= wts[i]; if (rw <= 0) { sp = pool[i]; break; } }
-    // Shinys können keine Raubfische sein
-    return { id: PQ.state.nextId(), sp: sp.id, sh: !sp.pred && Math.random() < pack.shinyC, nm: '', g: 0, lb: 0, hp: 1, tank: 0, hu: 0 };
+    // Raubfische können shiny sein, aber nur mit einem Bruchteil der Chance
+    const shinyC = pack.shinyC * (sp.pred ? EC.predShinyMult : 1);
+    return { id: PQ.state.nextId(), sp: sp.id, sh: Math.random() < shinyC, nm: '', g: 0, lb: 0, hp: 1, tank: 0, hu: 0 };
   }
   // Wahrscheinlichkeit, dass ein Pack mindestens einen Raubfisch enthält
   // (ehrlich aus den Odds und dem Raubfisch-Anteil je Rarität berechnet)
@@ -163,7 +260,10 @@ PQ.economy = (function () {
     const cost = feedCost();
     if (S.coins < cost) { E.emit('toast', t('notEnough')); E.emit('sfx', 'deny'); return; }
     S.coins -= cost;
-    S.boostUntil = Date.now() + EC.boostMs;
+    const now = Date.now();
+    S.boostUntil = now + EC.boostMs;
+    // Fütterungszeitpunkte für die Laune merken (nur die letzten Stunden)
+    S.feeds = (S.feeds || []).filter((ts) => ts >= now - MO.feedWindowMs * 6).concat(now);
     E.emit('feed');
     PQ.state.save();
     E.emit('hud');
@@ -206,7 +306,7 @@ PQ.economy = (function () {
       }
     }
     f.tank = tank;
-    f.hu = 0;
+    if (f.hu === undefined) f.hu = 0; // Hunger-Stand bleibt beim Umsetzen erhalten
     PQ.fishsim.sim.anim.delete(f.id); // im Zielbecken neu einschwimmen
     PQ.state.save();
     E.emit('hud');
@@ -242,6 +342,7 @@ PQ.economy = (function () {
     const activeFactor = document.hidden ? EC.inactiveRate : 1;
     S.coins += totalInc() * dt * activeFactor;
     S.plants = S.plants.map((g) => Math.min(1, g + dt / EC.plantRegrowS));
+    growWeed(dt);
     for (const f of S.fish.slice()) {
       const sp = D().SPECIES_BY_ID[f.sp];
       const inPredTank = sp.pred && (f.tank || 0) > 0 && f.g >= 1;
@@ -277,5 +378,5 @@ PQ.economy = (function () {
     E.emit('hud');
   }
 
-  return { setBg, fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, assignTank };
+  return { setBg, fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, moodOf, moodMult, avgMood, overgrownLevel, ensureWeed, growWeed, weedCover, removeWeed, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, assignTank };
 })();

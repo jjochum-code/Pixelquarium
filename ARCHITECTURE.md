@@ -112,6 +112,23 @@ Bestehende Module müssen nicht angefasst werden.
   `sim.anim` (nur Laufzeit), Tunables in `config.SWIM`, Schalter `S.swimAnim`.
 - **Wasseroberfläche**: `surface`-Layer (oberster) mit Wellenlinie und
   driftenden Wasserlinsen; Fische bleiben darunter (Clamp in `fishsim.js`).
+- **Wasserlinsen**: Cluster liegen im Save (`S.weed`: `{x (0..1), ph, sd, b}`,
+  `b: true` = Start-Cluster). `economy.ensureWeed/growWeed/removeWeed`,
+  Tunables in `config.WEED`; die Blattanordnung leitet der Renderer
+  deterministisch aus `sd` ab. Klick auf die Oberfläche fischt ab
+  (`sim.weedRects` → `fishsim.weedAt` → `ui.onTankClick`).
+- **Laune**: `economy.moodOf(f)` liefert `{v: 0..1, reason}` aus Fütterungs-
+  rhythmus (`S.feeds`), Bewuchs (Pflanzen oder Wasserlinsen) und `f.hp`.
+  Wirkt aufs Einkommen (`moodMult`, `config.MOOD.incMin/incMax`), erscheint im
+  HUD, im Detailpanel und in „Meine Fische". `economy.overgrownLevel()` färbt
+  zusätzlich das Wasser grünlich (`drawWater`).
+- **Ausflüge**: `fishsim.updateSandProbe` (Boden untersuchen → Sandwolke) und
+  `updateWeedVisit` (Wasserlinsen anstupsen → Kringel + Bläschen). Nur ein Teil
+  der Fische macht mit (`SWIM.proberChance`/`weederChance`), und höchstens
+  `SWIM.probeShare`/`weedShare` der Fische gleichzeitig.
+- **Was ist neu?**: `config.RELEASE_NOTES` (Version + Liste je Sprache);
+  `ui.maybeShowNews()` zeigt das Fenster einmal, wenn `S.seenVer` von
+  `config.GAME_VERSION` abweicht, und schreibt die Version beim Schließen.
 - **Itemshop**: `PQ.config.ITEMS` (Deko + Upgrades). `economy.buyItem/hasItem`;
   Effekte (`incomeMult`, `capacity`, `hpRegenMult`) wertet `economy.itemMult`/
   `tankCap()` aus. Deko zeichnet der `deco`-Layer in `renderer.js`. Neues Item:
