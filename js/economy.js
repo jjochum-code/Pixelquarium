@@ -21,7 +21,7 @@ PQ.economy = (function () {
     if (S.coins < it.price) { E.emit('toast', t('notEnough')); E.emit('sfx', 'deny'); return; }
     S.coins -= it.price;
     S.items.push(id);
-    if (it.type === 'deco') placeDeco(id); // Deko direkt an Standardposition
+    if (it.defaultPos) placeDeco(id); // platzierbares Item direkt an Standardposition
     PQ.state.save();
     E.emit('hud');
     E.emit('sfx', 'coin');
@@ -37,7 +37,7 @@ PQ.economy = (function () {
   // schon ein anderes Stück steht (sonst verschwindet Kleines hinter Großem)
   function placeDeco(id) {
     const it = C.ITEMS.find((x) => x.id === id);
-    if (!it || it.type !== 'deco' || !hasItem(id)) return;
+    if (!it || !it.defaultPos || !hasItem(id)) return;
     S.decoPos[id] = { x: freeDecoX(id, it.defaultPos.x), y: it.defaultPos.y };
     PQ.state.save();
   }
@@ -99,11 +99,13 @@ PQ.economy = (function () {
     if (S.weed.length >= WD.max) S.weedT = 0;
     return added;
   }
-  // Bewuchsgrad durch Wasserlinsen (0..1) — zählt nur, was über der Basis liegt
-  function weedCover() {
+  // Füllgrad der Oberfläche mit Wasserlinsen (0..1): Basis-Cluster zählen nicht mit,
+  // voll ist es bei WEED.max Clustern
+  function weedFill() {
     if (!Array.isArray(S.weed)) return 0;
     const extra = Math.max(0, S.weed.length - WD.baseCount);
-    return Math.max(0, Math.min(1, extra * WD.coverPerCluster));
+    const span = Math.max(1, WD.max - WD.baseCount);
+    return Math.max(0, Math.min(1, extra / span));
   }
   // Cluster abfischen (Start-Cluster lassen sich nicht entfernen)
   function removeWeed(idx) {
@@ -133,13 +135,15 @@ PQ.economy = (function () {
     const hrs = last ? (now - last) / MO.feedWindowMs : 99;
     const plants = S.plants && S.plants.length
       ? S.plants.reduce((s, g) => s + g, 0) / S.plants.length : 0;
-    const plantCover = Math.max(0, Math.min(1, (plants - MO.overgrownFrom) / (1 - MO.overgrownFrom)));
-    const overgrown = Math.max(plantCover, weedCover()); // Pflanzen oder Wasserlinsen
+    // Pflanzen und Wasserlinsen zählen gleich stark: Mittel aus beiden Füllgraden.
+    // Erst ab MOOD.overgrownFrom (90 %) wird das Becken als zugewachsen gewertet.
+    const cover = (plants + weedFill()) / 2;
+    const overgrown = Math.max(0, Math.min(1, (cover - MO.overgrownFrom) / (1 - MO.overgrownFrom)));
     moodEnvCache = { feeds: inWindow, hrs, overgrown };
     moodEnvAt = now;
     return moodEnvCache;
   }
-  // Bewuchsgrad des Haupt-Aquariums (0..1): Pflanzen oder Wasserlinsen.
+  // Bewuchsgrad des Haupt-Aquariums (0..1): Pflanzen und Wasserlinsen zusammen.
   // Der Renderer färbt das Wasser damit grünlicher.
   function overgrownLevel() { return moodEnv().overgrown; }
   // Laune eines Fisches: { v: 0..1, reason: stärkster Grund für Abzüge }
@@ -378,5 +382,5 @@ PQ.economy = (function () {
     E.emit('hud');
   }
 
-  return { setBg, fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, moodOf, moodMult, avgMood, overgrownLevel, ensureWeed, growWeed, weedCover, removeWeed, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, assignTank };
+  return { setBg, fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, moodOf, moodMult, avgMood, overgrownLevel, ensureWeed, growWeed, weedCover: weedFill, weedFill, removeWeed, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, assignTank };
 })();

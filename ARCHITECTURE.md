@@ -62,6 +62,9 @@ beim Laden schrittweise migriert.
 `ECON.incomeScale` / `sellScale` / `growScale` skalieren global Einkommen,
 Verkaufswerte und Wachstumszeiten.
 
+**Platzierbare Items** — jedes Item mit `defaultPos` in `config.ITEMS` ist am Boden
+platzierbar, unabhängig vom `type` (so ist der Wasserfilter Upgrade *und* Deko).
+
 **Deko-Position** — `S.decoPos[itemId] = {x, y}` (Anteile von Breite/Höhe,
 Anker Boden-Mitte); `null` = gekauft, aber nicht im Tank. Drag & Drop und
 Rechtsklick-Entfernen in `js/ui.js`, Trefferflächen in `sim.decoRects`.

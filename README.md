@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.8.8** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.8.8.1** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — läuft komplett im Browser, **ohne Webserver, ohne Build-Schritt, ohne Abhängigkeiten**. Einfach `index.html` öffnen und losspielen. Aber Vorsicht beim Pack-Kauf: nicht jeder niedliche Jungfisch bleibt harmlos …
 
@@ -20,6 +20,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - 🖼️ **Hintergrund-Motiv:** Korallenriff als Endgame-Kulisse — im Itemshop gekauft und jederzeit umschaltbar
 - 💧 **Wasserreflexionen:** Spiegelbilder unter der Oberfläche und gebrochene Wasserzeilen (dezent, abschaltbar)
 - 🍤 **Echtes Füttern:** Futter sinkt zu Boden, Fische jagen und fressen es wirklich (+ Wachstums-Boost, heilt Bisswunden)
+- 🧼 **Wasserfilter:** steht sichtbar im Becken, frei platzierbar, blubbert dauerhaft (+15 % Einkommen)
 - 🛒 **Itemshop:** Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar) und Upgrades (Einkommen, Tank-Größe, Heilung)
 - 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben, vermehren sich und müssen abgefischt werden
 - 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt)

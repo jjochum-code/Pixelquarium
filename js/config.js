@@ -4,16 +4,20 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.8.8',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.8.8.1',  // siehe CHANGELOG.md
   // "Was ist neu"-Fenster: erscheint einmal, wenn ein Spielstand zum ersten Mal
   // mit dieser Spielversion geöffnet wird (State-Feld S.seenVer).
   RELEASE_NOTES: {
-    version: '0.8.8',
+    version: '0.8.8.1',
     de: [
+      'Wasserfilter steht jetzt sichtbar im Becken und ist frei platzierbar — mit dauerhaftem Blasenstrom',
+      'Die Schatztruhe öffnet sich alle 15–30 Minuten und lässt eine Blasenwolke aufsteigen',
+      'Zugewachsen erst ab 90 %: Pflanzen und Wasserlinsen zählen gleich stark — ab da grünt das Wasser und die Laune sinkt',
+      'Überfütterung erst ab der 11. Fütterung pro Stunde',
       'Siamesischer Kampffisch in neuer Halfmoon-Form — großer Fächerschwanz, lange Schleierflossen',
       'Sieben Farbvarianten des Kampffischs: Königsblau, Türkis, Koi, Schmetterling, Schwarze Orchidee, Senfgas, Grün-Gold',
       'Shiny-Raubfische möglich — mit 15 % der normalen Shiny-Chance',
-      'Laune der Fische: einmal pro Stunde füttern macht glücklich, Überfütterung (mehr als 6× pro Stunde), zugewachsene Becken und Bissverletzungen machen unglücklich',
+      'Laune der Fische: einmal pro Stunde füttern macht glücklich, Überfütterung (mehr als 10× pro Stunde), zugewachsene Becken und Bissverletzungen machen unglücklich',
       'Glückliche Fische verdienen mehr (0,55× bis 1,35×)',
       'Wasserlinsen vermehren sich und müssen abgefischt werden — die Start-Linsen bleiben',
       'Zugewachsenes Becken färbt das Wasser grünlich-trüb',
@@ -22,10 +26,14 @@ PQ.config = {
       'Behoben: der Hunger-Stand bleibt beim Umsetzen in ein anderes Becken erhalten',
     ],
     en: [
+      'The water filter now sits visibly in the tank and can be placed freely — with a steady stream of bubbles',
+      'The treasure chest opens every 15–30 minutes and releases a cloud of bubbles',
+      'Overgrown starts at 90 %: plants and duckweed count equally — beyond that the water turns green and the mood drops',
+      'Overfeeding now starts with the 11th feeding an hour',
       'Siamese Fighting Fish reshaped as a halfmoon betta — big fan tail, long veil fins',
       'Seven colour variants: Royal Blue, Turquoise, Koi, Butterfly, Black Orchid, Mustard Gas, Green Gold',
       'Shiny predators are possible now — at 15 % of the usual shiny odds',
-      'Fish mood: feeding once an hour makes them happy; overfeeding (more than 6× an hour), an overgrown tank and bite wounds make them unhappy',
+      'Fish mood: feeding once an hour makes them happy; overfeeding (more than 10× an hour), an overgrown tank and bite wounds make them unhappy',
       'Happy fish earn more (0.55× to 1.35×)',
       'Duckweed spreads and has to be skimmed off — the starter clusters stay',
       'An overgrown tank turns the water green and murky',
@@ -36,7 +44,7 @@ PQ.config = {
   },
 
   SAVE_KEY: 'pixelquarium.save',
-  SAVE_VERSION: 10,
+  SAVE_VERSION: 11,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -81,18 +89,18 @@ PQ.config = {
     spreadS: 150,          // Sekunden bis zum nächsten Cluster (bei wenig Bewuchs)
     spreadPerCluster: 4,   // je vorhandener Cluster geht es schneller
     spreadMinS: 40,        // aber nie schneller als das
-    coverPerCluster: 0.06, // Beitrag zum "zugewachsen"-Wert je Cluster über der Basis
+    coverFree: 0,          // ohne Wirkung — Bewuchs zählt jetzt als Füllgrad (economy.weedFill)
   },
 
   // Laune der Fische (0 = sehr unglücklich, 1 = sehr glücklich). Speist sich aus
   // Fütterungsrhythmus, Pflanzenbewuchs und Verletzungen; wirkt aufs Einkommen.
   MOOD: {
     feedWindowMs: 3600000, // Betrachtungsfenster: eine Stunde
-    overfeedFrom: 6,       // ab der 7. Fütterung in dieser Stunde: Überfütterung
+    overfeedFrom: 10,      // ab der 11. Fütterung in dieser Stunde: Überfütterung
     overfeedPer: 0.14,     // Abzug pro Fütterung über der Grenze
     starveDrop: 0.55,      // maximaler Abzug, wenn länger nicht gefüttert wurde
     starveFullAfterH: 3,   // nach so vielen Stunden ohne Futter ist der Abzug voll
-    overgrownFrom: 0.72,   // ab diesem Durchschnittswuchs gilt das Becken als zugewachsen
+    overgrownFrom: 0.9,    // ab diesem Durchschnittswuchs gilt das Becken als zugewachsen
     overgrownDrop: 0.35,   // maximaler Abzug durch zugewachsenes Becken
     injuryDrop: 0.6,       // Abzug bei völlig zerbissenem Fisch (skaliert mit hp)
     incMin: 0.55,          // Einkommensfaktor bei Laune 0
@@ -161,7 +169,8 @@ PQ.config = {
     { id: 'pineapple', type: 'deco', price: 16000, defaultPos: { x: 0.17, y: 0.35 } },
     // Hintergründe (Endgame): nur EINER ist aktiv, umschaltbar im Itemshop
     { id: 'reef', type: 'bg', price: 500000 },
-    { id: 'filter', type: 'upgrade', price: 1500, effect: { incomeMult: 1.15 } },
+    // Platzierbar: 'defaultPos' macht ein Item zur Boden-Deko (unabhängig vom Typ)
+    { id: 'filter', type: 'upgrade', price: 1500, effect: { incomeMult: 1.15 }, defaultPos: { x: 0.42, y: 0.45 } },
     { id: 'tankXL', type: 'upgrade', price: 2500, effect: { capacity: 5 } },
     { id: 'medkit', type: 'upgrade', price: 1200, effect: { hpRegenMult: 3 } },
   ],

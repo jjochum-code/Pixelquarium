@@ -132,7 +132,7 @@ PQ.ui = (function () {
       desc.textContent = t('itemDesc' + idU);
       const btn = document.createElement('button');
       btn.className = 'btn yellow';
-      const placed = it.type === 'deco' ? !!(S.decoPos && S.decoPos[it.id]) : true;
+      const placed = it.defaultPos ? !!(S.decoPos && S.decoPos[it.id]) : true;
       if (it.type === 'bg' && eco.hasItem(it.id)) { // Motiv ein-/ausschalten
         const on = S.bg === it.id;
         btn.textContent = on ? '✓ ' + t('bgActive') : t('bgActivate');

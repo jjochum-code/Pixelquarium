@@ -1,7 +1,18 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v10) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v11) sind unabhängig davon und werden beim Laden automatisch migriert.
+
+## [0.8.8.1] — 2026-08-20
+
+### Hinzugefügt
+- 🧼 **Wasserfilter steht sichtbar im Becken** (Save v11): Glaszylinder mit Aktivkohle, Schlitzkorb, Saugfuß und Düse mit dauerhaftem Blasenstrom. Bleibt ein Upgrade (+15 % Einkommen), ist aber wie Deko frei am Boden platzierbar und per Rechtsklick entfernbar
+- 💎 **Schatztruhe öffnet sich** alle 15–30 Minuten: der Deckel klappt auf und eine breite Blasenwolke steigt zur Oberfläche
+
+### Geändert
+- 🌿 **Bewuchs erst ab 90 %**: Pflanzen und Wasserlinsen zählen gleich stark (Mittel aus Pflanzenwuchs und Linsen-Füllgrad); erst darüber färbt sich das Wasser grün und die Laune sinkt
+- 🍽️ **Überfütterung erst ab der 11. Fütterung** pro Stunde (vorher ab der 7.)
+- 🐟 **Ausflüge seltener und verteilt**: höchstens 12 % der Fische untersuchen gleichzeitig den Boden oder die Wasserlinsen, Abstände 14–42 s bzw. 16–44 s
 
 ## [0.8.8] — 2026-08-18
 

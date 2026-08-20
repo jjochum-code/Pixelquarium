@@ -307,6 +307,9 @@ PQ.renderer = (function () {
   // in einem zweiten Durchgang NACH den Pflanzen gezeichnet und steht damit
   // sichtbar vor ihnen. `front` wählt den Durchgang.
   const DECO_FRONT_Y = 0.5;
+  // Schatztruhe: Timer bis zur nächsten Öffnung (15–30 min), Restdauer der
+  // laufenden Öffnung und Takt der ausströmenden Blasen.
+  let chestT = 900 + Math.random() * 900, chestOpen = 0, chestBurst = 0;
   function drawDeco(c, env, front) {
     const eco = PQ.economy;
     const pos = S.decoPos || {};
@@ -336,19 +339,69 @@ PQ.renderer = (function () {
     if (eco.hasItem('chest') && pos.chest && pass(pos.chest)) { // Schatztruhe (groß, 4×), blubbert gelegentlich
       const x = centerFor(pos.chest, 25 * 3), y = floorFor(pos.chest);
       const S4 = 3;
+      // Deckel-Öffnung: alle 15–30 Minuten klappt die Truhe auf und lässt eine
+      // ganze Blasenwolke aufsteigen (chestOpen = Restdauer der Öffnung).
+      chestT -= env.dt;
+      if (chestT <= 0 && chestOpen <= 0) { chestOpen = 4.5; chestBurst = 0; }
+      let lidAng = 0;
+      if (chestOpen > 0) {
+        chestOpen -= env.dt;
+        if (chestOpen <= 0) { chestT = 900 + Math.random() * 900; chestOpen = 0; }
+        const p = Math.max(0, Math.min(1, (4.5 - chestOpen) / 0.6));       // aufklappen
+        const q = Math.max(0, Math.min(1, chestOpen / 0.6));                // zuklappen
+        lidAng = -1.05 * Math.min(p, q);
+        chestBurst -= env.dt;
+        if (chestOpen > 0.7 && chestBurst <= 0) {                           // Blasen strömen aus
+          chestBurst = 0.09;
+          FS.spawnBubbles(x, y - 40 * S4, 3, { spread: 34, rMin: 1.5, rVar: 2.2 });
+        }
+      }
       c.save(); c.translate(x, y); c.scale(S4, S4); c.translate(-x, -y);
       c.fillStyle = '#7a4a1f';
       c.fillRect(x - 25, y - 30, 50, 30);
-      c.fillStyle = '#9c6428';
-      c.fillRect(x - 25, y - 42, 50, 14);
       c.fillStyle = '#5c3614';
       c.fillRect(x - 25, y - 28, 50, 3);
+      if (lidAng) { // dunkler Truheninnenraum, sobald der Deckel oben ist
+        c.fillStyle = '#2c1908';
+        c.fillRect(x - 23, y - 32, 46, 6);
+      }
+      c.save(); // Deckel dreht um die hintere Kante
+      c.translate(x - 25, y - 28); c.rotate(lidAng); c.translate(-(x - 25), -(y - 28));
+      c.fillStyle = '#9c6428';
+      c.fillRect(x - 25, y - 42, 50, 14);
+      c.restore();
       c.fillStyle = '#ffd94a';
       c.fillRect(x - 5, y - 36, 10, 12);
       c.fillRect(x - 3, y - 32, 6, 4);
       c.restore();
       sim.decoRects.push({ id: 'chest', x: x - 25 * S4, y: y - 42 * S4, w: 50 * S4, h: 42 * S4 });
-      if (Math.random() < 0.01) FS.spawnBubbles(x, y - 44 * S4, 2, { spread: 10 });
+      if (!lidAng && Math.random() < 0.01) FS.spawnBubbles(x, y - 44 * S4, 2, { spread: 10 });
+    }
+    if (eco.hasItem('filter') && pos.filter && pass(pos.filter)) { // Wasserfilter: Glaszylinder mit Aktivkohle, Saugfuß, Schlauch, Blasenstrom
+      const x = centerFor(pos.filter, 13 * 2.4), y = floorFor(pos.filter);
+      const S4 = 2.4;
+      c.save(); c.translate(x, y); c.scale(S4, S4); c.translate(-x, -y);
+      // Saugfuß (schwarzer Gummi)
+      c.fillStyle = '#1b1b20'; c.fillRect(x - 9, y - 4, 18, 4);
+      c.fillStyle = '#2c2c34'; c.fillRect(x - 11, y - 6, 22, 2);
+      // Glaszylinder
+      c.fillStyle = env.pastel ? '#dbe8f2' : '#c6dced'; c.fillRect(x - 12, y - 26, 24, 20);
+      // Aktivkohle im Inneren
+      c.fillStyle = '#17171c'; c.fillRect(x - 9, y - 24, 18, 15);
+      c.fillStyle = '#33333c';
+      for (let i = 0; i < 7; i++) c.fillRect(x - 8 + ((i * 5) % 16), y - 23 + ((i * 7) % 13), 2, 2);
+      // Schlitzkorb am unteren Rand
+      c.fillStyle = '#eaf4fb'; c.fillRect(x - 12, y - 9, 24, 3);
+      c.fillStyle = '#8fb3cc';
+      for (let sx = -10; sx <= 9; sx += 3) c.fillRect(x + sx, y - 9, 1, 3);
+      // Glanzkante links, Deckel und Düse
+      c.fillStyle = '#f4fbff'; c.fillRect(x - 12, y - 26, 2, 20);
+      c.fillStyle = '#e6f2fa'; c.fillRect(x - 13, y - 29, 26, 3);
+      c.fillStyle = '#cfe4f2'; c.fillRect(x - 2, y - 33, 4, 4);
+      c.restore();
+      sim.decoRects.push({ id: 'filter', x: x - 13 * S4, y: y - 33 * S4, w: 26 * S4, h: 33 * S4 });
+      // Dauerhafter Blasenstrom aus der Düse
+      if (Math.random() < 0.5) FS.spawnBubbles(x, y - 34 * S4, 1, { spread: 7, rMin: 1, rVar: 1.2 });
     }
     if (eco.hasItem('skull') && pos.skull && pass(pos.skull)) { // Totenschädel (steinern, wie die Vorlage, 4×)
       const x = centerFor(pos.skull, 32 * 3), y = floorFor(pos.skull);

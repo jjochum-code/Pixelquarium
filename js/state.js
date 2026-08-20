@@ -53,7 +53,7 @@ PQ.state = (function () {
       // Items und Fortschritt bleiben unangetastet.
       const decoPos = sv.decoPos || {};
       for (const it of C.ITEMS) {
-        if (it.type === 'deco' && (sv.items || []).indexOf(it.id) >= 0 && !decoPos[it.id]) {
+        if (it.defaultPos && (sv.items || []).indexOf(it.id) >= 0 && !decoPos[it.id]) {
           decoPos[it.id] = { x: it.defaultPos.x, y: it.defaultPos.y };
         }
       }
@@ -72,6 +72,14 @@ PQ.state = (function () {
     6: (sv) => ({ ...sv, tankNames: sv.tankNames || {}, v: 7 }), // v6 -> v7: benennbare Spezialbecken
     8: (sv) => ({ ...sv, weed: [], weedT: 0, v: 9 }), // v8 -> v9: Wasserlinsen vermehren sich
     9: (sv) => ({ ...sv, seenVer: sv.seenVer || null, v: 10 }), // v9 -> v10: "Was ist neu"-Fenster
+    10: (sv) => { // v10 -> v11: der Wasserfilter steht jetzt sichtbar im Becken
+      const decoPos = sv.decoPos || {};
+      const it = C.ITEMS.find((x) => x.id === 'filter');
+      if ((sv.items || []).indexOf('filter') >= 0 && decoPos.filter === undefined) {
+        decoPos.filter = { x: it.defaultPos.x, y: it.defaultPos.y };
+      }
+      return { ...sv, decoPos, v: 11 };
+    },
     7: (sv) => ({ // v7 -> v8: Laune — Fütterungszeitpunkte der letzten Stunden
       ...sv,
       feeds: sv.feeds || (sv.boostUntil ? [sv.boostUntil - C.ECON.boostMs] : []),
