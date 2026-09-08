@@ -126,10 +126,37 @@ PQ.ui = (function () {
       name.textContent = t('item' + idU);
       const kind = document.createElement('div');
       kind.className = 'kind';
-      kind.textContent = t(it.type === 'deco' ? 'deco' : it.type === 'bg' ? 'background' : 'upgrade');
+      kind.textContent = t(it.type === 'deco' ? 'deco' : it.type === 'bg' ? 'background'
+        : it.type === 'tankdeco' ? 'tankDeco' : 'upgrade');
       const desc = document.createElement('div');
       desc.className = 'desc';
       desc.textContent = t('itemDesc' + idU);
+      // Becken-Deko: eine Knopfreihe je Becken statt eines einzelnen Kaufknopfs
+      if (it.type === 'tankdeco') {
+        const hint = document.createElement('div');
+        hint.className = 'desc';
+        hint.textContent = t('tankDecoHint');
+        const row = document.createElement('div');
+        row.className = 'tankrow';
+        const targets = it.tanks === 'all' ? [0] : [];
+        for (let k = 1; k <= C.PRED_TANKS.count; k++) targets.push(k);
+        for (const tk of targets) {
+          const b = document.createElement('button');
+          b.className = 'btn yellow small';
+          const n = eco.tankDecoCount(tk, it.id);
+          b.textContent = (tk === 0 ? t('aquarium') : String(tk)) + (n ? ' ·' + n : '');
+          b.disabled = n >= it.max;
+          b.title = fmt(it.price);
+          b.onclick = () => { eco.buyTankDeco(it.id, tk); renderItems(); };
+          row.appendChild(b);
+        }
+        const price = document.createElement('div');
+        price.className = 'name';
+        price.textContent = fmt(it.price);
+        card.append(name, kind, desc, hint, row, price);
+        wrap.appendChild(card);
+        continue;
+      }
       const btn = document.createElement('button');
       btn.className = 'btn yellow';
       const placed = it.defaultPos ? !!(S.decoPos && S.decoPos[it.id]) : true;
@@ -294,6 +321,16 @@ PQ.ui = (function () {
   function onDecoDown(e) {
     if (e.button !== 0) return;
     const p = canvasPt(e);
+    const td = FS.tankDecoAt(p.x, p.y); // Becken-Deko: frei im eigenen Becken verschiebbar
+    if (td) {
+      const item = eco.tankDecoList(td.tank, td.id)[td.i];
+      if (item) {
+        decoDrag = { tank: td.tank, id: td.id, i: td.i, x0: td.x0, wv: td.wv,
+          ox: td.x0 + item.x * td.wv - p.x, moved: false };
+        e.preventDefault();
+        return;
+      }
+    }
     const d = FS.decoAt(p.x, p.y);
     if (!d) return;
     const cv = PQ.renderer.canvas;
@@ -313,6 +350,11 @@ PQ.ui = (function () {
     const cv = PQ.renderer.canvas;
     const p = canvasPt(e);
     decoDrag.moved = true;
+    if (decoDrag.tank !== undefined) { // Becken-Deko bleibt im eigenen Becken
+      const item = eco.tankDecoList(decoDrag.tank, decoDrag.id)[decoDrag.i];
+      if (item) item.x = Math.max(0.06, Math.min(0.94, (p.x + decoDrag.ox - decoDrag.x0) / decoDrag.wv));
+      return;
+    }
     // Boden-Deko: x frei, y als minimale Z-Verschiebung innerhalb des Sandbands
     const sandTop = cv.height - 34;
     S.decoPos[decoDrag.id] = {
@@ -331,6 +373,12 @@ PQ.ui = (function () {
   }
   function onTankContext(e) { // Rechtsklick auf Deko: aus dem Tank nehmen
     const p = canvasPt(e);
+    const td = FS.tankDecoAt(p.x, p.y); // Becken-Deko (Pflanzen, Muscheln)
+    if (td) {
+      e.preventDefault();
+      eco.removeTankDeco(td.id, td.tank, td.i);
+      return;
+    }
     const d = FS.decoAt(p.x, p.y);
     if (d) {
       e.preventDefault();
@@ -385,6 +433,14 @@ PQ.ui = (function () {
         closeSel();
         return;
       }
+    }
+    // Becken-Pflanzen segmentweise zurückschneiden (Muscheln bleiben unberührt)
+    const td = FS.tankDecoAt(x, y);
+    if (td && td.trim) {
+      E.emit('fx', { x, y: y - 8, txt: '✂', t: 1 });
+      eco.trimTankDeco(td.id, td.tank, td.i);
+      closeSel();
+      return;
     }
     const hit = FS.fishAt(x, y);
     if (hit) {

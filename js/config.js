@@ -4,12 +4,20 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.8.8.1',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.8.9',  // siehe CHANGELOG.md
   // "Was ist neu"-Fenster: erscheint einmal, wenn ein Spielstand zum ersten Mal
   // mit dieser Spielversion geöffnet wird (State-Feld S.seenVer).
   RELEASE_NOTES: {
-    version: '0.8.8.1',
+    version: '0.8.9',
     de: [
+      'Becken-Deko: Fächerpflanze und Nadelgras für die Spezialbecken, Jakobsmuschel auch für das Aquarium — mehrfach kaufbar, frei verschiebbar, Rechtsklick entfernt sie wieder',
+      'Die Pflanzen im Becken wachsen nach und lassen sich per Klick zurückschneiden — auf die Wasserqualität wirken sie nicht',
+      'Die Jakobsmuschel ist doppelt so groß',
+      'Flüssigere Darstellung: Becken-Deko, Sand und Fels werden zwischengespeichert statt jedes Bild neu gezeichnet',
+      'Klarere Zahlen in Preisen und Beträgen',
+      'Mehrere Raubfische pro Spezialbecken erlaubt: sie kämpfen um das Revier, bis nur einer übrig ist (der Größere schlägt härter, der Kleinere ist schneller)',
+      'Regenbogen-Pride-Fisch zeigt jetzt alle sechs Flaggenfarben — ohne rote Linie',
+      'Lochstein als massiver Granitfels neu gebaut, mit Moos und Algenbewuchs',
       'Wasserfilter steht jetzt sichtbar im Becken und ist frei platzierbar — mit dauerhaftem Blasenstrom',
       'Die Schatztruhe öffnet sich alle 15–30 Minuten und lässt eine Blasenwolke aufsteigen',
       'Zugewachsen erst ab 90 %: Pflanzen und Wasserlinsen zählen gleich stark — ab da grünt das Wasser und die Laune sinkt',
@@ -26,6 +34,14 @@ PQ.config = {
       'Behoben: der Hunger-Stand bleibt beim Umsetzen in ein anderes Becken erhalten',
     ],
     en: [
+      'Tank decor: fan plant and needle grass for the special tanks, scallop for the aquarium too — buy several, drag them around, right-click to remove',
+      'Tank plants regrow and can be trimmed with a click — they do not affect water quality',
+      'The scallop is twice as large',
+      'Smoother rendering: tank decor, sand and rock are buffered instead of redrawn every frame',
+      'Clearer digits in prices and amounts',
+      'Several predators per special tank: they fight over territory until one is left (the bigger one hits harder, the smaller one is faster)',
+      'The Pride Rainbowfish now shows all six flag colours — no red line',
+      'The holey stone rebuilt as a massive granite rock with moss and algae',
       'The water filter now sits visibly in the tank and can be placed freely — with a steady stream of bubbles',
       'The treasure chest opens every 15–30 minutes and releases a cloud of bubbles',
       'Overgrown starts at 90 %: plants and duckweed count equally — beyond that the water turns green and the mood drops',
@@ -44,7 +60,7 @@ PQ.config = {
   },
 
   SAVE_KEY: 'pixelquarium.save',
-  SAVE_VERSION: 11,
+  SAVE_VERSION: 13,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -89,7 +105,6 @@ PQ.config = {
     spreadS: 150,          // Sekunden bis zum nächsten Cluster (bei wenig Bewuchs)
     spreadPerCluster: 4,   // je vorhandener Cluster geht es schneller
     spreadMinS: 40,        // aber nie schneller als das
-    coverFree: 0,          // ohne Wirkung — Bewuchs zählt jetzt als Füllgrad (economy.weedFill)
   },
 
   // Laune der Fische (0 = sehr unglücklich, 1 = sehr glücklich). Speist sich aus
@@ -116,11 +131,13 @@ PQ.config = {
     babyLungeChance: 0.3, // Frühwarnzeichen: Scheinangriffe als Jungfisch
   },
 
-  // Raubfischbecken: 6 Einzelbecken (Tank 1–6; 0 = Haupttank). Pro Becken max.
-  // EIN Raubfisch — dort wächst er über 100 % hinaus, muss aber gelegentlich
-  // mit zugewiesenen normalen Fischen gefüttert werden. Hungert er zu lange,
-  // stirbt er NICHT, sondern entwickelt sich bis zur ersten Stufe zurück und
-  // muss erst wieder mit normalem Futter großgezogen werden.
+  // Raubfischbecken: 6 Einzelbecken (Tank 1–6; 0 = Haupttank). Dort wächst ein
+  // Raubfisch über 100 % hinaus, muss aber gelegentlich mit zugewiesenen normalen
+  // Fischen gefüttert werden. Hungert er zu lange, stirbt er NICHT, sondern
+  // entwickelt sich bis zur ersten Stufe zurück und muss erst wieder mit normalem
+  // Futter großgezogen werden.
+  // Mehrere Raubfische in einem Becken sind erlaubt: sobald zwei ausgewachsen
+  // sind, bekämpfen sie sich, bis nur einer übrig bleibt (duel*).
   PRED_TANKS: {
     count: 6,
     maxFish: 3,            // maximale Bewohner pro Spezialbecken
@@ -132,6 +149,12 @@ PQ.config = {
     mealGrowth: 0.08,      // Wachstum pro gefressenem Fisch (über 100 % hinaus)
     fancyG: 1.4,           // ab dieser Größe gilt ein Prachtfisch als "prachtvoll"
     fancyIncMult: 4,       // Einkommens-Multiplikator für prachtvolle Fische
+    duelBiteDmg: 0.3,      // Schaden pro Biss im Revierkampf zweier Raubfische
+    duelMinS: 4,           // Mindestabstand zwischen Bissen im Kampf (Sekunden)
+    duelVarS: 5,           // + Zufallsanteil
+    duelSizeEdge: 0.5,     // Größenvorteil: der größere Fisch teilt bis zu 50 % stärker aus
+    duelAgility: 0.45,     // Ausgleich: der kleinere beißt bis zu 45 % häufiger …
+    duelSpeedEdge: 0.35,   // … und schwimmt im Kampf bis zu 35 % wendiger
   },
 
   // Schwimm-Animation & Verhalten (js/fishsim.js zieht daraus, Renderer nur Optik)
@@ -169,6 +192,13 @@ PQ.config = {
     { id: 'pineapple', type: 'deco', price: 16000, defaultPos: { x: 0.17, y: 0.35 } },
     // Hintergründe (Endgame): nur EINER ist aktiv, umschaltbar im Itemshop
     { id: 'reef', type: 'bg', price: 500000 },
+    // Becken-Deko ('tankdeco'): mehrfach kaufbar und je Becken gezählt
+    // (tanks: 'pred' = nur Spezialbecken, 'all' = auch das Aquarium).
+    // Bestand steht in S.tankDeco[tank][id]; max = Obergrenze pro Becken.
+    // grow: true = wächst nach und lässt sich per Klick zurückschneiden
+    { id: 'plantfan',   type: 'tankdeco', price: 900,  tanks: 'pred', max: 4, grow: true },
+    { id: 'plantgrass', type: 'tankdeco', price: 700,  tanks: 'pred', max: 5, grow: true },
+    { id: 'scallop',    type: 'tankdeco', price: 2600, tanks: 'all',  max: 3 },
     // Platzierbar: 'defaultPos' macht ein Item zur Boden-Deko (unabhängig vom Typ)
     { id: 'filter', type: 'upgrade', price: 1500, effect: { incomeMult: 1.15 }, defaultPos: { x: 0.42, y: 0.45 } },
     { id: 'tankXL', type: 'upgrade', price: 2500, effect: { capacity: 5 } },

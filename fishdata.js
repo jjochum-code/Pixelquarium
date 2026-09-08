@@ -64,6 +64,7 @@ const SHAPE_DEF = {
   tiny:   { rx: 3, ry: 2, tail: 2 },
   shark:  { rx: 8, ry: 3, tail: 3, dorsal: true },
   angel:  { rx: 4, ry: 5, tail: 2, angel: true },
+  angelT: { rx: 4, ry: 7, tail: 2, angel: true }, // hoher Segelflosser: Platz für viele Flaggenbänder
   betta:  { rx: 6, ry: 3, tail: 0, betta: true }, // Halfmoon-Kampffisch: großer Fächerschwanz
   puffer: { rx: 5, ry: 5, tail: 2, spikes: true },
   eel:    { rx: 9, ry: 2, tail: 2 },
@@ -162,8 +163,9 @@ const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
 // Bewusst ans Ende gehängt, damit bestehende Spielstände unverändert bleiben.
 [
   {
-    en: 'Pride Rainbowfish', de: 'Regenbogen-Pride-Fisch', rarity: 'legendary', shape: 'angel',
+    en: 'Pride Rainbowfish', de: 'Regenbogen-Pride-Fisch', rarity: 'legendary', shape: 'angelT',
     bands: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'],
+    fin: '#dfe9f5', // zarte Flossen — das grüne Mittelband wirkte als Stängel
   },
   {
     en: 'Trans Pride Fish', de: 'Trans-Pride-Fisch', rarity: 'legendary', shape: 'tall',
@@ -181,7 +183,7 @@ const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
     id: 's' + SPECIES.length,
     en: fs.en, de: fs.de,
     rarity: fs.rarity, shape: fs.shape, pred: false,
-    pal: [fs.bands[0], fs.bands[fs.bands.length - 1], fs.bands[Math.floor(fs.bands.length / 2)]],
+    pal: [fs.bands[0], fs.bands[fs.bands.length - 1], fs.fin || fs.bands[Math.floor(fs.bands.length / 2)]],
     pattern: 'flag', bands: fs.bands,
     pect: !!fs.pect, finCol: fs.finCol || null,
     inc, sell: Math.round(inc * 600), grow: r.grow, size: r.size,
@@ -295,7 +297,7 @@ function makeSprite(sp, shiny, dmg) {
     let c = c1;
     if (sp.pattern === 'flag' && sp.bands) {
       // Flaggen-Fisch: Körperhöhe in gleich hohe Streifen teilen (oben = erstes Band)
-      const k = (y - (cy - d.ry)) / Math.max(1, d.ry * 2);
+      const k = (y - (cy - d.ry * 0.92)) / Math.max(1, d.ry * 1.84);
       c = sp.bands[Math.min(sp.bands.length - 1, Math.max(0, Math.floor(k * sp.bands.length)))];
     }
     else if (sp.pattern === 'belly' && y > cy + d.ry * 0.25) c = c2;
@@ -314,8 +316,10 @@ function makeSprite(sp, shiny, dmg) {
   }
   // gill line (vertical curve near head)
   const gx = cx + Math.round(d.rx * 0.42);
+  const flag = sp.pattern === 'flag' && sp.bands;
   for (let y = cy - Math.round(d.ry * 0.55); y <= cy + Math.round(d.ry * 0.55); y++) {
-    if (inB(gx, y)) set(gx, y, c1d);
+    if (!inB(gx, y)) continue;
+    set(gx, y, flag ? shade(g[y * W + gx] || c1, 0.78) : c1d);
   }
   // dorsal fin — all fish get one; shark gets a big one
   if (d.dorsal) {
@@ -364,12 +368,16 @@ function makeSprite(sp, shiny, dmg) {
   if (inB(cx - 2, cy + 3)) set(cx - 2, cy + 3, c3d);
   // mouth
   const mx = cx + d.rx - 1, my = cy + Math.max(1, Math.round(d.ry * 0.3));
-  if (inB(mx, my)) { set(mx, my, c1d); if (inB(mx - 1, my)) set(mx - 1, my, c1d); }
+  if (inB(mx, my)) {
+    const mc = flag ? shade(g[my * W + mx] || c1, 0.7) : c1d;
+    set(mx, my, mc); if (inB(mx - 1, my)) set(mx - 1, my, mc);
+  }
   // eye (2x2 white + pupil + tiny highlight)
   const ex = cx + d.rx - 3, ey = cy - Math.max(1, Math.round(d.ry * 0.35));
   set(ex, ey, '#ffffff'); set(ex + 1, ey, '#ffffff'); set(ex, ey + 1, '#ffffff');
   // Raubfische haben eine subtil rötliche Pupille — frühes Erkennungszeichen
-  set(ex + 1, ey + 1, sp.pred ? '#5c1020' : '#101425'); set(ex + 1, ey - 1, c1l);
+  set(ex + 1, ey + 1, sp.pred ? '#5c1020' : '#101425');
+  set(ex + 1, ey - 1, flag ? shade(g[(ey - 1) * W + ex + 1] || c1, 1.3) : c1l);
   // shiny sparkles
   if (shiny) {
     set(cx - 2, cy - 2, '#ffffff'); set(cx + 2, cy + 1, '#ffffff'); set(cx - 4, cy + 2, '#ffffff');

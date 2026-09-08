@@ -188,114 +188,289 @@ PQ.renderer = (function () {
     }
   }
 
-  // Lochstein: großer Fels mit Höhlen — Zuhause der Höhlenbewohner-Arten.
+  // Lochstein: massiver Felsblock — Zuhause der Höhlenbewohner-Arten.
+  // Kein Plattenstapel, sondern wenige große Quader mit ebenen Flächen: jeder
+  // Block hat eine belichtete linke Flanke, eine dunkle rechte Flanke, eine
+  // scharfe Kante dazwischen und eine sichtbare, nach hinten gekippte Deckfläche.
+  // Große ungebrochene Flächen sind das, was den Fels schwer wirken lässt.
   // Die Loch-Positionen landen in sim.holes (liest js/fishsim.js).
+  const ROCK_BLOCKS = [
+    // bl/br = Kanten am Fuß, tl/tr = Kanten an der Oberkante (x relativ zur
+    // Fußmitte), h = Höhe an der Kante tl, tilt = Höhenunterschied bis tr
+    // (schräge Deckfläche), corner = Lichtkante, td = Tiefe der Deckfläche,
+    // tone = Grundhelligkeit. Die Blöcke greifen weit ineinander und stehen auf
+    // einem durchgehenden Sockel — so wirkt es wie ein Massiv, nicht wie Säulen.
+    { bl: -177, br: 169, tl: -163, tr: 157, h: 73, tilt: 14, corner: -17, td: 17, tone: 1, back: true },
+    { bl: 60, br: 171, tl: 84, tr: 152, h: 204, tilt: 19, corner: 123, td: 15, tone: 1, back: true },
+    { bl: -103, br: 79, tl: -63, tr: 30, h: 315, tilt: -41, corner: 0, td: 21, tone: 0 },
+    { bl: -173, br: -8, tl: -144, tr: -54, h: 173, tilt: 25, corner: -96, td: 18, tone: 0 },
+    { bl: 17, br: 157, tl: 46, tr: 133, h: 142, tilt: -21, corner: 87, td: 15, tone: 0 },
+  ];
+  const ROCK = { HW: 180, PAD: 20, H: 315 + 22 + 14 };
+  let rockCache = null;
+
+  function buildRock(pastel) {
+    const { H, HW, PAD } = ROCK;
+    const cv = document.createElement('canvas');
+    cv.width = HW * 2 + PAD * 2; cv.height = H + PAD;
+    const c = cv.getContext('2d');
+    const ox = HW + PAD, oy = H; // Ursprung: Fußmitte im Cache
+    // Steinfarben, Licht von oben links: [Deckfläche, links hell, links, rechts,
+    // rechts dunkel, Kernschatten]
+    // Granit: neutrales Grau, oben belichtet bis Kernschatten
+    const P = pastel
+      ? ['#e2e3e3', '#c9cacb', '#b1b3b5', '#93959a', '#7a7c81', '#616368']
+      : ['#a0a2a6', '#8b8d92', '#76787e', '#5b5d63', '#474950', '#33353b'];
+    const moss = pastel ? '#9cbf9a' : '#4c7350';
+    const mossD = pastel ? '#7ea37f' : '#35563a';
+    const nz = (i) => { const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    function drawBlock(b, bi) {
+      const t0 = b.tone;                       // 0 = vorn/klar, 1 = hinten/flacher
+      const cL = P[t0 + 1], cLl = P[t0], cR = P[t0 + 3], cRd = P[t0 + 4];
+      const cTop = P[t0], cEdge = P[t0 + 5];
+      // Höhe einer Spalte: begrenzt durch die geneigte Deckfläche und die beiden
+      // schrägen Flanken. Die Grenzen werden weich verrechnet (smooth min), damit
+      // die Schultern gerundet sind und keine spitzen Ecken entstehen.
+      const smin = (a, b, k) => {
+        const hh = Math.max(0, Math.min(1, 0.5 + (b - a) / (2 * k)));
+        return b * (1 - hh) + a * hh - k * hh * (1 - hh);
+      };
+      const topAt = (x) => b.h + b.tilt * ((x - b.tl) / (b.tr - b.tl));
+      function colH(x) {
+        let hc = topAt(Math.max(b.tl, Math.min(b.tr, x)));
+        if (b.tl > b.bl) hc = smin(hc, b.h * ((x - b.bl) / (b.tl - b.bl)), 16);
+        if (b.br > b.tr) hc = smin(hc, b.h * ((b.br - x) / (b.br - b.tr)), 16);
+        // Kantenausbrüche in zwei Größenordnungen: breite Abschläge und feine
+        // Zacken — verwitterte Kanten statt gerader Schnitte
+        hc -= nz(Math.floor(x / 27) * 2.9 + bi * 1.3) * 9;
+        hc -= nz(Math.floor(x / 7) * 4.3 + bi * 2.7) * 3;
+        return Math.max(0, Math.round(hc));
+      }
+      // --- Frontflächen: zwei große Ebenen, am Grat weich ineinander laufend ---
+      // Der Tonwert folgt einer Rampe um die Lichtkante (statt eines harten
+      // Sprungs) und hellt zusätzlich zur linken Außenkante hin auf.
+      const BAND = 22;                              // Breite des weichen Grats
+      const toneAt = (x) => {
+        const d = (x - b.corner) / BAND;            // <0 = Lichtseite
+        const ramp = Math.max(-1, Math.min(1, d));
+        const edgeL = Math.max(0, 1 - (x - b.bl) / 14);   // Streiflicht links
+        const edgeR = Math.max(0, 1 - (b.br - x) / 12);   // Schatten rechts
+        return t0 + 2 + ramp * 1.35 - edgeL * 1.6 + edgeR * 1.4;
+      };
+      for (let x = b.bl; x <= b.br; x++) {
+        const hc = colH(x);
+        if (hc < 2) continue;
+        const py = oy - hc;
+        // Grundton der Spalte, dazu eine dezente Aufhellung nach oben hin
+        const base = toneAt(x);
+        const seg = Math.max(3, Math.round(hc / 5));
+        for (let yy0 = 0; yy0 < hc; yy0 += seg) {
+          const up = 1 - yy0 / hc;                  // oben heller, unten dunkler
+          const tone = Math.max(0, Math.min(5, Math.round(base - up * 0.55 + 0.35)));
+          c.fillStyle = P[tone];
+          c.fillRect(ox + x, py + yy0, 1, Math.min(seg, hc - yy0));
+        }
+        // Fuß im Sandschatten, weich auslaufend
+        for (let k = 0; k < 8; k++) {
+          const tone = Math.max(0, Math.min(5, Math.round(base + 0.5 + k * 0.22)));
+          c.fillStyle = P[tone];
+          c.fillRect(ox + x, oy - 8 + k, 1, 1);
+        }
+      }
+      // --- Deckfläche: belichtetes Band entlang der schrägen Oberkante ---
+      // Spaltenweise als geschlossener Streifen (kein Versatz, sonst entstehen
+      // Lücken und es sieht aus wie eine schwebende Platte).
+      for (let x = b.tl - 6; x <= b.tr + 6; x++) {
+        const hc = colH(x);
+        if (hc < 2) continue;
+        // Tiefe läuft an den Rändern der Deckfläche aus, damit die Kanten
+        // gerundet statt abgeschnitten wirken
+        const fade = Math.min(1, Math.min(x - (b.tl - 6), (b.tr + 6) - x) / 12);
+        const dep = Math.max(0, Math.round((b.td - nz(Math.floor(x / 9) * 6.1 + bi) * 3) * fade));
+        for (let k = 0; k < dep; k++) {
+          const q = k / Math.max(1, dep);           // 0 = vorn/hell, 1 = hinten
+          const tone = Math.max(0, Math.min(5, Math.round(t0 + q * 1.8)));
+          c.fillStyle = P[tone];
+          c.fillRect(ox + x, oy - hc - k - 1, 1, 1);
+        }
+        if (dep > 2 && nz(Math.floor(x / 7) * 5.9 + bi) > 0.4) { // gebrochene Lichtkante
+          c.fillStyle = pastel ? '#f0f1f2' : '#b6b8bd';
+          c.fillRect(ox + x, oy - hc - 1, 1, 2);
+        }
+      }
+
+      // --- Charakter: wenige große Elemente statt vieler kleiner ---
+      // lange Risse, die der Neigung der Flanken folgen
+      for (let i = 0; i < 2; i++) {
+        const sd = bi * 13.7 + i * 5.1;
+        const h0 = Math.round(b.h * (0.1 + nz(sd) * 0.5));
+        const len = Math.round(b.h * (0.18 + nz(sd + 1) * 0.32));
+        let cx = b.bl + 12 + nz(sd + 2) * (b.br - b.bl - 26);
+        const drift = (b.tl - b.bl) / b.h + (nz(sd + 3) - 0.5) * 0.14; // fast gerade
+        c.fillStyle = P[t0 + 5];
+        for (let s = 0; s < len; s++) {
+          cx += drift;
+          c.fillRect(ox + Math.round(cx), oy - h0 - s, 2, 1);
+        }
+      }
+      // abgeplatzte Ecken: helle Bruchflächen an den Deckkanten
+      for (let i = 0; i < 2; i++) {
+        const sd = bi * 7.3 + i * 3.9;
+        const cw = 8 + Math.round(nz(sd) * 16), ch = 4 + Math.round(nz(sd + 1) * 6);
+        const cx = Math.round(lerp(b.tl + 4, b.tr - cw - 4, nz(sd + 2)));
+        const ct = b.h + b.tilt * ((cx - b.tl) / (b.tr - b.tl));
+        for (let dy = 0; dy < ch; dy++) {             // nach unten schmaler werdend
+          const q = dy / ch, inset = Math.round(cw * 0.28 * q);
+          c.globalAlpha = 0.55 * (1 - q * 0.7);
+          c.fillStyle = P[Math.max(0, t0 + Math.round(q * 2))];
+          c.fillRect(ox + cx + inset, oy - ct + 3 + dy, Math.max(2, cw - inset * 2), 1);
+          c.globalAlpha = 1;
+        }
+      }
+      // großflächige Fleckung: wenige breite Aufhellungen, keine Körnung
+      for (let i = 0; i < 5; i++) {
+        const sd = bi * 21.1 + i * 4.3;
+        const h0 = Math.round(b.h * nz(sd) * 0.85);
+        const t = h0 / b.h;
+        const xl = lerp(b.bl, b.tl, t), xr = lerp(b.br, b.tr, t);
+        const pw = 12 + Math.round(nz(sd + 1) * 26), phh = 6 + Math.round(nz(sd + 2) * 14);
+        const px = Math.round(lerp(xl + 4, xr - pw - 4, nz(sd + 3)));
+        c.fillStyle = nz(sd + 4) > 0.5 ? P[t0] : P[t0 + 4];
+        for (let dy = 0; dy < phh; dy++) {            // ovale, ausblendende Flecken
+          const q = dy / phh, bulge = Math.sin(Math.PI * q);
+          const inset = Math.round((pw / 2) * (1 - bulge));
+          c.globalAlpha = 0.1 * bulge + 0.03;
+          c.fillRect(ox + px + inset, oy - h0 - phh + dy, Math.max(1, pw - inset * 2), 1);
+        }
+        c.globalAlpha = 1;
+      }
+      // Granitkörnung: feine helle und dunkle Sprenkel über die Flächen
+      for (let i = 0; i < 90; i++) {
+        const sd = bi * 33.7 + i * 1.7;
+        const h0 = Math.round(nz(sd) * (b.h - 6)) + 3;
+        const t = h0 / b.h;
+        const xl = lerp(b.bl, b.tl, t) + 3, xr = lerp(b.br, b.tr, t) - 3;
+        const px = Math.round(lerp(xl, xr, nz(sd + 1)));
+        if (colH(px) < h0 + 2) continue;
+        const bright = nz(sd + 2) > 0.55;
+        c.globalAlpha = bright ? 0.3 : 0.24;
+        c.fillStyle = P[bright ? Math.max(0, t0) : Math.min(5, t0 + 5)];
+        c.fillRect(ox + px, oy - h0, 1 + (nz(sd + 3) > 0.8 ? 1 : 0), 1);
+        c.globalAlpha = 1;
+      }
+      // --- Bewuchs ---
+      // Moospolster auf den belichteten Deckflächen: unregelmäßige Flecken mit
+      // ausgefranstem Rand, die über die Vorderkante überhängen
+      for (let m = 0; m < 3; m++) {
+        const sd = bi * 9.7 + m * 4.1;
+        if (nz(sd) < 0.5) continue;
+        const mw = 7 + Math.round(nz(sd + 1) * 15);
+        const mx = Math.round(lerp(b.tl + 2, b.tr - mw - 2, nz(sd + 2)));
+        for (let dx = 0; dx < mw; dx++) {
+          const x = mx + dx;
+          const hc = colH(x);
+          if (hc < 4) continue;
+          const k = dx / mw, bulge = Math.sin(Math.PI * k);
+          if (nz(sd + dx * 0.9) < 0.25) continue;                   // ausgefranst
+          const dep = Math.round((b.td * 0.6) * bulge) + 1;         // auf der Deckfläche
+          const lip = Math.round(2 * bulge * nz(sd + dx * 0.3));    // Überhang nach vorn
+          c.fillStyle = moss;
+          c.fillRect(ox + x, oy - hc - dep, 1, dep + lip);
+          c.fillStyle = mossD;
+          c.fillRect(ox + x, oy - hc + lip - 1, 1, 1);
+        }
+      }
+      // Algenbüschel am Fuß des Blocks: kurze Halme, die aus dem Sand wachsen
+      for (let a = 0; a < 5; a++) {
+        const sd = bi * 15.3 + a * 6.7;
+        const x = Math.round(lerp(b.bl + 4, b.br - 4, nz(sd)));
+        if (colH(x) < 10) continue;
+        const n = 3 + Math.floor(nz(sd + 1) * 4);
+        for (let hI = 0; hI < n; hI++) {
+          const hx = x + hI * 2 - n;
+          const hl = 5 + Math.round(nz(sd + hI * 2.3) * 11);
+          for (let t = 0; t < hl; t++) {
+            const lean = Math.round((t / hl) * 2 * (nz(sd + hI) > 0.5 ? 1 : -1));
+            c.fillStyle = t > hl * 0.6 ? moss : mossD;
+            c.fillRect(ox + hx + lean, oy - t - 1, 1, 1);
+          }
+        }
+      }
+      // Krustenflechten: flache, helle Flecken auf den Flanken
+      for (let i = 0; i < 7; i++) {
+        const sd = bi * 27.9 + i * 3.3;
+        const h0 = Math.round(b.h * (0.06 + nz(sd) * 0.7));
+        const t = h0 / b.h;
+        const px = Math.round(lerp(lerp(b.bl, b.tl, t) + 4, lerp(b.br, b.tr, t) - 4, nz(sd + 1)));
+        if (colH(px) < h0 + 4) continue;
+        const cw = 5 + Math.round(nz(sd + 2) * 11), chh = 3 + Math.round(nz(sd + 3) * 5);
+        c.globalAlpha = 0.3;
+        c.fillStyle = nz(sd + 4) > 0.6 ? moss : P[Math.max(0, t0)];
+        for (let dy = 0; dy < chh; dy++) {
+          const bulge = Math.sin(Math.PI * ((dy + 0.5) / chh));
+          const inset = Math.round((cw / 2) * (1 - bulge));
+          c.fillRect(ox + px + inset, oy - h0 - dy, Math.max(1, cw - inset * 2), 1);
+        }
+        c.globalAlpha = 1;
+      }
+    }
+
+    // hintere Blöcke zuerst, dann die vorderen — so überdecken sie sich richtig
+    ROCK_BLOCKS.forEach((b, i) => { if (b.back) drawBlock(b, i); });
+    ROCK_BLOCKS.forEach((b, i) => { if (!b.back) drawBlock(b, i); });
+
+    // Brocken am Fuß, die am Fels lehnen
+    for (let i = 0; i < 6; i++) {
+      const gx = -HW + 8 + Math.round(nz(i * 11.3) * (HW * 2 - 30));
+      const w = 12 + Math.round(nz(i * 3.7) * 18), hh = 6 + Math.round(nz(i * 5.1) * 10);
+      for (let dy = 0; dy < hh; dy++) {
+        const k = dy / hh, sh = Math.round(w * 0.2 * (1 - Math.pow(1 - k, 2)));
+        c.fillStyle = P[dy < 2 ? 0 : dy < hh * 0.5 ? 2 : 4];
+        c.fillRect(ox + gx + sh, oy - hh + dy, Math.max(2, w - sh * 2), 1);
+      }
+    }
+    return { cv, ox, oy, pastel };
+  }
+
   function drawRockHoles(c, env) {
     const x = Math.floor(env.w * 0.78), y = env.sandY + 4;
-    const base = env.pastel ? '#b0b8cc' : '#66739a';
-    const dark = env.pastel ? '#98a2bc' : '#525d80';
-    const lite = env.pastel ? '#c8cfdf' : '#7d89ad';
-    const moss = env.pastel ? '#8fd4a8' : '#2fae5d';
-    const mossD = env.pastel ? '#6fb98d' : '#1f8a45';
-    // große, unregelmäßig gestufte Silhouette mit Ausläufern (vergrößert)
-    c.fillStyle = base;
-    c.fillRect(x - 112, y - 62, 224, 62);
-    c.fillRect(x - 94, y - 92, 182, 32);
-    c.fillRect(x - 64, y - 118, 134, 28);
-    c.fillRect(x - 30, y - 138, 78, 22);
-    c.fillRect(x - 2, y - 150, 40, 14);
-    c.fillRect(x + 88, y - 40, 32, 40);    // Ausläufer rechts
-    c.fillRect(x - 132, y - 28, 22, 28);   // Ausläufer links
-    c.fillRect(x - 122, y - 44, 14, 18);   // kleiner Nebenfels
-    // Licht von oben
-    c.fillStyle = lite;
-    c.fillRect(x - 64, y - 118, 134, 5);
-    c.fillRect(x - 30, y - 138, 78, 5);
-    c.fillRect(x - 2, y - 150, 40, 4);
-    c.fillRect(x - 94, y - 92, 44, 4);
-    c.fillRect(x + 88, y - 40, 32, 3);
-    // Schatten, Kerben, Risse und Schichtung
-    c.fillStyle = dark;
-    c.fillRect(x - 112, y - 12, 224, 12);
-    c.fillRect(x + 58, y - 72, 20, 10);
-    c.fillRect(x - 88, y - 48, 16, 8);
-    c.fillRect(x + 12, y - 128, 5, 34);    // Riss senkrecht
-    c.fillRect(x - 42, y - 88, 4, 26);     // Riss
-    c.fillRect(x + 44, y - 122, 10, 5);
-    c.fillRect(x - 94, y - 64, 60, 4);     // Sedimentschicht
-    c.fillRect(x + 10, y - 96, 70, 4);     // Sedimentschicht
-    c.fillRect(x - 20, y - 30, 34, 4);
-    // Moos-Polster & bewachsene Kanten
-    c.fillStyle = moss;
-    c.fillRect(x - 58, y - 121, 30, 5);
-    c.fillRect(x + 12, y - 153, 24, 4);
-    c.fillRect(x - 92, y - 94, 20, 4);
-    c.fillRect(x + 92, y - 43, 16, 4);
-    c.fillRect(x - 128, y - 30, 12, 3);
-    c.fillStyle = mossD;
-    c.fillRect(x - 50, y - 118, 14, 3);
-    c.fillRect(x + 18, y - 150, 12, 3);
-    // kleine Seepocken-Punkte
-    c.fillStyle = lite;
-    c.fillRect(x - 70, y - 40, 4, 4);
-    c.fillRect(x + 30, y - 58, 4, 4);
-    c.fillRect(x - 14, y - 74, 4, 4);
-    // Farbsprenkel im Fels (deterministisch, kein Flackern)
-    for (let i = 0; i < 16; i++) {
-      c.fillStyle = i % 3 ? dark : lite;
-      c.fillRect(x - 100 + ((i * 37) % 204), y - 14 - ((i * 53) % 42), 3, 3);
-    }
-    // Geröll & Kiesel am Fuß des Felsens
-    c.fillStyle = dark;
-    c.fillRect(x - 124, y - 8, 14, 8);
-    c.fillRect(x + 104, y - 7, 12, 7);
-    c.fillRect(x - 30, y - 6, 10, 6);
-    c.fillStyle = base;
-    c.fillRect(x - 121, y - 11, 8, 4);
-    c.fillRect(x + 118, y - 5, 8, 5);
-    c.fillRect(x + 70, y - 6, 9, 6);
-    c.fillStyle = lite;
-    c.fillRect(x - 118, y - 9, 3, 3);
-    c.fillRect(x + 107, y - 5, 3, 3);
-    // Algenfäden, die von Vorsprüngen hängen
-    c.fillStyle = mossD;
-    c.fillRect(x - 62, y - 116, 3, 10);
-    c.fillRect(x + 40, y - 134, 3, 12);
-    c.fillRect(x + 66, y - 90, 3, 9);
-    c.fillStyle = moss;
-    c.fillRect(x - 62, y - 108, 3, 4);
-    c.fillRect(x + 40, y - 124, 3, 4);
-    // 5 Löcher (dunkle Höhlen-Eingänge, tief im Fels — mit sattem Steinrand)
+    if (!rockCache || rockCache.pastel !== !!env.pastel) rockCache = buildRock(!!env.pastel);
+    c.drawImage(rockCache.cv, x - rockCache.ox, y - rockCache.oy);
+
+    const lite = env.pastel ? '#bab5aa' : '#7c766c';
+    const dark = env.pastel ? '#7f7a74' : '#4a4640';
+    const deep = env.pastel ? '#65615c' : '#36332e';
+    const mossD = env.pastel ? '#6fb98d' : '#2c6b42';
+
+    // Höhlen: eine große Öffnung in der Hauptflanke, kleinere in den Nebenblöcken
     const holes = [
-      { x: x - 66, y: y - 32 },
-      { x: x + 48, y: y - 28 },
-      { x: x - 18, y: y - 72 },
-      { x: x + 34, y: y - 98 },
-      { x: x - 46, y: y - 100 },
+      { x: x - 29, y: y - 60, size: 2.03 },
+      { x: x - 114, y: y - 57, size: 1.16 },
+      { x: x + 100, y: y - 46, size: 0.94 },
+      { x: x - 13, y: y - 173, size: 1.09 },
+      { x: x + 84, y: y - 96, size: 0.94 },
     ];
     for (const ho of holes) {
-      // abgedunkelter Übergang um den Eingang (verwitterter Rand)
-      c.fillStyle = dark;
-      c.fillRect(ho.x - 19, ho.y - 11, 38, 4);
-      c.fillRect(ho.x - 20, ho.y + 7, 40, 4);
-      // Höhlenöffnung, gestuft in die Tiefe
-      c.fillStyle = '#141b30';
-      c.fillRect(ho.x - 13, ho.y - 9, 26, 18);
-      c.fillRect(ho.x - 17, ho.y - 5, 34, 10);
-      c.fillStyle = '#0b0f20';
-      c.fillRect(ho.x - 9, ho.y - 5, 18, 11);
-      c.fillStyle = '#060912';
-      c.fillRect(ho.x - 5, ho.y - 2, 10, 6);
-      // unregelmäßige Randsteine + heller unterer Lippenrand
-      c.fillStyle = dark;
-      c.fillRect(ho.x - 16, ho.y - 9, 5, 3);
-      c.fillRect(ho.x + 12, ho.y + 5, 5, 3);
-      c.fillRect(ho.x + 10, ho.y - 10, 4, 3);
-      c.fillStyle = lite;
-      c.fillRect(ho.x - 8, ho.y + 8, 14, 2);
-      // Moos wächst über die Oberkante
-      c.fillStyle = mossD;
-      c.fillRect(ho.x - 6, ho.y - 11, 8, 3);
+      const s = ho.size, w2 = Math.round(14 * s), h2 = Math.round(9 * s);
+      c.fillStyle = dark;                                   // verwitterter Rand
+      c.fillRect(ho.x - w2 - 4, ho.y - h2 - 3, w2 * 2 + 8, 3);
+      c.fillRect(ho.x - w2 - 5, ho.y + h2, w2 * 2 + 10, 4);
+      c.fillStyle = deep;
+      c.fillRect(ho.x - w2, ho.y - h2, w2 * 2, h2 * 2);
+      c.fillStyle = '#141821';                              // gestuft in die Tiefe
+      c.fillRect(ho.x - w2 + 2, ho.y - h2 + 2, w2 * 2 - 4, h2 * 2 - 3);
+      c.fillRect(ho.x - w2 - 3, ho.y - Math.round(h2 * 0.3), w2 * 2 + 6, h2);
+      c.fillStyle = '#070a10';
+      c.fillRect(ho.x - Math.round(w2 * 0.6), ho.y - Math.round(h2 * 0.5), Math.round(w2 * 1.2), h2);
+      c.fillStyle = lite;                                   // helle untere Lippe
+      c.fillRect(ho.x - Math.round(w2 * 0.5), ho.y + h2 - 1, w2, 2);
+      c.fillStyle = deep;                                   // abgesprengte Randsteine
+      c.fillRect(ho.x - w2 - 2, ho.y - h2 + 1, 4, Math.max(3, Math.round(h2 * 0.5)));
+      c.fillRect(ho.x + w2 - 2, ho.y + Math.round(h2 * 0.4), 4, 3);
+      c.fillStyle = mossD;                                  // Moos über der Oberkante
+      c.fillRect(ho.x - Math.round(w2 * 0.4), ho.y - h2 - 4, Math.round(w2 * 0.8), 3);
     }
     sim.holes = holes;
   }
@@ -865,12 +1040,18 @@ PQ.renderer = (function () {
 
   registerLayer('water', drawWater);
   registerLayer('bg', (c, env) => PQ.backgrounds.draw(c, env)); // Motiv hinter allem
-  registerLayer('sand', drawSand);
-  registerLayer('rocks', drawRocks);
-  registerLayer('rockholes', drawRockHoles);
+  // Sand, Steinchen und die hintere Boden-Deko sind ein Standbild: sie hängen
+  // nur an Beckengröße, Palette und dem Deko-Bestand. Statt sie jedes Bild neu
+  // zu malen, landen sie in einem Puffer, der bei Änderung verworfen wird
+  // (invalidateStatic — aufgerufen aus economy.js beim Kauf/Verschieben).
+  registerLayer('static', drawStaticGround);
   registerLayer('deco', (c, env) => drawDeco(c, env, false));      // hinter den Pflanzen
   registerLayer('plants', drawPlants);
   registerLayer('decofront', (c, env) => drawDeco(c, env, true));  // davor (nach vorn gezogen)
+  registerLayer('tankdeco', (c, env) => {
+    sim.tankDecoRects = [];
+    drawTankDeco(c, { ...env, tank: 0, x0: 0, sandY: env.sandY });
+  });
   registerLayer('sandfx', drawSandFx);
   registerLayer('pellets', drawPellets);
   registerLayer('fish', drawFish);
@@ -880,6 +1061,171 @@ PQ.renderer = (function () {
   registerLayer('surface', drawSurface); // Oberfläche + Wasserlinsen zuoberst
   registerLayer('fx', drawFx);
 
+  // ---------- Standbild-Puffer: Sand und Fels ----------
+  // Sandkörnung, Steinchen und der Lochstein kosteten zusammen rund 40 fillRect
+  // je Bild, ändern sich aber nur bei Resize oder Palettenwechsel. Die animierte
+  // Boden-Deko (Truhendeckel, Blasen) bleibt bewusst außerhalb des Puffers.
+  let staticBuf = null, staticKey = '';
+  function drawStaticGround(c, env) {
+    const key = env.w + 'x' + env.h + '|' + Math.round(env.sandY) + '|' + (env.pastel ? 1 : 0);
+    if (!staticBuf || staticKey !== key) {
+      const cv2 = document.createElement('canvas');
+      cv2.width = Math.max(1, env.w); cv2.height = Math.max(1, env.h);
+      const bc = cv2.getContext('2d');
+      sim.holes = [];                      // Höhlen-Eingänge einmal einsammeln
+      drawSand(bc, env);
+      drawRocks(bc, env);
+      drawRockHoles(bc, env);
+      staticBuf = { cv: cv2, holes: sim.holes.slice() };
+      staticKey = key;
+    } else {
+      sim.holes = staticBuf.holes;
+    }
+    c.drawImage(staticBuf.cv, 0, 0);
+  }
+
+  // ---------- Becken-Deko: mehrfach kaufbare Pflanzen und Muscheln ----------
+  // Zeichnet den Bestand aus S.tankDeco für ein Becken. env liefert den
+  // Zeichenbereich (x0, y0, w, sandY) und die Tank-Nummer (0 = Aquarium).
+  //
+  // Jedes Stück wird EINMAL in ein kleines Offscreen-Canvas gemalt und danach
+  // nur noch mit drawImage gesetzt — pixelweises Zeichnen pro Bild kostete bei
+  // Muscheln rund 400 fillRect je Schale. Der Cache-Schlüssel enthält alles,
+  // was die Form bestimmt; laufende Bewegung (Wiegen, Klappenspalt) kommt beim
+  // Setzen dazu und braucht keinen neuen Puffer.
+  const decoCache = new Map();
+  function decoBuf(key, w, h, paint) {
+    let buf = decoCache.get(key);
+    if (buf) return buf;
+    const cv2 = document.createElement('canvas');
+    cv2.width = Math.max(1, Math.ceil(w)); cv2.height = Math.max(1, Math.ceil(h));
+    paint(cv2.getContext('2d'));
+    buf = { cv: cv2, w: cv2.width, h: cv2.height };
+    if (decoCache.size > 160) decoCache.clear(); // Wuchsstufen laufen mit; Deckel drauf
+    decoCache.set(key, buf);
+    return buf;
+  }
+
+  function drawTankDeco(c, env) {
+    const tank = env.tank || 0, x0 = env.x0 || 0, wv = env.w, sandY = env.sandY;
+    const stock = (S.tankDeco || {})[tank];
+    if (!stock) return;
+    const ps = env.pastel;
+    // Fächerpflanze in kräftigem Blaugrün, Nadelgras heller — die beiden
+    // Pflanzen sollen sich auf den ersten Blick unterscheiden
+    const fanC = ps ? '#7fc9a8' : '#1e8f6b', fanD = ps ? '#5da886' : '#136b50', fanL = ps ? '#a8e0c6' : '#33b98c';
+    const grC = ps ? '#a8dc8a' : '#63bf46', grD = ps ? '#86bb69' : '#3f8f2c', grL = ps ? '#c8ecb0' : '#8ad86a';
+    const shC = ps ? '#f0dcc8' : '#e2c4a2', shD = ps ? '#cdb094' : '#a88873', shL = ps ? '#fdf2e6' : '#f6e2cc';
+    // Jede Deko steht dort, wo der Spieler sie hingezogen hat (d.x, 0..1 im
+    // Becken); d.g ist der Wuchs der Pflanzen, d.sd die Saat für die Form.
+    const px0 = (d) => Math.round(x0 + wv * (d.x === undefined ? 0.5 : d.x));
+    const seed = (d, k) => { const v = Math.sin((d.sd || 0) * 0.017 + k * 3.7) * 43758.5453; return v - Math.floor(v); };
+    // Wuchs auf 5-%-Stufen runden: sonst bekäme jedes Bild einen neuen Puffer
+    const gStep = (g) => Math.round((g === undefined ? 1 : g) * 20) / 20;
+    // Das Wiegen im Wasser läuft in 12 Phasen — reicht optisch und hält die
+    // Zahl der Puffer je Pflanze klein.
+    const PH = 12;
+    const phStep = (v) => Math.floor(((v % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2) * PH);
+
+    // Fächerpflanze: kurzer Strunk mit wenigen BREITEN Blättern
+    const fans = stock.plantfan || [];
+    for (let i = 0; i < fans.length; i++) {
+      const d = fans[i], g = gStep(d.g);
+      const x = px0(d), y = sandY - 1;
+      const hgt = Math.round((30 + seed(d, 1) * 20) * (0.35 + 0.65 * g));
+      const ph = phStep(env.tsec * 0.7 + i * 2);
+      const buf = decoBuf('fan|' + (d.sd || 0) + '|' + g + '|' + ph + '|' + (ps ? 1 : 0), 62, hgt + 14, (bc) => {
+        const bx = 31, by = hgt + 13;               // Fußpunkt im Puffer
+        bc.fillStyle = fanD;
+        bc.fillRect(bx - 3, by - 8, 6, 8);          // Strunk
+        const nL = 4;
+        for (let b = 0; b < nL; b++) {
+          const ang = -0.95 + b * (1.9 / (nL - 1));
+          const len = hgt * (0.72 + 0.28 * Math.sin(Math.PI * (b + 0.5) / nL));
+          for (let sg = 0; sg < len; sg += 2) {
+            const k = sg / len;
+            const sway = Math.sin(ph / PH * Math.PI * 2 + b + sg * 0.04) * k * 4;
+            const pxp = bx + Math.sin(ang) * sg * 0.85 + sway;
+            const py = by - 6 - Math.cos(ang) * sg;
+            const wd = Math.max(2, Math.round(11 * (1 - k * k * 0.85))); // breit am Ansatz
+            bc.fillStyle = b % 2 ? fanC : fanD;
+            bc.fillRect(Math.round(pxp - wd / 2), Math.round(py), wd, 3);
+            bc.fillStyle = fanL;                    // Mittelrippe
+            bc.fillRect(Math.round(pxp - 1), Math.round(py), 2, 2);
+          }
+        }
+      });
+      c.drawImage(buf.cv, x - 31, y - hgt - 13);
+      sim.tankDecoRects.push({ id: 'plantfan', tank, i, x0, wv, trim: true, x: x - 26, y: y - hgt - 6, w: 52, h: hgt + 8 });
+    }
+
+    // Nadelgras: dichtes Büschel schmaler Halme
+    const grass = stock.plantgrass || [];
+    for (let i = 0; i < grass.length; i++) {
+      const d = grass[i], g = gStep(d.g);
+      const x = px0(d), y = sandY - 1;
+      const n = 8 + Math.floor(seed(d, 2) * 4);
+      const hOff = Math.floor(seed(d, 3) * 9);
+      let maxH = 0;
+      for (let hI = 0; hI < n; hI++) {
+        maxH = Math.max(maxH, Math.round((14 + ((hI * 7 + hOff) % 18)) * (0.3 + 0.7 * g)));
+      }
+      const ph = phStep(env.tsec * 1.15 + i * 2);
+      const buf = decoBuf('grass|' + (d.sd || 0) + '|' + g + '|' + ph + '|' + (ps ? 1 : 0), n * 4 + 12, maxH + 8, (bc) => {
+        const bx = (n * 4 + 12) / 2, by = maxH + 6;
+        for (let hI = 0; hI < n; hI++) {
+          const hx = bx + (hI - n / 2) * 3;
+          const hl = Math.round((14 + ((hI * 7 + hOff) % 18)) * (0.3 + 0.7 * g));
+          for (let sg = 0; sg < hl; sg += 2) {
+            const sway = Math.sin(ph / PH * Math.PI * 2 + hI + sg * 0.12) * (sg / hl) * 3;
+            bc.fillStyle = sg > hl * 0.7 ? grL : (hI % 2 ? grC : grD);
+            bc.fillRect(Math.round(hx + sway), by - sg, 2, 3);
+          }
+        }
+      });
+      c.drawImage(buf.cv, Math.round(x - (n * 4 + 12) / 2), y - maxH - 6);
+      sim.tankDecoRects.push({ id: 'plantgrass', tank, i, x0, wv, trim: true, x: x - n * 2, y: y - maxH - 4, w: n * 4, h: maxH + 6 });
+    }
+
+    // Jakobsmuschel: aufgestellter Fächer mit geradem Scharnier unten. Die obere
+    // Klappe hebt sich langsam und gibt einen dunklen Spalt frei. Die Klappe
+    // liegt als eigener Puffer vor und wird nur um `gap` nach oben versetzt.
+    const shells = stock.scallop || [];
+    for (let i = 0; i < shells.length; i++) {
+      const d = shells[i];
+      const x = px0(d), y = sandY + 2;
+      const R = Math.round((17 + seed(d, 4) * 7) * 2); // doppelt so groß wie zuvor
+      const gap = Math.round((0.5 + 0.5 * Math.sin(env.tsec * 0.5 + i * 2.1)) * 14);
+      const bw = R * 2 + 4, bh = R + 8;
+      const buf = decoBuf('shell|' + R + '|' + (ps ? 1 : 0), bw, bh, (bc) => {
+        const bx = R + 2, by = bh - 1;
+        for (let dy = 0; dy <= R; dy++) {            // obere Klappe als Halbkreis
+          const k = dy / R;
+          const hw = Math.round(R * Math.sqrt(Math.max(0, 1 - k * k)) * 0.96);
+          if (hw < 1) continue;
+          bc.fillStyle = dy > R * 0.86 ? shL : dy < 4 ? shD : shC;
+          bc.fillRect(bx - hw, by - dy, hw * 2, 1);
+        }
+        for (let rb = -6; rb <= 6; rb++) {           // Rippen vom Scharnier aus
+          const ang = rb * 0.2;
+          for (let sg = 4; sg < R * 0.94; sg += 1) {
+            bc.fillStyle = rb % 2 ? shD : shL;
+            bc.fillRect(Math.round(bx + Math.sin(ang) * sg), by - Math.round(Math.cos(ang) * sg), 2, 2);
+          }
+        }
+        bc.fillStyle = shD;                          // Scharnierohren
+        bc.fillRect(bx - Math.round(R * 0.9), by - 2, Math.round(R * 1.8), 5);
+      });
+      c.fillStyle = '#2a2118';                       // Spalt zwischen den Klappen
+      c.fillRect(x - Math.round(R * 0.82), y - gap - 3, Math.round(R * 1.64), gap + 3);
+      c.drawImage(buf.cv, x - (R + 2), y - gap - (bh - 1));
+      c.fillStyle = shD;                             // Auflage im Sand
+      c.fillRect(x - Math.round(R * 0.7), y - 3, Math.round(R * 1.4), 5);
+      c.fillStyle = shC;
+      c.fillRect(x - Math.round(R * 0.6), y - 2, Math.round(R * 1.2), 2);
+      sim.tankDecoRects.push({ id: 'scallop', tank, i, x0, wv, x: x - R - 2, y: y - R - 18, w: R * 2 + 4, h: R + 24 });
+    }
+  }
   // ---------- Raubfischbecken: 6 Einzelbecken im Raster ----------
   function drawPredView(c, env) {
     const { w, h, tsec, pastel } = env;
@@ -887,6 +1233,7 @@ PQ.renderer = (function () {
     c.fillRect(0, 0, w, h);
     // Keine Pflanzen/Deko/Höhlen in dieser Ansicht — alte Trefferflächen leeren
     sim.plantRects = []; sim.decoRects = []; sim.holes = []; sim.weedRects = [];
+    sim.tankDecoRects = [];
     const cols = 3, rows = 2, pad = 16;
     const cw = Math.floor((w - pad * (cols + 1)) / cols);
     const ch = Math.floor((h - pad * (rows + 1)) / rows);
@@ -925,7 +1272,8 @@ PQ.renderer = (function () {
       // Wasseroberfläche
       c.fillStyle = 'rgba(255,255,255,0.25)';
       for (let sx = x0; sx < x0 + cw - 8; sx += 8) c.fillRect(sx, y0 + 4 + Math.sin(tsec * 1.5 + sx * 0.05) * 1.5, 8, 2);
-      // Fische dieses Beckens
+      // Becken-Deko (gekaufte Pflanzen und Muscheln), dann die Fische darüber
+      drawTankDeco(c, { ...env, x0, y0, w: cw, sandY, tank: i + 1 });
       drawFish(c, { ...env, x0, y0, w: cw, h: ch, sandY, tank: i + 1, rectsOut: allRects });
       // Glasrahmen
       c.strokeStyle = '#070b1e'; c.lineWidth = 4;

@@ -32,7 +32,10 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
 /* buttons */
 .btn {
   border: 3px solid #070b1e; box-shadow: 0 4px 0 #070b1e; padding: 6px 16px;
-  font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 17px;
+  /* Zahlen (Preise, Beträge) stehen in Knöpfen — VT323 zeichnet 2/5/8 klar
+     unterscheidbar, Pixelify Sans nicht. Etwas größer und gesperrt, weil
+     VT323 schmaler läuft. */
+  font-family: 'VT323', monospace; font-weight: 400; font-size: 20px; letter-spacing: 0.5px;
   cursor: pointer; border-radius: 8px; color: #eaf2ff; background: #2a3568;
   line-height: 1.15; white-space: nowrap; /* Beschriftung nicht umbrechen/abschneiden */
 }
@@ -185,10 +188,13 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
   animation: floaty 3s ease-in-out infinite;
 }
 .pack-preview img { width: 50px; height: 38px; image-rendering: pixelated; }
-.pack .name { font-size: 19px; font-weight: 700; }
+.pack .name { font-family: 'VT323', monospace; font-size: 22px; }
 .pack .desc { font-family: 'VT323', monospace; font-size: 17px; color: #9fb4e8; text-align: center; line-height: 1.25; min-height: 42px; }
 .pack .risk { font-family: 'VT323', monospace; font-size: 16px; color: #ff8a78; }
 .items-h { margin-top: 18px; }
+/* Becken-Deko: kompakte Knopfreihe je Becken */
+.tankrow { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 8px 0; justify-content: center; }
+.btn.small { padding: 3px 9px; font-size: 17px; min-width: 32px; }
 /* "Was ist neu?"-Fenster: Liste der Neuerungen */
 #news-modal .modal-box { max-width: 620px; }
 #news-list {
@@ -200,7 +206,7 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
 .hint { font-family: 'VT323', monospace; font-size: 16px; color: #9fb4e8; text-align: center; margin: -4px 0 10px 0; }
 #items { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .item { width: 172px; background: #1a2350; border: 4px solid #070b1e; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
-.item .name { font-size: 18px; font-weight: 700; color: #eaf2ff; text-align: center; }
+.item .name { font-family: 'VT323', monospace; font-size: 21px; color: #eaf2ff; text-align: center; }
 .item .kind { font-family: 'VT323', monospace; font-size: 15px; color: #9fb4e8; background: #0d1330; border: 2px solid #070b1e; border-radius: 6px; padding: 0 8px; }
 .item .desc { font-family: 'VT323', monospace; font-size: 16px; color: #9fb4e8; text-align: center; line-height: 1.25; min-height: 36px; }
 .item .btn { width: 100%; }

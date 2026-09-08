@@ -1,7 +1,40 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v11) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v13) sind unabhängig davon und werden beim Laden automatisch migriert.
+
+## [0.8.9] — 2026-09-08
+
+### Hinzugefügt
+- 🌿 **Becken-Pflanzen wachsen** (Save v13): Fächerpflanze und Nadelgras starten bei 45 % Wuchs, wachsen nach — auch offline — und lassen sich per Klick segmentweise zurückschneiden. Auf Laune und Wasserfarbe wirken sie bewusst **nicht**
+- ✋ **Becken-Deko frei positionierbar**: jedes Stück wird mit der Maus im eigenen Becken verschoben, die Position steht im Spielstand
+
+### Geändert
+- 🐚 **Jakobsmuschel doppelt so groß**, Spaltöffnung und Rippen mitskaliert
+- 🔢 **Klarere Ziffern**: Preise, Beträge und Shop-Titel stehen in VT323 statt Pixelify Sans, wo 2, 5 und 8 kaum zu unterscheiden waren
+
+### Performance
+- ⚡ **Becken-Deko gepuffert**: jedes Stück wird einmal in ein Offscreen-Canvas gemalt und danach nur noch gesetzt — eine Muschel kostete zuvor rund 400 Einzelpixel je Bild. Pflanzen liegen je Wuchsstufe (5 %) und Wiegephase (12 Stufen) vor
+- ⚡ **Standbild-Puffer für Sand und Fels**: wird nur bei Größen- oder Palettenwechsel neu gebaut; die animierte Boden-Deko (Truhendeckel, Blasen) bleibt außerhalb
+
+### Aufgeräumt
+- 🧹 Sechs nie gezeichnete Hintergrund-Motive aus `backgrounds.js` entfernt (810 → 578 Zeilen)
+- 🧹 Toter Alias `weedCover` und wirkungslose `WEED.coverFree` entfernt; Export-Liste von `economy.js` mehrzeilig und nach Themen gruppiert
+- 🛡️ `main.js` fängt Startfehler ab und zeigt sie an, statt einen weißen Bildschirm zu hinterlassen
+
+## [0.8.8.2] — 2026-09-06
+
+### Hinzugefügt
+- 🌱 **Becken-Deko** (`type: 'tankdeco'`, Save v12): mehrfach kaufbar und je Becken gezählt — im Shop wählt eine Knopfreihe das Zielbecken, Rechtsklick im Becken entfernt wieder
+  - **Fächerpflanze** (900) und **Nadelgras** (700) für die Spezialbecken, bis zu 4 bzw. 5 pro Becken
+  - **Jakobsmuschel** (2.600) für das Aquarium *und* die Spezialbecken, bis zu 3 pro Becken — öffnet und schließt sich langsam
+- ⚔️ **Revierkampf im Spezialbecken**: mehrere Raubfische sind erlaubt und kämpfen, bis nur einer übrig bleibt. Der Sieger frisst den Rivalen und wächst dabei. Warnung beim Einsetzen nur, wenn dort schon ein **ausgewachsener** Raubfisch sitzt
+  - der Größere teilt bis zu 50 % stärker aus, der Kleinere beißt bis zu 45 % häufiger und schwimmt bis zu 35 % wendiger
+
+### Geändert
+- 🐟 **Regenbogen-Pride-Fisch**: neue hohe Segelflosser-Form (`angelT`) — alle sechs Flaggenbänder sind sichtbar; Kiemenlinie und Maul nehmen die Bandfarbe auf (vorher eine dunkelrote Linie quer über den Regenbogen), Flossen zart statt grün
+- 🪨 **Lochstein** neu aufgebaut: massive Granitblöcke mit ebenen Flächen, weichen Graten und gerundeten Schultern, 346 × 315 px, mit Moospolstern, Krustenflechten und Algen am Fuß
+- ⚡ **Korallenriff-Performance**: Standbild und bewegte Ebene werden gepuffert — Zeichenzeit von 2,5 ms auf 0,25 ms pro Frame
 
 ## [0.8.8.1] — 2026-08-20
 

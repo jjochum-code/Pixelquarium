@@ -25,6 +25,7 @@ PQ.fishsim = (function () {
     plantRects: [],    // Trefferflächen der Pflanzen (vom Renderer gefüllt)
     decoRects: [],     // Trefferflächen der Deko-Items (vom Renderer gefüllt)
     weedRects: [],     // Trefferflächen der Wasserlinsen-Cluster (vom Renderer gefüllt)
+    tankDecoRects: [], // Trefferflächen der Becken-Deko (vom Renderer gefüllt)
     holes: [],         // Höhlen-Eingänge: Lochstein + Schädel-Augen (vom Renderer gefüllt)
     predCells: [],     // Zell-Geometrie der Spezialbecken (vom Renderer gefüllt)
     sandFx: [],        // Sandwölkchen, wenn Bodenfische im Sand zupfen
@@ -166,6 +167,27 @@ PQ.fishsim = (function () {
     return best && { p: best, d: Math.sqrt(bestD2) };
   }
 
+  // Revierkampf: Sitzen zwei ausgewachsene Raubfische im selben Spezialbecken,
+  // gehen sie sofort aufeinander los — unabhängig vom Hunger-Timer. Der Kampf
+  // läuft, bis nur einer übrig ist (economy.duelBite).
+  function findRival(f, a, tank, dt) {
+    if (tank === 0) return null;
+    if (a.dg === undefined) a.dg = rand(0, PT.duelMinS);
+    a.dg -= dt;
+    let best = null, bestD2 = Infinity;
+    for (const o of S.fish) {
+      if (o.id === f.id || tankOf(o) !== tank) continue;
+      if (!D().SPECIES_BY_ID[o.sp].pred || o.g < 1) continue;
+      const oa = sim.anim.get(o.id);
+      if (!oa) continue;
+      const d2 = dist2(a.x, a.y, oa.x, oa.y);
+      // edge > 0: der Rivale ist größer, dieser Fisch also der kleinere und wendigere
+      const edge = Math.max(-1, Math.min(1, (o.g - f.g) / 0.8));
+      if (d2 < bestD2) { bestD2 = d2; best = { f: o, a: oa, d: Math.sqrt(d2), duel: true, edge }; }
+    }
+    return best;
+  }
+
   // Beute für einen hungrigen, ausgewachsenen Raubfisch. Im Haupttank wird bei
   // Kontakt wirklich gebissen; im Spezialbecken ist die Jagd nur Show — das
   // Fressen dort taktet economy.simStep über den Hunger-Timer.
@@ -270,10 +292,18 @@ PQ.fishsim = (function () {
 
   // Beute verfolgen; im Haupttank bei Kontakt zubeißen
   function chasePrey(f, a, prey, sp, dt) {
-    a.vx += Math.sign(prey.a.x - a.x) * 150 * dt;
-    a.vy += Math.sign(prey.a.y - a.y) * 110 * dt;
-    a.vy = clamp(a.vy, -46, 46);
-    if (prey.d < 12 + 8 * sp.size && !prey.noBite) {
+    // Im Revierkampf ist der kleinere Fisch wendiger — Ausgleich zum Größenvorteil
+    const ag = prey.duel ? 1 + PT.duelSpeedEdge * prey.edge : 1;
+    a.vx += Math.sign(prey.a.x - a.x) * 150 * ag * dt;
+    a.vy += Math.sign(prey.a.y - a.y) * 110 * ag * dt;
+    a.vy = clamp(a.vy, -46 * ag, 46 * ag);
+    if (prey.d >= 12 + 8 * sp.size) return;
+    if (prey.duel) {
+      if (a.dg > 0) return;                     // Bisse im Kampf haben eigenen Takt
+      PQ.economy.duelBite(f, prey.f);
+      spawnBlood(prey.a.x, prey.a.y);
+      a.dg = rand(PT.duelMinS, PT.duelVarS) * (1 - PT.duelAgility * prey.edge);
+    } else if (!prey.noBite) {
       PQ.economy.biteFish(f, prey.f);
       spawnBlood(prey.a.x, prey.a.y);
       a.hg = rand(PC.hungerMinS, PC.hungerVarS);
@@ -563,7 +593,8 @@ PQ.fishsim = (function () {
 
     a.tw -= dt;
     const pellet = adultPred ? null : findNearestPellet(a, tank);
-    const prey = adultPred ? findPrey(f, a, tank, dt) : null;
+    const rival = adultPred ? findRival(f, a, tank, dt) : null;
+    const prey = rival || (adultPred ? findPrey(f, a, tank, dt) : null);
     const busy = !!(pellet || prey);
 
     a.panic = Math.max(0, a.panic - dt * 0.8);
@@ -651,6 +682,7 @@ PQ.fishsim = (function () {
   const plantAt = (x, y) => sim.plantRects.find((r) => inRect(r, x, y)) || null;
   const decoAt = (x, y) => sim.decoRects.find((r) => inRect(r, x, y)) || null;
   const weedAt = (x, y) => sim.weedRects.find((r) => inRect(r, x, y)) || null;
+  const tankDecoAt = (x, y) => sim.tankDecoRects.find((r) => inRect(r, x, y)) || null;
 
-  return { sim, ensureAnim, updateFish, updatePellets, updateBubbles, updateBlood, updateFx, updateSandFx, startle, spawnBubbles, spawnBlood, fishAt, plantAt, decoAt, weedAt };
+  return { sim, ensureAnim, updateFish, updatePellets, updateBubbles, updateBlood, updateFx, updateSandFx, startle, spawnBubbles, spawnBlood, fishAt, plantAt, decoAt, weedAt, tankDecoAt };
 })();

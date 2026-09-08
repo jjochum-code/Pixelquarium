@@ -290,6 +290,67 @@ PQ.economy = (function () {
     }
   }
 
+  // ---- Becken-Deko: mehrfach kaufbar, je Becken einzeln platziert ----
+  // S.tankDeco[tank][id] ist eine Liste von Einzelstücken: { x: 0..1 (Position
+  // im Becken), g: 0..1 (Wuchs, nur bei grow-Items), sd: Zufallssaat für die Form }.
+  const tankDecoList = (tank, id) => ((S.tankDeco || {})[tank] || {})[id] || [];
+  const tankDecoCount = (tank, id) => tankDecoList(tank, id).length;
+  function buyTankDeco(id, tank) {
+    const it = C.ITEMS.find((x) => x.id === id);
+    if (!it || it.type !== 'tankdeco') return false;
+    if (it.tanks === 'pred' && tank === 0) return false;
+    const list = tankDecoList(tank, id);
+    if (list.length >= it.max) {
+      E.emit('toast', t('tankDecoMax')); E.emit('sfx', 'deny'); return false;
+    }
+    if (S.coins < it.price) { E.emit('toast', t('noCoins')); E.emit('sfx', 'deny'); return false; }
+    S.coins -= it.price;
+    if (!S.tankDeco) S.tankDeco = {};
+    if (!S.tankDeco[tank]) S.tankDeco[tank] = {};
+    if (!S.tankDeco[tank][id]) S.tankDeco[tank][id] = [];
+    // frei über die Breite verteilt einsetzen; Pflanzen starten klein
+    S.tankDeco[tank][id].push({
+      x: 0.18 + (list.length + 0.5) / it.max * 0.64,
+      g: it.grow ? 0.45 : 1,
+      sd: Math.floor(Math.random() * 1e6),
+    });
+    PQ.state.save();
+    E.emit('hud');
+    E.emit('toast', t('item' + id[0].toUpperCase() + id.slice(1)) + t('bought'));
+    E.emit('sfx', 'coin');
+    return true;
+  }
+  function removeTankDeco(id, tank, i) {
+    const list = tankDecoList(tank, id);
+    if (!list.length) return false;
+    list.splice(i === undefined ? list.length - 1 : i, 1);
+    PQ.state.save();
+    E.emit('hud');
+    E.emit('sfx', 'blip');
+    return true;
+  }
+  // Pflanze im Becken zurückschneiden (mehrere Klicks bis zum Minimum)
+  function trimTankDeco(id, tank, i) {
+    const d = tankDecoList(tank, id)[i];
+    if (!d) return false;
+    d.g = Math.max(EC.plantTrimTo, (d.g === undefined ? 1 : d.g) - EC.plantTrimStep);
+    PQ.state.save();
+    E.emit('sfx', 'blip');
+    return true;
+  }
+  // Nachwachsen — läuft wie bei den Beckenpflanzen, hat aber KEINEN Einfluss
+  // auf die Wasserqualität (Laune und Grünfärbung ignorieren diese Deko).
+  function growTankDeco(dt) {
+    if (!S.tankDeco) return;
+    for (const tank of Object.keys(S.tankDeco)) {
+      for (const id of Object.keys(S.tankDeco[tank])) {
+        const it = C.ITEMS.find((x) => x.id === id);
+        if (!it || !it.grow) continue;
+        for (const d of S.tankDeco[tank][id]) d.g = Math.min(1, (d.g === undefined ? 1 : d.g) + dt / EC.plantRegrowS);
+      }
+    }
+  }
+
   // ---- Raubfischbecken: Fisch einem Tank zuweisen (0 = Haupttank, 1–N) ----
   function assignTank(id, tank) {
     const f = S.fish.find((x) => x.id === id);
@@ -303,10 +364,13 @@ PQ.economy = (function () {
       if (S.fish.filter((o) => o.id !== f.id && (o.tank || 0) === tank).length >= C.PRED_TANKS.maxFish) {
         E.emit('toast', t('beckenFull')); E.emit('sfx', 'deny'); return false;
       }
+      // Mehrere Raubfische sind erlaubt — sie kämpfen dann um das Revier.
+      // Gewarnt wird nur, wenn dort schon ein AUSGEWACHSENER Raubfisch sitzt:
+      // erst ab dann wird tatsächlich gekämpft.
       if (D().SPECIES_BY_ID[f.sp].pred) {
-        // pro Becken höchstens EIN Raubfisch
-        const occupied = S.fish.some((o) => o.id !== f.id && (o.tank || 0) === tank && D().SPECIES_BY_ID[o.sp].pred);
-        if (occupied) { E.emit('toast', t('predOccupied')); E.emit('sfx', 'deny'); return false; }
+        const rival = S.fish.some((o) => o.id !== f.id && (o.tank || 0) === tank
+          && D().SPECIES_BY_ID[o.sp].pred && o.g >= 1);
+        if (rival) E.emit('toast', t('predRival'));
       }
     }
     f.tank = tank;
@@ -327,6 +391,24 @@ PQ.economy = (function () {
     E.emit('toast', dispName(f) + t(msgKey || 'eaten'));
     E.emit('sfx', 'deny');
   }
+  // Revierkampf zweier Raubfische im Spezialbecken: der größere teilt stärker
+  // aus, der Verlierer wird gefressen. (Aufruf aus js/fishsim.js bei Kontakt.)
+  function duelBite(pred, rival) {
+    const PT = C.PRED_TANKS;
+    const edge = 1 + PT.duelSizeEdge * Math.max(-1, Math.min(1, (pred.g - rival.g) / 0.8));
+    rival.hp = (rival.hp === undefined ? 1 : rival.hp) - PT.duelBiteDmg * edge;
+    const ra = PQ.fishsim.sim.anim.get(rival.id);
+    if (ra) E.emit('fx', { x: ra.x, y: ra.y - 10, txt: '⚔', t: 0.9 });
+    E.emit('sfx', 'deny');
+    if (rival.hp <= 0) {
+      killFish(rival, 'duelLost');
+      pred.g = Math.min(PT.maxG, pred.g + PT.mealGrowth); // Sieger frisst den Rivalen
+      pred.hu = 0;
+    }
+    PQ.state.save();
+    E.emit('hud');
+  }
+
   // Biss eines ausgewachsenen Raubfischs (Aufruf aus js/fishsim.js bei Kontakt)
   function biteFish(pred, victim) {
     victim.hp = (victim.hp === undefined ? 1 : victim.hp) - C.PRED.biteDmg;
@@ -347,6 +429,7 @@ PQ.economy = (function () {
     S.coins += totalInc() * dt * activeFactor;
     S.plants = S.plants.map((g) => Math.min(1, g + dt / EC.plantRegrowS));
     growWeed(dt);
+    growTankDeco(dt);
     for (const f of S.fish.slice()) {
       const sp = D().SPECIES_BY_ID[f.sp];
       const inPredTank = sp.pred && (f.tank || 0) > 0 && f.g >= 1;
@@ -382,5 +465,18 @@ PQ.economy = (function () {
     E.emit('hud');
   }
 
-  return { setBg, fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel, rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, moodOf, moodMult, avgMood, overgrownLevel, ensureWeed, growWeed, weedCover: weedFill, weedFill, removeWeed, clickFish, biteFish, killFish, simStep, hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, assignTank };
+  return {
+    // Kennzahlen und Darstellung
+    setBg, fishInc, sellValue, totalInc, feedCost, mainCount, shinyOn, fancyOn, dispName, dmgLevel,
+    // Packs und Fische
+    rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, duelBite,
+    clickFish, biteFish, killFish, assignTank,
+    // Becken-Deko (Pflanzen, Muscheln)
+    tankDecoList, tankDecoCount, buyTankDeco, removeTankDeco, trimTankDeco, growTankDeco,
+    // Laune und Bewuchs
+    moodOf, moodMult, avgMood, overgrownLevel,
+    ensureWeed, growWeed, weedFill, removeWeed,
+    // Items und Takt
+    hasItem, buyItem, tankCap, itemMult, placeDeco, removeDeco, simStep,
+  };
 })();

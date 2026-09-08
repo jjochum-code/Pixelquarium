@@ -21,7 +21,7 @@ PQ.state = (function () {
   function fresh() {
     return {
       coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
-      feeds: [], weed: [], weedT: 0, seenVer: C.GAME_VERSION, lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, dex: {}, tankNames: {},
+      feeds: [], weed: [], weedT: 0, tankDeco: {}, seenVer: C.GAME_VERSION, lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, dex: {}, tankNames: {},
     };
   }
 
@@ -72,6 +72,20 @@ PQ.state = (function () {
     6: (sv) => ({ ...sv, tankNames: sv.tankNames || {}, v: 7 }), // v6 -> v7: benennbare Spezialbecken
     8: (sv) => ({ ...sv, weed: [], weedT: 0, v: 9 }), // v8 -> v9: Wasserlinsen vermehren sich
     9: (sv) => ({ ...sv, seenVer: sv.seenVer || null, v: 10 }), // v9 -> v10: "Was ist neu"-Fenster
+    11: (sv) => ({ ...sv, tankDeco: sv.tankDeco || {}, v: 12 }), // v11 -> v12: Becken-Deko
+    12: (sv) => { // v12 -> v13: Becken-Deko als Einzelstücke mit Position und Wuchs
+      const out = {};
+      for (const tank of Object.keys(sv.tankDeco || {})) {
+        out[tank] = {};
+        for (const id of Object.keys(sv.tankDeco[tank])) {
+          const n = sv.tankDeco[tank][id];
+          if (!n) continue;
+          out[tank][id] = [];
+          for (let i = 0; i < n; i++) out[tank][id].push({ x: 0.18 + (i + 0.5) / n * 0.64, g: 1, sd: i * 37 + 11 });
+        }
+      }
+      return { ...sv, tankDeco: out, v: 13 };
+    },
     10: (sv) => { // v10 -> v11: der Wasserfilter steht jetzt sichtbar im Becken
       const decoPos = sv.decoPos || {};
       const it = C.ITEMS.find((x) => x.id === 'filter');
@@ -99,7 +113,7 @@ PQ.state = (function () {
   // ---- Speichern / Laden ----
   function serialize() {
     return {
-      v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants, feeds: S.feeds, weed: S.weed, weedT: S.weedT, seenVer: S.seenVer,
+      v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants, feeds: S.feeds, weed: S.weed, weedT: S.weedT, tankDeco: S.tankDeco, seenVer: S.seenVer,
       lang: S.lang, palette: S.palette, sound: S.sound, swimAnim: S.swimAnim, waterFx: S.waterFx, bg: S.bg, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, dex: S.dex, tankNames: S.tankNames,
       uid, last: Date.now(),
     };
@@ -117,7 +131,7 @@ PQ.state = (function () {
       coins: sv.coins,
       fish: sv.fish.filter((f) => window.PQ_DATA.SPECIES_BY_ID[f.sp]),
       plants: sv.plants, feeds: Array.isArray(sv.feeds) ? sv.feeds : [],
-      weed: Array.isArray(sv.weed) ? sv.weed : [], weedT: sv.weedT || 0, seenVer: sv.seenVer || null, lang: sv.lang, palette: sv.palette,
+      weed: Array.isArray(sv.weed) ? sv.weed : [], weedT: sv.weedT || 0, tankDeco: sv.tankDeco || {}, seenVer: sv.seenVer || null, lang: sv.lang, palette: sv.palette,
       sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' ? 'reef' : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, dex: sv.dex || {}, tankNames: sv.tankNames || {},
     });
     applyOfflineProgress(sv.last);
@@ -132,6 +146,7 @@ PQ.state = (function () {
     const dtP = Math.min((Date.now() - last) / 1000, EC.plantOfflineCapS);
     S.plants = S.plants.map((g) => Math.min(1, g + dtP / EC.plantRegrowS));
     PQ.economy.growWeed(dtP); // Wasserlinsen vermehren sich auch offline
+    PQ.economy.growTankDeco(dtP); // Becken-Pflanzen wachsen offline weiter
     if (!S.fish.length) return;
     const dt = Math.min((Date.now() - last) / 1000, EC.offlineCapS);
     S.fish.forEach((f) => { f.g = Math.min(1, f.g + dt / (D.SPECIES_BY_ID[f.sp].grow * EC.growScale)); });
