@@ -660,6 +660,8 @@ PQ.ui = (function () {
     $('set-waterfx').checked = S.waterFx !== false;
     $('l-topbar').textContent = t('showTopbar');
     $('set-topbar').checked = !!S.showTopbar;
+    $('l-exporthint').textContent = t('exportHintOpt');
+    $('set-exporthint').checked = S.exportHint !== false;
     $('l-screensaver').textContent = t('screensaver');
     $('set-screensaver').checked = !!S.screensaver;
     $('set-export').textContent = t('export');
@@ -675,8 +677,25 @@ PQ.ui = (function () {
     if (PQ.renderer && PQ.renderer.canvas) PQ.renderer.resize();
   }
 
+  // Export-Erinnerung: erscheint, wenn der letzte Export (bzw. das letzte
+  // Wegklicken) länger als C.EXPORT_HINT_MS her ist. Abschaltbar in den Optionen.
+  function updateExportHint() {
+    const since = Math.max(S.exportAt || 0, S.exportNagAt || 0);
+    const show = S.exportHint !== false && Date.now() - since > PQ.config.EXPORT_HINT_MS;
+    $('export-hint').classList.toggle('hidden', !show);
+    if (!show) return;
+    $('export-hint-text').textContent = t('exportHint');
+    $('export-hint-btn').textContent = t('exportNow');
+    $('export-hint-close').title = t('later');
+  }
+  function doExport() {
+    PQ.state.exportSave();
+    updateExportHint();
+  }
+
   function refreshAll() { // nach Sprachwechsel / Import
     applyTopbar();
+    updateExportHint();
     updateSettings();
     updateHUD();
     if (session.selId) {
@@ -778,7 +797,17 @@ PQ.ui = (function () {
       PQ.screensaver.apply();
       E.emit('sfx', 'blip');
     });
-    $('set-export').onclick = () => PQ.state.exportSave();
+    $('set-export').onclick = doExport;
+    $('set-exporthint').addEventListener('change', (e) => {
+      S.exportHint = e.target.checked;
+      PQ.state.save();
+      updateExportHint();
+      E.emit('sfx', 'blip');
+    });
+    $('export-hint-btn').onclick = doExport;
+    $('export-hint-close').onclick = () => { S.exportNagAt = Date.now(); PQ.state.save(); updateExportHint(); };
+    updateExportHint();
+    setInterval(updateExportHint, 30000);
     $('set-import').onclick = () => $('import-file').click();
     $('import-file').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];

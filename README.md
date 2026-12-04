@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.8.9.1** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.8.9.2** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 ### 🎮 [Direkt im Browser spielen → jjochum-code.github.io/Pixelquarium](https://jjochum-code.github.io/Pixelquarium/)
 

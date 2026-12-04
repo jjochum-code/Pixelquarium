@@ -4,17 +4,19 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.8.9.1',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.8.9.2',  // siehe CHANGELOG.md
   // "Was ist neu"-Fenster: erscheint einmal, wenn ein Spielstand zum ersten Mal
   // mit dieser Spielversion geöffnet wird (State-Feld S.seenVer).
   RELEASE_NOTES: {
-    version: '0.8.9.1',
+    version: '0.8.9.2',
     de: [
+      'Export-Erinnerung: ist der letzte Export älter als etwa 2 Stunden, erinnert ein Hinweis oben im Becken daran — in den Optionen abschaltbar',
       'Mehr Platz fürs Becken: die Menüleiste blendet sich aus und erscheint, sobald die Maus an den oberen Rand fährt',
       'In den Optionen lässt sich die Menüleiste mit „Menüleiste immer anzeigen“ dauerhaft einblenden',
       'Behoben: das Becken war nach dem Laden teils ein Stück zu niedrig',
     ],
     en: [
+      'Export reminder: if your last export is older than about 2 hours, a note at the top of the tank reminds you — can be turned off in the options',
       'More room for the tank: the menu bar hides and slides in when the mouse reaches the top edge',
       'Tick “Always show menu bar” in the options to keep it visible',
       'Fixed: the tank was sometimes a little too short after loading',
@@ -22,6 +24,7 @@ PQ.config = {
   },
 
   SAVE_KEY: 'pixelquarium.save',
+  EXPORT_HINT_MS: 2 * 3600 * 1000, // Export-Erinnerung, wenn der letzte Export (oder das Wegklicken) älter ist
   SAVE_VERSION: 13,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,

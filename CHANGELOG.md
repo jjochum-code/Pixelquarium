@@ -3,6 +3,11 @@
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
 Save-Format-Versionen (v1–v13) sind unabhängig davon und werden beim Laden automatisch migriert.
 
+## [0.8.9.2] — 2026-12-04
+
+### Hinzugefügt
+- 💾 **Export-Erinnerung**: liegt der letzte Export länger als ~2 Stunden zurück, erscheint oben im Becken (direkt unter der Menüleiste) ein Hinweis, dass der Spielstand nur im Browser liegt und ohne Export verloren gehen kann — mit Knopf „Jetzt exportieren“ und X für „später“ (meldet sich nach 2 Stunden wieder). In den Optionen abschaltbar (`S.exportHint`, `S.exportAt`, `S.exportNagAt`, Intervall `config.EXPORT_HINT_MS`); ein Import zählt als aktueller Export
+
 ## [0.8.9.1] — 2026-12-04
 
 ### Geändert
