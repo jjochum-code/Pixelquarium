@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
 Save-Format-Versionen (v1–v13) sind unabhängig davon und werden beim Laden automatisch migriert.
 
+## [0.8.9.1] — 2026-12-04
+
+### Geändert
+- 🫥 **Menüleiste blendet sich aus**: standardmäßig steckt sie oben außerhalb des Bildes und fährt ein, sobald die Maus den oberen Rand berührt — das Becken nutzt die volle Fensterhöhe. In den Optionen lässt sie sich mit „Menüleiste immer anzeigen“ dauerhaft einblenden (`S.showTopbar`, kein neues Save-Format nötig)
+
+### Behoben
+- 🖼️ Canvas passt sich auch an Höhenänderungen an (vorher nur an die Breite): nach dem Laden der Schrift war das Becken teils bis zu ~60 px zu niedrig
+
 ## [0.8.9] — 2026-09-08
 
 ### Hinzugefügt

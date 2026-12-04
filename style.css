@@ -3,7 +3,24 @@
 html, body { margin: 0; height: 100%; background: #0d1330; overflow: hidden; }
 body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2ff; }
 
-#app { display: flex; flex-direction: column; height: 100vh; }
+#app { display: flex; flex-direction: column; height: 100vh; position: relative; }
+
+/* Menüleiste automatisch ausblenden (Standard): die Leiste liegt über dem
+   Becken statt darüber, steckt oben außerhalb des Bildes und fährt ein,
+   sobald die Maus den oberen Rand berührt. Beim Verlassen kurz verzögert
+   wieder einfahren, damit sie nicht beim leichten Abrutschen verschwindet. */
+#topbar-hot { display: none; }
+#app.autohide #topbar-hot {
+  display: block; position: absolute; top: 0; left: 0; right: 0; height: 8px; z-index: 16;
+}
+#app.autohide #topbar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 15;
+  transform: translateY(-100%); transition: transform 0.2s ease 0.5s;
+  box-shadow: 0 4px 12px rgba(4, 7, 20, 0.6);
+}
+#app.autohide #topbar-hot:hover + #topbar,
+#app.autohide #topbar:hover,
+#app.autohide #topbar:focus-within { transform: none; transition-delay: 0s; }
 
 /* top bar */
 #topbar {

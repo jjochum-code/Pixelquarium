@@ -1299,7 +1299,10 @@ PQ.renderer = (function () {
   let lastT = performance.now();
   function tick(now) {
     requestAnimationFrame(tick);
-    if (cv.width !== cv.parentElement.clientWidth) resize();
+    // Breite und Höhe prüfen: die Menüleiste kann nach dem Laden der Schrift
+    // umbrechen oder ein-/ausgeblendet werden und ändert dann die Beckenhöhe.
+    const pe = cv.parentElement;
+    if (cv.width !== pe.clientWidth || cv.height !== pe.clientHeight) resize();
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     const w = cv.width, h = cv.height;

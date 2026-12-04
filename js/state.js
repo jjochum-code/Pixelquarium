@@ -21,7 +21,7 @@ PQ.state = (function () {
   function fresh() {
     return {
       coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
-      feeds: [], weed: [], weedT: 0, tankDeco: {}, seenVer: C.GAME_VERSION, lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, dex: {}, tankNames: {},
+      feeds: [], weed: [], weedT: 0, tankDeco: {}, seenVer: C.GAME_VERSION, lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, showTopbar: false, dex: {}, tankNames: {},
     };
   }
 
@@ -114,7 +114,7 @@ PQ.state = (function () {
   function serialize() {
     return {
       v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants, feeds: S.feeds, weed: S.weed, weedT: S.weedT, tankDeco: S.tankDeco, seenVer: S.seenVer,
-      lang: S.lang, palette: S.palette, sound: S.sound, swimAnim: S.swimAnim, waterFx: S.waterFx, bg: S.bg, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, dex: S.dex, tankNames: S.tankNames,
+      lang: S.lang, palette: S.palette, sound: S.sound, swimAnim: S.swimAnim, waterFx: S.waterFx, bg: S.bg, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, showTopbar: S.showTopbar, dex: S.dex, tankNames: S.tankNames,
       uid, last: Date.now(),
     };
   }
@@ -132,7 +132,7 @@ PQ.state = (function () {
       fish: sv.fish.filter((f) => window.PQ_DATA.SPECIES_BY_ID[f.sp]),
       plants: sv.plants, feeds: Array.isArray(sv.feeds) ? sv.feeds : [],
       weed: Array.isArray(sv.weed) ? sv.weed : [], weedT: sv.weedT || 0, tankDeco: sv.tankDeco || {}, seenVer: sv.seenVer || null, lang: sv.lang, palette: sv.palette,
-      sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' ? 'reef' : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, dex: sv.dex || {}, tankNames: sv.tankNames || {},
+      sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' ? 'reef' : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, showTopbar: sv.showTopbar === true, dex: sv.dex || {}, tankNames: sv.tankNames || {},
     });
     applyOfflineProgress(sv.last);
     return true;
@@ -184,7 +184,7 @@ PQ.state = (function () {
     uid = 1;
     session.selId = null;
     session.confirmReset = false;
-    Object.assign(S, fresh(), { lang: S.lang, palette: S.palette, sound: S.sound, screensaver: S.screensaver, dex: S.dex });
+    Object.assign(S, fresh(), { lang: S.lang, palette: S.palette, sound: S.sound, screensaver: S.screensaver, showTopbar: S.showTopbar, dex: S.dex });
   }
 
   function nextId() { return 'f' + (uid++); }

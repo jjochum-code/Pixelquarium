@@ -658,6 +658,8 @@ PQ.ui = (function () {
     $('set-swimanim').checked = S.swimAnim !== false;
     $('l-waterfx').textContent = t('waterFx');
     $('set-waterfx').checked = S.waterFx !== false;
+    $('l-topbar').textContent = t('showTopbar');
+    $('set-topbar').checked = !!S.showTopbar;
     $('l-screensaver').textContent = t('screensaver');
     $('set-screensaver').checked = !!S.screensaver;
     $('set-export').textContent = t('export');
@@ -665,7 +667,16 @@ PQ.ui = (function () {
     $('set-reset').textContent = session.confirmReset ? t('confirm') : t('reset');
     $('set-close').textContent = t('close');
   }
+  // Menüleiste: standardmäßig ausgeblendet (fährt am oberen Rand ein),
+  // per Einstellung dauerhaft sichtbar. Die Beckenhöhe ändert sich dabei,
+  // also das Canvas neu vermessen.
+  function applyTopbar() {
+    $('app').classList.toggle('autohide', !S.showTopbar);
+    if (PQ.renderer && PQ.renderer.canvas) PQ.renderer.resize();
+  }
+
   function refreshAll() { // nach Sprachwechsel / Import
+    applyTopbar();
     updateSettings();
     updateHUD();
     if (session.selId) {
@@ -692,6 +703,7 @@ PQ.ui = (function () {
     E.on('offline', (earned) => setTimeout(() => toast(t('offline') + fmt(earned)), 600));
 
     // Topbar
+    applyTopbar();
     $('btn-shop').onclick = openShop;
     $('btn-fishlist').onclick = openFishList;
     $('btn-dex').onclick = openDex;
@@ -752,6 +764,12 @@ PQ.ui = (function () {
     $('set-waterfx').addEventListener('change', (e) => {
       S.waterFx = e.target.checked;
       PQ.state.save();
+      E.emit('sfx', 'blip');
+    });
+    $('set-topbar').addEventListener('change', (e) => {
+      S.showTopbar = e.target.checked;
+      PQ.state.save();
+      applyTopbar();
       E.emit('sfx', 'blip');
     });
     $('set-screensaver').addEventListener('change', (e) => {

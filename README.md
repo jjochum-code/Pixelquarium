@@ -1,6 +1,10 @@
 # 🐟 Pixelquarium
 
-**Version 0.8.9** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.8.9.1** — siehe [CHANGELOG.md](CHANGELOG.md)
+
+### 🎮 [Direkt im Browser spielen → jjochum-code.github.io/Pixelquarium](https://jjochum-code.github.io/Pixelquarium/)
+
+*Play it right in your browser — no download needed.*
 
 Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — läuft komplett im Browser, **ohne Webserver, ohne Build-Schritt, ohne Abhängigkeiten**. Einfach `index.html` öffnen und losspielen. Aber Vorsicht beim Pack-Kauf: nicht jeder niedliche Jungfisch bleibt harmlos …
 
