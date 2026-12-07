@@ -10,15 +10,15 @@ PQ.config = {
   RELEASE_NOTES: {
     version: '0.9.0',
     de: [
-      '🦐 Garnelen! Mit neuen Fischen und Gegenständen schleichen sich manchmal Garnelen-Eier ins Aquarium — ein erstes Gelege liegt schon bereit',
-      '🥚 Nach etwa 3 Minuten schlüpfen winzige Babys — die Fische finden sie lecker! Klick die Babys schnell an, um sie ins neue Aufzuchtbecken zu retten (Füttern lenkt die Fische ab)',
+      '🦐 Garnelen! Mit neuen Fischen und Gegenständen schleichen sich manchmal Garnelen-Eier ins Aquarium — ein erstes Gelege mit 1–3 Eiern liegt schon bereit (Eier bleiben, wo sie sind)',
+      '🥚 Nach etwa 3 Minuten schlüpfen winzige Babys, die sich ständig in Pflanzen und Deko verstecken — draußen finden die Fische sie lecker! Klick die Babys schnell an, um sie ins neue Aufzuchtbecken zu retten (Füttern lenkt die Fische ab)',
       '🍼 Neuer Tab „Aufzucht“: dort wachsen die Garnelen in Ruhe heran; ausgewachsen dürfen sie zurück ins Aquarium und verdienen Münzen',
       '💕 Ein ausgewachsenes Weibchen und ein Männchen im Aquarium bekommen Nachwuchs — das Weibchen trägt die Eier und legt sie im Aquarium ab',
       '🎨 Elf Farbformen von Kirschrot bis Violett, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität — alles wird an den Nachwuchs vererbt',
     ],
     en: [
-      '🦐 Shrimp! New fish and items sometimes bring shrimp eggs into the aquarium — a first clutch is already waiting',
-      '🥚 After about 3 minutes tiny babies hatch — and the fish find them tasty! Click the babies quickly to rescue them into the new nursery (feeding distracts the fish)',
+      '🦐 Shrimp! New fish and items sometimes bring shrimp eggs into the aquarium — a first clutch of 1–3 eggs is already waiting (eggs stay where they are)',
+      '🥚 After about 3 minutes tiny babies hatch and keep hiding in plants and decorations — out in the open the fish find them tasty! Click the babies quickly to rescue them into the new nursery (feeding distracts the fish)',
       '🍼 New “Nursery” tab: shrimp grow up there in peace; once adult they may return to the aquarium and earn coins',
       '💕 An adult female and a male in the aquarium have babies — the female carries the eggs and lays them in the aquarium',
       '🎨 Eleven color forms from cherry to violet, two-tone crossbreeds, patterns, glitter and color intensity — all passed on to the offspring',
@@ -135,6 +135,7 @@ PQ.config = {
     eggChanceFish: 0.1,    // Chance auf ein Gelege je neuem Fisch aus einem Pack
     eggChanceItem: 0.3,    // … je gekauftem Item, das ins Aquarium kommt
     wildClutch: [2, 4],    // Eier in einem eingeschleppten Gelege
+    introClutch: [1, 3],   // Eier im Start-Gelege, das jeder Spielstand einmal bekommt (v0.9)
     bredClutch: [3, 6],    // Eier in einem selbst gezogenen Gelege
     hatchS: 180,           // Sekunden bis zum Schlüpfen
     hatchHoldS: 20,        // offline/Tab im Hintergrund: bleiben so kurz vor dem Schlüpfen stehen
@@ -145,6 +146,8 @@ PQ.config = {
     chaseS: [4, 7],        // so lange verfolgt ein Fisch ein Baby, dann gibt er auf
     flipR: 52,             // kommt ein Fisch näher, schnellt das Baby rückwärts davon
     flipCdS: [1.6, 3.2],   // Erholung zwischen zwei Fluchtsprüngen
+    hideS: [4, 11],        // Jungtiere verstecken sich so lange in Pflanzen, Deko und Moos …
+    outS: [2.5, 6],        // … und wagen sich dann so lange heraus (versteckt = für Fische unsichtbar)
     unseenEatPerS: 1 / 30, // Fressrate je Baby, wenn das Aquarium gerade nicht gezeichnet wird
     growS: 900,            // Sekunden vom Schlupf bis ausgewachsen (ohne Futter/Boost)
     pelletGrowth: 0.04,    // Wachstum je gefressenem Pellet

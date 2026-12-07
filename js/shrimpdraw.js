@@ -209,29 +209,40 @@ PQ.shrimpdraw = (function () {
   const dataUrl = (s, k) => stillCanvas(s, k).toDataURL();
 
   // Pixel pro Rasterpunkt: Babys sind winzig, Ausgewachsene gut sichtbar
-  const scaleOf = (s, base) => base * (0.48 + 0.52 * Math.min(1, s.g));
+  const scaleOf = (s, base) => base * (0.28 + 0.72 * Math.min(1, s.g)); // frisch geschlüpft: winzig
 
   // Alle Garnelen eines Ortes bewegen und zeichnen; füllt die Trefferflächen
-  function drawGroup(c, env, loc, pellets) {
-    const list = (S.shrimp || []).filter((s) => s.loc === loc);
-    // erst bewegen, dann von hinten nach vorn (Babys vorn) zeichnen
+  // Alle Garnelen eines Ortes bewegen; liefert die Liste fürs Zeichnen und
+  // füllt die Trefferflächen (auch Versteckte bleiben anklickbar)
+  function stepGroup(env, loc, pellets) {
     const items = [];
-    for (const s of list) {
+    for (const s of (S.shrimp || [])) {
+      if (s.loc !== loc) continue;
       const k = scaleOf(s, env.base);
       const a = SS.update(s, { ...env, loc, pellets });
       a.w = W * k * 0.82; a.h = H * k * 0.7;
       items.push({ s, a, k });
     }
-    items.sort((p, q) => q.k - p.k);
-    const rects = [];
+    items.sort((p, q) => q.k - p.k); // Große hinten, Babys vorn
+    ssim.rects = items.map(({ s, a }) => {
+      // Babys sind winzig: großzügige Trefferfläche, damit man sie erwischt
+      const hw = Math.max(a.w, 34), hh = Math.max(a.h, 28);
+      return { id: s.id, loc, x: a.x - hw / 2, y: a.y - a.h / 2 - hh / 2, w: hw, h: hh };
+    });
+    return items;
+  }
+  // Zeichnen: hidden = true malt nur die Versteckten (hinter Pflanzen/Deko),
+  // sonst nur die Sichtbaren
+  function paintGroup(c, env, items, hidden) {
     for (const { s, a, k } of items) {
-      // Babys in Gefahr: zarter, pulsierender Schimmer — hilft beim Finden
-      if (loc === 'main' && s.g < 1) {
+      if (!!a.hidden !== hidden) continue;
+      // Babys in Gefahr (draußen im Aquarium): zarter, pulsierender Schimmer
+      if (!hidden && s.loc === 'main' && s.g < 1) {
         const pulse = 0.5 + 0.5 * Math.sin(env.tsec * 5 + a.leg);
-        c.strokeStyle = 'rgba(255,170,215,' + (0.25 + 0.3 * pulse).toFixed(3) + ')';
-        c.lineWidth = 2;
+        c.strokeStyle = 'rgba(255,170,215,' + (0.2 + 0.25 * pulse).toFixed(3) + ')';
+        c.lineWidth = 1.5;
         c.beginPath();
-        c.ellipse(a.x, a.y - a.h / 2, a.w * 0.75 + 4 + pulse * 3, a.h * 0.75 + 4 + pulse * 2, 0, 0, Math.PI * 2);
+        c.ellipse(a.x, a.y - a.h / 2, a.w * 0.7 + 4 + pulse * 2, a.h * 0.7 + 4 + pulse * 2, 0, 0, Math.PI * 2);
         c.stroke();
       }
       c.save();
@@ -251,11 +262,7 @@ PQ.shrimpdraw = (function () {
         c.strokeRect(a.x - a.w / 2 - 4, a.y - a.h - 6, a.w + 8, a.h + 9);
         c.setLineDash([]);
       }
-      // Babys sind winzig: großzügige Trefferfläche, damit man sie erwischt
-      const hw = Math.max(a.w, 34), hh = Math.max(a.h, 28);
-      rects.push({ id: s.id, loc, x: a.x - hw / 2, y: a.y - a.h / 2 - hh / 2, w: hw, h: hh });
     }
-    return rects;
   }
 
   // ---- Gelege am Boden ----
@@ -294,15 +301,31 @@ PQ.shrimpdraw = (function () {
     }
   }
 
-  // ---- Layer im Aquarium (vor den Fischen) ----
-  function drawMain(c, env) {
+  // ---- Layer im Aquarium ----
+  // Verstecke: Pflanzen, Boden-Deko und Becken-Deko (Trefferflächen des letzten Frames)
+  function mainHides(env) {
+    const out = [];
+    for (const r of FS.sim.plantRects) if (r.y + r.h > env.sandY - 30) out.push(r.x + r.w / 2);
+    for (const r of FS.sim.decoRects) out.push(r.x + r.w / 2);
+    for (const r of FS.sim.tankDecoRects) if (r.tank === 0) out.push(r.x + r.w / 2);
+    return out;
+  }
+  let mainItems = [];
+  // 'shrimphide' (vor der Deko): bewegen + Versteckte HINTER Pflanzen und Deko malen
+  function drawMainHidden(c, env) {
     ssim.mainAt = Date.now();
     ssim.mainW = env.w;
     c.imageSmoothingEnabled = false;
-    drawEggs(c, env);
     if (FS.sim.pellets.some((p) => p.gone)) FS.sim.pellets = FS.sim.pellets.filter((p) => !p.gone);
     const pellets = FS.sim.pellets.filter((p) => !(p.tank > 0));
-    ssim.rects = drawGroup(c, { ...env, x0: 0, base: 2, maxAlt: env.sandY * 0.45 }, 'main', pellets);
+    mainItems = stepGroup({ ...env, x0: 0, base: 2, maxAlt: env.sandY * 0.45, hides: mainHides(env) }, 'main', pellets);
+    paintGroup(c, env, mainItems, true);
+  }
+  // 'shrimp' (vor den Fischen): Gelege und alle, die gerade draußen sind
+  function drawMain(c, env) {
+    c.imageSmoothingEnabled = false;
+    drawEggs(c, env);
+    paintGroup(c, env, mainItems, false);
   }
 
   // ---- Aufzuchtbecken (eigene Ansicht) ----
@@ -341,15 +364,17 @@ PQ.shrimpdraw = (function () {
     }
     c.fillStyle = s3;
     for (let sx = x0; sx < x0 + tw - 8; sx += 11) { const j = (sx * 7919) % 11; c.fillRect(sx + (j % 4), sandY + 5 + (j % 3) * 5, 3, 3); }
-    drawNurseryDeco(c, x0, y0, tw, th, sandY, tsec, pastel);
+    drawNurseryDeco(c, x0, y0, tw, th, sandY, tsec, pastel, 'back');
+    const items = stepGroup({ ...env, x0, w: tw, sandY, base: 2.6 * Math.max(1, Math.min(1.4, th / 560)), maxAlt: th * 0.5, hides: ssim.nursery.hides || [] }, 'nursery', ssim.pellets);
+    paintGroup(c, env, items, true);               // Versteckte: hinter Moos und Röhrchen
+    drawNurseryDeco(c, x0, y0, tw, th, sandY, tsec, pastel, 'front');
     // Futter
     SS.updatePellets(dt, sandY);
     for (const p of ssim.pellets) {
       c.fillStyle = '#8a5a2b'; c.fillRect(p.x, p.y, 4, 4);
       c.fillStyle = '#b07a3e'; c.fillRect(p.x, p.y, 2, 2);
     }
-    // Garnelen — im Aufzuchtbecken etwas größer gezeigt
-    ssim.rects = drawGroup(c, { ...env, x0, w: tw, sandY, base: 2.6 * Math.max(1, Math.min(1.4, th / 560)), maxAlt: th * 0.5 }, 'nursery', ssim.pellets);
+    paintGroup(c, env, items, false);              // alle, die gerade draußen sind
     // Blasen aus dem Schwammfilter
     const nb = ssim.nursery;
     if (Math.random() < dt * 7) nBubbles.push({ x: nb.bubbleX - 3 + Math.random() * 6, y: nb.bubbleY, r: 1 + Math.random() * 2, vy: 40 + Math.random() * 30 });
@@ -386,9 +411,10 @@ PQ.shrimpdraw = (function () {
 
   // Stängelpflanzen im Hintergrund, Schwammfilter, Javamoos, Seemandelbaumblatt,
   // Kiesel und ein Keramikröhrchen — alles mit der Beckenhöhe mitskaliert (u)
-  function drawNurseryDeco(c, x0, y0, tw, th, sandY, tsec, pastel) {
+  function drawNurseryDeco(c, x0, y0, tw, th, sandY, tsec, pastel, part) {
     const u = Math.max(0.8, Math.min(1.7, th / 520));
     const R = (v) => Math.round(v);
+    if (part === 'front') { drawNurseryFront(c, x0, tw, sandY, tsec, pastel, u, R); return; }
     // Stängelpflanzen (dunkler, weiter hinten)
     const stem = pastel ? ['#7fae95', '#6b9a82', '#93c2a8'] : ['#1f6b45', '#175636', '#2a8556'];
     const plants = [[0.14, 0.52], [0.2, 0.38], [0.41, 0.6], [0.55, 0.44], [0.69, 0.56], [0.93, 0.5], [0.97, 0.34]];
@@ -434,10 +460,15 @@ PQ.shrimpdraw = (function () {
       c.fillStyle = 'rgba(255,255,255,0.25)';
       c.fillRect(R(px) + 1, sandY - R(pw * 0.5) + 2, R(pw * 0.4), 1);
     }
+  }
+  // Vordergrund: Moos, Blatt und Röhrchen — dahinter verstecken sich die Jungen
+  function drawNurseryFront(c, x0, tw, sandY, tsec, pastel, u, R) {
+    const hides = [];
     // Javamoos-Polster
     const moss = pastel ? ['#8fc59c', '#76ad84', '#a9d8b4'] : ['#2f8a4c', '#1f6a37', '#4fb36a'];
     for (const [mx, mw0, mh0] of [[0.29, 110, 34], [0.6, 140, 44], [0.84, 96, 30]]) {
       const cx = x0 + tw * mx, mw = R(mw0 * u), mh = mh0 * u;
+      hides.push(cx - mw * 0.2, cx + mw * 0.2);
       for (let i = 0; i < mw; i += 3) {
         const env = Math.sin(Math.PI * i / mw);
         const hh = 4 + (0.55 + 0.45 * Math.abs(Math.sin(i * 0.37 + mx * 10))) * mh * env;
@@ -460,6 +491,8 @@ PQ.shrimpdraw = (function () {
     for (let i = -ll + 10; i <= ll - 10; i += 12) { c.fillRect(R(lx + i), ly - R(lh * 0.6), 1, R(lh * 0.55)); c.fillRect(R(lx + i + 3), ly + 1, 1, R(lh * 0.55)); }
     // Keramikröhrchen zum Verstecken
     const tx = x0 + tw * 0.73, tl = R(70 * u), tr = R(24 * u);
+    hides.push(tx + tl / 2);
+    ssim.nursery.hides = hides;
     c.fillStyle = pastel ? '#e7b9a2' : '#b86a4a';
     c.fillRect(tx, sandY - tr, tl, tr);
     c.fillStyle = pastel ? '#f3d2c2' : '#d68a68';
@@ -472,6 +505,7 @@ PQ.shrimpdraw = (function () {
   }
 
   // Layer und Ansicht anmelden
+  PQ.renderer.registerLayer('shrimphide', drawMainHidden, 'deco');
   PQ.renderer.registerLayer('shrimp', drawMain, 'fish');
   PQ.renderer.registerView('shrimp', drawNursery);
 

@@ -107,6 +107,39 @@ PQ.shrimpsim = (function () {
     else { a.mode = 'idle'; a.mt = rand(1, 3); }
   }
 
+  // Verstecken: Jungtiere huschen ständig zur nächsten Deckung (Pflanzen, Deko,
+  // Moos — env.hides = x-Positionen), bleiben dort eine Weile unsichtbar für die
+  // Fische und wagen sich dann kurz heraus. Liefert true, solange sie gerade
+  // ins Versteck laufen oder darin sitzen.
+  function updateCover(a, env, dt) {
+    a.hidden = false;
+    const hides = env.hides;
+    if (!hides || !hides.length) { a.cover = null; return false; }
+    if (!a.cover) { a.cover = 'seek'; a.spot = null; }
+    if (a.mode === 'flip') return false;
+    if (a.cover === 'out') {
+      a.ct -= dt;
+      if (a.ct > 0) return false;
+      a.cover = 'seek'; a.spot = null;
+    }
+    if (a.cover === 'seek') {
+      if (a.spot === null) {
+        let best = hides[0];
+        for (const hx of hides) if (Math.abs(hx - a.x) < Math.abs(best - a.x)) best = hx;
+        a.spot = best + rand(-8, 8);
+      }
+      const dx = a.spot - a.x;
+      if (Math.abs(dx) < 5 && a.alt < 2) { a.cover = 'in'; a.ct = rand(SC.hideS[0], SC.hideS[1]); }
+      else { a.mode = 'walk'; a.mt = 1; a.face = dx > 0 ? 1 : -1; return true; }
+    }
+    // 'in': still im Versteck sitzen und an Moos/Pflanze zupfen
+    a.hidden = true;
+    a.mode = 'graze'; a.mt = 1;
+    a.ct -= dt;
+    if (a.ct <= 0) { a.cover = 'out'; a.ct = rand(SC.outS[0], SC.outS[1]); a.mode = 'walk'; a.mt = rand(1.5, 3); a.face = Math.random() < 0.5 ? -1 : 1; a.hidden = false; }
+    return a.cover === 'in';
+  }
+
   // Ein Schritt für eine Garnele. env = { x0, w, sandY, dt, tsec, loc, maxAlt }
   function update(s, env) {
     const a = ensureAnim(s, env);
@@ -114,9 +147,10 @@ PQ.shrimpsim = (function () {
     const baby = s.g < 1;
     const sz = 0.4 + 0.6 * s.g;
     a.ant += dt * (2.2 + a.tempo);
+    const covering = baby ? updateCover(a, env, dt) : false;
 
     // Babys im Aquarium: nahe Fische lösen den Fluchtsprung aus (rückwärts!)
-    if (env.loc === 'main' && baby) {
+    if (env.loc === 'main' && baby && !a.hidden) {
       a.flipCd -= dt;
       const fish = a.flipCd <= 0 ? nearestFish(a) : null;
       if (fish) {
@@ -126,11 +160,12 @@ PQ.shrimpsim = (function () {
         a.flip = 0.45; a.mode = 'flip'; a.mt = 0.6;
         a.flipCd = rand(SC.flipCdS[0], SC.flipCdS[1]);
         a.pel = null;
+        if (a.cover) { a.cover = 'seek'; a.spot = null; } // nach dem Schreck: ab ins Versteck
       }
     }
 
     // Futter: liegende Pellets anlaufen und daran zupfen
-    if (a.mode !== 'flip' && a.mode !== 'hop') {
+    if (!covering && a.mode !== 'flip' && a.mode !== 'hop') {
       if (a.pel && (a.pel.gone || env.pellets.indexOf(a.pel) < 0)) a.pel = null;
       if (!a.pel && Math.random() < dt * 1.5) a.pel = nearestPellet(a, env.pellets, env);
       if (a.pel) {
@@ -149,10 +184,10 @@ PQ.shrimpsim = (function () {
     }
 
     a.mt -= dt;
-    if (a.mt <= 0) { a.flip = 0; nextMode(a, baby); }
+    if (a.mt <= 0 && !covering) { a.flip = 0; nextMode(a, baby); }
 
-    // Bewegung je Modus
-    const speed = (baby ? 20 : 13) * a.tempo * (0.7 + 0.3 * sz);
+    // Bewegung je Modus (zum Versteck huschen sie doppelt so schnell)
+    const speed = (baby ? 20 : 13) * a.tempo * (0.7 + 0.3 * sz) * (a.cover === 'seek' ? 2 : 1);
     if (a.mode === 'walk') {
       a.vx += (a.face * speed - a.vx) * Math.min(1, dt * 4);
       a.leg += dt * 14 * a.tempo;
@@ -204,7 +239,7 @@ PQ.shrimpsim = (function () {
     for (const s of S.shrimp || []) {
       if (s.loc !== 'main' || s.g >= 1 || now - (s.hb || 0) < SC.graceS * 1000) continue;
       const a = sim.anim.get(s.id);
-      if (a) out.push({ id: s.id, x: a.x, y: a.y - a.h / 2 });
+      if (a && !a.hidden) out.push({ id: s.id, x: a.x, y: a.y - a.h / 2 }); // Versteckte sehen die Fische nicht
     }
     return out;
   }
@@ -212,7 +247,7 @@ PQ.shrimpsim = (function () {
     const s = (S.shrimp || []).find((x) => x.id === id);
     if (!s || s.loc !== 'main' || s.g >= 1) return null;
     const a = sim.anim.get(id);
-    return a ? { id, x: a.x, y: a.y - a.h / 2 } : null;
+    return a && !a.hidden ? { id, x: a.x, y: a.y - a.h / 2 } : null;
   }
   // Wurde das Aquarium in der letzten Sekunde gezeichnet?
   const mainSeen = () => Date.now() - sim.mainAt < 1200;

@@ -153,8 +153,8 @@ PQ.shrimp = (function () {
     return cl;
   }
   // eingeschlepptes Gelege: beide Eltern sind unbekannte Wildtiere
-  function addWildClutch(x) {
-    return addClutch(x === undefined ? rand(0.1, 0.9) : x, wildGenes(), wildGenes(), randInt(SC.wildClutch), 'wild');
+  function addWildClutch(x, n) {
+    return addClutch(x === undefined ? rand(0.1, 0.9) : x, wildGenes(), wildGenes(), n || randInt(SC.wildClutch), 'wild');
   }
 
   // Blinde Passagiere: mit neuen Fischen und Items kommen manchmal Eier mit
@@ -166,7 +166,7 @@ PQ.shrimp = (function () {
   function ensureIntro() {
     if (S.shrimpIntro || !mainFishCount()) return false;
     S.shrimpIntro = true;
-    if (!addWildClutch()) return false;
+    if (!addWildClutch(undefined, randInt(SC.introClutch))) return false;
     setTimeout(() => E.emit('toast', t('shrimpIntro')), 900);
     PQ.state.save();
     return true;
