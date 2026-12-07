@@ -7,8 +7,9 @@ Save-Format-Versionen (v1–v14) sind unabhängig davon und werden beim Laden au
 
 ### Hinzugefügt
 - 🦐 **Garnelen** (Save v14, neue Module `js/shrimp.js`, `js/shrimpsim.js`, `js/shrimpdraw.js`, Tunables in `config.SHRIMP`)
-  - **Blinde Passagiere**: je neuem Fisch aus einem Pack (10 %) und je Item, das ins Aquarium kommt (30 %), kann ein Gelege mit 2–4 Eiern eingeschleppt werden. Jeder Spielstand bekommt einmalig ein Einführungs-Gelege
+  - **Blinde Passagiere**: je neuem Fisch aus einem Pack (10 %) und je Item, das ins Aquarium kommt (30 %), kann ein Gelege mit 2–4 Eiern eingeschleppt werden. Jeder Spielstand bekommt mit diesem Release einmalig ein Start-Gelege mit 1–3 Eiern (`SHRIMP.introClutch`). Eier lassen sich nicht bewegen — nur die geschlüpften Garnelen
   - **Schlüpfen**: nach 3 Minuten — Vorwarnung kurz vorher, die Eier wackeln und bekommen Äuglein. Eier schlüpfen nur, solange jemand zusieht (offline/Tab im Hintergrund bleiben sie kurz vorher stehen)
+  - **Verstecken**: frisch Geschlüpfte sind winzig und huschen ständig in Deckung — hinter Pflanzen, Boden- und Becken-Deko (im Aufzuchtbecken: Moos und Röhrchen). Versteckt sehen die Fische sie nicht; nach `SHRIMP.hideS` wagen sie sich für `outS` heraus, nach einem Schreck flüchten sie sofort zurück
   - **Gefahr**: die winzigen Babys werden von den Fischen gejagt (Sichtweite, Verfolgung, Schonfrist nach dem Schlupf). Babys wehren sich mit dem typischen Rückwärts-Fluchtsprung; Futter lenkt die Fische ab. Ein pulsierender Schimmer und der blinkende Tab „Aufzucht“ zeigen bedrohte Babys
   - **Retten**: ein Klick auf ein Baby setzt es ins neue **Aufzuchtbecken** (eigener Tab, 12 Plätze, Schwammfilter, Javamoos, Seemandelbaumblatt, Röhrchen). Dort wachsen die Garnelen in ~15 Minuten heran, Füttern beschleunigt
   - **Zucht**: ausgewachsen dürfen sie zurück ins Aquarium und verdienen Münzen. Ein Weibchen mit einem Männchen im Aquarium trägt nach der Paarung (Herzchen!) Eier unterm Schwanz und legt sie dort ab — der Kreislauf beginnt neu
