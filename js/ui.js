@@ -44,18 +44,27 @@ PQ.ui = (function () {
     $('btn-settings').textContent = t('settings');
     $('tab-main').textContent = t('tabMain');
     $('tab-pred').textContent = t('tabPred');
-    $('tab-main').classList.toggle('active', session.view !== 'pred');
+    $('tab-main').classList.toggle('active', !session.view || session.view === 'main');
     $('tab-pred').classList.toggle('active', session.view === 'pred');
+    // Garnelen-Tab: blinkt, solange Babys im Aquarium in Gefahr sind
+    const SH = PQ.shrimp;
+    const danger = SH.list().some((x) => SH.vulnerable(x));
+    $('tab-shrimp').textContent = '🦐 ' + t('tabShrimp') + (danger ? ' !' : '');
+    $('tab-shrimp').classList.toggle('active', session.view === 'shrimp');
+    $('tab-shrimp').classList.toggle('alert', danger);
+    $('tab-shrimp').title = t('tabShrimpTip');
     document.documentElement.lang = PQ.i18n.lang();
   }
 
   // ---------- Toast ----------
+  let pendingToast = null; // während das Reveal-Fenster offen ist, wartet ein Hinweis
   function toast(msg) {
+    if (!$('reveal-modal').classList.contains('hidden')) { pendingToast = msg; return; }
     clearTimeout(toastTo);
     const el = $('toast');
     el.textContent = msg;
     el.classList.remove('hidden');
-    toastTo = setTimeout(() => el.classList.add('hidden'), 2800);
+    toastTo = setTimeout(() => el.classList.add('hidden'), Math.max(2800, String(msg).length * 55)); // lange Hinweise länger zeigen
   }
 
   // ---------- Modals ----------
@@ -237,6 +246,7 @@ PQ.ui = (function () {
 
   // ---------- Fisch-Detail-Panel ----------
   function openSel(f) {
+    closeShrimp();
     session.selId = f.id;
     const sp = D().SPECIES_BY_ID[f.sp];
     const rar = D().RARITY_BY_ID[sp.rarity];
@@ -309,6 +319,100 @@ PQ.ui = (function () {
   function closeSel() {
     session.selId = null;
     $('sel-panel').classList.add('hidden');
+  }
+
+  // ---------- Garnelen-Panel ----------
+  const SHR = () => PQ.shrimp;
+  const fmtTime = (sec) => { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+  function openShrimp(s) {
+    closeSel();
+    session.shrimpSel = s.id;
+    $('sh-name').value = SHR().dispName(s);
+    $('l-sh-color').textContent = t('shColor');
+    $('l-sh-grade').textContent = t('shGrade');
+    $('l-sh-genes').textContent = t('shGenes');
+    $('l-sh-growth').textContent = t('growth');
+    $('l-sh-loc').textContent = t('shLoc');
+    $('l-sh-inc').textContent = t('income');
+    $('l-sh-breed').textContent = t('shBreed');
+    updateShrimp(true);
+    $('shrimp-panel').classList.remove('hidden');
+  }
+  let shImgKey = '';
+  function updateShrimp(force) {
+    const SH = SHR();
+    const s = SH.find(session.shrimpSel);
+    if (!s) { closeShrimp(); return; }
+    // Bild nur neu malen, wenn sich etwas Sichtbares geändert hat
+    const key = s.id + '|' + Math.round(s.g * 20) + '|' + (s.br > 0) + '|' + S.palette;
+    if (force || key !== shImgKey) {
+      shImgKey = key;
+      const img = document.createElement('img');
+      img.src = PQ.shrimpdraw.dataUrl(s, 5);
+      img.alt = '';
+      $('sh-img').innerHTML = '';
+      $('sh-img').appendChild(img);
+    }
+    const badges = $('sh-badges');
+    badges.innerHTML = '';
+    if (SH.sexKnown(s)) badges.appendChild(badge(s.sx === 'm' ? '♂ ' + t('shMale') : '♀ ' + t('shFemale'), null, s.sx === 'm' ? 'male' : 'female'));
+    else badges.appendChild(badge('? ' + t('shSexUnknown'), '#9fb4e8'));
+    if (s.gl) badges.appendChild(badge('✦ ' + t('shGlitter'), null, 'glitter'));
+    if (s.pt) badges.appendChild(badge(t(SH.PATTERNS[s.pt].key), '#d8e6ff'));
+    badges.appendChild(badge(t('shGen') + ' ' + (s.gen || 0), '#c8f0d8'));
+    $('sh-color').textContent = SH.morphName(s);
+    $('sh-grade').textContent = t(SH.gradeKey(s.q)) + ' (' + Math.round(s.q * 100) + ' %)';
+    $('sh-genes').textContent = SH.allelesText(s);
+    $('sh-grow').textContent = s.g >= 1 ? t('adult') : Math.floor(s.g * 100) + '%';
+    $('sh-growbar').style.width = Math.floor(Math.min(1, s.g) * 100) + '%';
+    $('sh-loc').textContent = s.loc === 'main' ? t('aquarium') : t('nursery');
+    $('sh-inc').textContent = s.loc === 'main' && s.g >= 1 ? fmtInc(SH.shrimpInc(s)) : '—';
+    const bs = SH.breedState(s);
+    $('sh-breed-row').classList.toggle('hidden', !bs);
+    if (bs) $('sh-breed').textContent = t(bs.key) + (bs.s ? ' ' + fmtTime(bs.s) : '');
+    // Hinweis + Umsetz-Knopf je nach Ort und Alter
+    const mv = $('sh-move');
+    mv.disabled = false;
+    let hint;
+    if (s.loc === 'nursery') {
+      if (s.g >= 1) { mv.textContent = t('shToMain'); hint = t('shHintAdultNursery'); }
+      else { mv.textContent = t('shTooSmallBtn'); mv.disabled = true; hint = t('shHintGrowing'); }
+    } else if (s.g < 1) { mv.textContent = t('shRescueBtn'); hint = t('shHintDanger'); }
+    else { mv.textContent = t('shToNursery'); hint = s.sx === 'm' ? t('shHintMale') : t('shHintFemale'); }
+    $('sh-hint').textContent = hint;
+    $('sh-sell').textContent = t('sellFor') + ' ' + fmt(SH.sellValue(s));
+  }
+  function closeShrimp() {
+    session.shrimpSel = null;
+    $('shrimp-panel').classList.add('hidden');
+  }
+  // Klick auf Garnelen/Gelege im Aquarium bzw. im Aufzuchtbecken
+  function shrimpClick(x, y, loc) {
+    const SS = PQ.shrimpsim, SH = SHR();
+    const hit = SS.shrimpAt(x, y);
+    if (hit && hit.loc === loc) {
+      const s = SH.find(hit.id);
+      if (!s) return false;
+      if (SH.vulnerable(s)) { // Baby in Gefahr: sofort retten
+        E.emit('fx', { x, y: y - 12, txt: '✓', t: 1, pink: true });
+        if (!SH.rescue(s.id)) openShrimp(s);
+        else if (session.shrimpSel === s.id) updateShrimp(true);
+        return true;
+      }
+      openShrimp(s);
+      E.emit('sfx', 'blip');
+      return true;
+    }
+    if (loc === 'main') {
+      const eg = SS.eggAt(x, y);
+      if (eg) {
+        const cl = SH.eggs().find((c) => c.id === eg.id);
+        if (cl) toast(t('eggInfo')(fmtTime(cl.t), cl.n));
+        E.emit('sfx', 'blip');
+        return true;
+      }
+    }
+    return false;
   }
 
   // ---------- Tank-Klicks & Deko-Drag ----------
@@ -419,6 +523,16 @@ PQ.ui = (function () {
     if (suppressClick) return;
     const p = canvasPt(e);
     const x = p.x, y = p.y;
+    // Aufzuchtbecken: Garnele anklicken öffnet ihr Panel, sonst hüpfen sie erschrocken
+    if (session.view === 'shrimp') {
+      if (shrimpClick(x, y, 'nursery')) return;
+      PQ.shrimpsim.startle(x, y, 'nursery');
+      closeShrimp();
+      E.emit('sfx', 'bubble');
+      return;
+    }
+    // Aquarium: Garnelenbabys und Gelege haben Vorrang (sie sind winzig)
+    if (session.view !== 'pred' && shrimpClick(x, y, 'main')) return;
     // Spezialbecken: Klick auf die Kopfzeile öffnet das Umbenennen
     if (session.view === 'pred') {
       const cell = FS.sim.predCells.find((cl) => x >= cl.x0 && x <= cl.x0 + cl.w && y >= cl.y0 && y <= cl.y0 + 26);
@@ -466,6 +580,8 @@ PQ.ui = (function () {
     }
     FS.spawnBubbles(x, y, 3);
     closeSel();
+    closeShrimp();
+    if (session.view !== 'pred') PQ.shrimpsim.startle(x, y, 'main');
     E.emit('sfx', 'bubble');
   }
 
@@ -694,6 +810,7 @@ PQ.ui = (function () {
   }
 
   function refreshAll() { // nach Sprachwechsel / Import
+    closeShrimp();
     applyTopbar();
     updateExportHint();
     updateSettings();
@@ -716,7 +833,7 @@ PQ.ui = (function () {
   // ---------- Verkabelung ----------
   function init() {
     // Events aus der Logik
-    E.on('hud', () => { updateHUD(); if (session.selId) updateSel(); });
+    E.on('hud', () => { updateHUD(); if (session.selId) updateSel(); if (session.shrimpSel) updateShrimp(); });
     E.on('toast', toast);
     E.on('reveal', showReveal);
     E.on('offline', (earned) => setTimeout(() => toast(t('offline') + fmt(earned)), 600));
@@ -732,11 +849,13 @@ PQ.ui = (function () {
       session.view = v;
       PQ.renderer.setView(v);
       closeSel();
+      closeShrimp();
       updateHUD();
       E.emit('sfx', 'blip');
     };
     $('tab-main').onclick = () => setViewTab('main');
     $('tab-pred').onclick = () => setViewTab('pred');
+    $('tab-shrimp').onclick = () => setViewTab('shrimp');
     $('btn-settings').onclick = () => { updateSettings(); openModal('settings-modal'); E.emit('sfx', 'blip'); };
 
     // Tank
@@ -760,9 +879,27 @@ PQ.ui = (function () {
       if (!eco.assignTank(f.id, parseInt(e.target.value, 10))) e.target.value = String(f.tank || 0);
     });
 
+    // Garnelen-Panel
+    $('sh-close').onclick = closeShrimp;
+    $('sh-name').addEventListener('input', (e) => {
+      const s = PQ.shrimp.find(session.shrimpSel);
+      if (s) { s.nm = e.target.value; PQ.state.save(); }
+    });
+    $('sh-move').onclick = () => {
+      const s = PQ.shrimp.find(session.shrimpSel);
+      if (!s) return;
+      const ok = PQ.shrimp.vulnerable(s) ? PQ.shrimp.rescue(s.id) : PQ.shrimp.move(s.id, s.loc === 'main' ? 'nursery' : 'main');
+      if (ok) closeShrimp();
+    };
+    $('sh-sell').onclick = () => { if (session.shrimpSel && PQ.shrimp.sell(session.shrimpSel)) closeShrimp(); };
+
     // Modals
     $('shop-close').onclick = () => closeModal('shop-modal');
-    $('reveal-close').onclick = () => { closeModal('reveal-modal'); E.emit('sfx', 'blip'); };
+    $('reveal-close').onclick = () => {
+      closeModal('reveal-modal');
+      E.emit('sfx', 'blip');
+      if (pendingToast) { const m = pendingToast; pendingToast = null; toast(m); }
+    };
     $('shop-modal').addEventListener('click', (e) => { if (e.target === $('shop-modal')) closeModal('shop-modal'); });
     $('settings-modal').addEventListener('click', (e) => { if (e.target === $('settings-modal')) closeModal('settings-modal'); });
 

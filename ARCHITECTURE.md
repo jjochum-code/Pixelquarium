@@ -16,7 +16,10 @@ Abhängigkeits-Reihenfolge in `index.html` geladen werden.
 | `js/sound.js` | `PQ.sound` | WebAudio; Sounds als Daten-Registry `SOUNDS` |
 | `js/economy.js` | `PQ.economy` | Spielregeln: Einkommen, Verkauf, Packs, Füttern, Klick-Bonus, Sim-Step |
 | `js/fishsim.js` | `PQ.fishsim` | Verhalten & Physik: Fischbewegung, Pellets, Blasen, FX, Hit-Tests — zeichnet nichts |
-| `js/renderer.js` | `PQ.renderer` | Canvas-Loop mit **Layer-System** (`registerLayer`) |
+| `js/shrimp.js` | `PQ.shrimp` | Garnelen-Regeln: Farbformen & Erbgang, Gelege, Schlupf, Retten, Wachstum, Zucht, Einkommen — kein DOM |
+| `js/shrimpsim.js` | `PQ.shrimpsim` | Garnelen-Bewegung (Laufen, Grasen, Paddeln, Fluchtsprung), Futter im Aufzuchtbecken, Hit-Tests |
+| `js/shrimpdraw.js` | `PQ.shrimpdraw` | Garnelen-Sprites, Gelege, Layer `shrimp` im Aquarium und die Ansicht `shrimp` (Aufzuchtbecken) |
+| `js/renderer.js` | `PQ.renderer` | Canvas-Loop mit **Layer-System** (`registerLayer`) und eigenen Ansichten (`registerView`) |
 | `js/ui.js` | `PQ.ui` | Einziger DOM-Zugriff: HUD, Modals, Shop, Detail-Panel, Optionen |
 | `js/screensaver.js` | `PQ.screensaver` | Screensaver-Schutz: zufällige Blasen (1–2 min) + Wake Lock |
 | `js/main.js` | — | Boot: load → ui.init → renderer.start → Timer |
@@ -31,7 +34,8 @@ renderer-Loop ──► liest S + fishsim.sim, zeichnet Layer für Layer
 ```
 
 Events (siehe Kopf von `js/events.js`): `sfx`, `toast`, `hud`, `reveal`,
-`fish-removed`, `fx`, `feed`, `offline`, `anim-reset`.
+`fish-removed`, `fx`, `feed`, `offline`, `anim-reset`, `item-bought`,
+`shrimp-hatched`, `shrimp-moved`, `shrimp-removed`, `shrimp-mated`.
 
 ## Erweiterungs-Rezepte
 
@@ -146,6 +150,20 @@ Bestehende Module müssen nicht angefasst werden.
   `x0/y0/tank` pro Zelle); `fishsim.updateFish` ist über `env.tank` scoped.
   `fancy`-Arten (Siam. Kampffisch) werden ab `PRED_TANKS.fancyG` prachtvoll
   (`economy.fancyOn`: Glitzern + `fancyIncMult`).
+
+- **Garnelen**: `S.shrimp` (Feld-Legende im Kopf von `js/shrimp.js`) und
+  `S.shrimpEggs` (Gelege; Save v14). Eingeschleppt über die Events `reveal`
+  (je Fisch `SHRIMP.eggChanceFish`) und `item-bought` (`eggChanceItem`);
+  `S.shrimpIntro` sorgt für ein garantiertes erstes Gelege. Gelege schlüpfen
+  nur sichtbar (offline/Hintergrund bei `hatchHoldS` angehalten). Babys
+  (`g < 1`, `loc 'main'`) jagt `fishsim.huntShrimp/chaseShrimp`; wird das
+  Aquarium nicht gezeichnet, frisst `shrimp.simStep` per Zufall
+  (`unseenEatPerS`). Klick rettet (`shrimp.rescue` → `loc 'nursery'`).
+  Erbgang: zwei Farb-Allele (`MORPHS`, `dom` entscheidet, gleich stark =
+  zweifarbig), Muster `pt`, Glitzer `gl`, Intensität `q` (Elternmittel +
+  `qDrift`). Zucht nur im Aquarium: Weibchen + Männchen → `mt` → `br`
+  (trägt) → Gelege an ihrer Position. Aufzuchtbecken = Renderer-Ansicht
+  `shrimp` (`renderer.registerView`), Tab `tab-shrimp`.
 
 ## Hinweis
 

@@ -28,6 +28,7 @@
     else PQ.ui.maybeShowNews(); // bekannter Spielstand: Neuerungen dieser Version zeigen
 
     setInterval(() => PQ.economy.simStep(), C.SIM_MS);
+    setInterval(() => PQ.shrimp.simStep(), C.SIM_MS); // Garnelen: Gelege, Wachstum, Zucht
     setInterval(() => PQ.state.save(), C.AUTOSAVE_MS);
     window.addEventListener('beforeunload', () => PQ.state.save());
   } catch (err) {
