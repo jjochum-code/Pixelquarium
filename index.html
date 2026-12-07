@@ -18,6 +18,7 @@
     <nav id="tabs">
       <button id="tab-main" class="tab active"></button>
       <button id="tab-pred" class="tab"></button>
+      <button id="tab-shrimp" class="tab"></button>
     </nav>
     <div class="stat coin"><span class="coin-icon"></span><span id="coins">0</span></div>
     <div class="stat" id="fishcount"></div>
@@ -46,6 +47,24 @@
       <div class="row"><span id="l-tank"></span><select id="sel-tank"></select></div>
       <div class="row"><span id="l-income"></span><span class="gold" id="sel-inc"></span></div>
       <button id="sel-sell" class="btn red"></button>
+    </div>
+
+    <div id="shrimp-panel" class="hidden">
+      <button id="sh-close">X</button>
+      <div id="sh-img"></div>
+      <input id="sh-name" maxlength="24">
+      <div id="sh-badges"></div>
+      <div class="row"><span id="l-sh-color"></span><span class="val" id="sh-color"></span></div>
+      <div class="row"><span id="l-sh-grade"></span><span class="val" id="sh-grade"></span></div>
+      <div class="row"><span id="l-sh-genes"></span><span class="val" id="sh-genes"></span></div>
+      <div class="row"><span id="l-sh-growth"></span><span class="val" id="sh-grow"></span></div>
+      <div class="bar"><div id="sh-growbar"></div></div>
+      <div class="row hidden" id="sh-breed-row"><span id="l-sh-breed"></span><span class="val" id="sh-breed"></span></div>
+      <div class="row"><span id="l-sh-loc"></span><span class="val" id="sh-loc"></span></div>
+      <div class="row"><span id="l-sh-inc"></span><span class="gold" id="sh-inc"></span></div>
+      <div id="sh-hint" class="hint"></div>
+      <button id="sh-move" class="btn green"></button>
+      <button id="sh-sell" class="btn red"></button>
     </div>
 
     <div id="toast" class="hidden"></div>
@@ -134,8 +153,11 @@
 <script src="js/sound.js"></script>
 <script src="js/economy.js"></script>
 <script src="js/fishsim.js"></script>
+<script src="js/shrimp.js"></script>
+<script src="js/shrimpsim.js"></script>
 <script src="js/backgrounds.js"></script>
 <script src="js/renderer.js"></script>
+<script src="js/shrimpdraw.js"></script>
 <script src="js/fishlore.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/screensaver.js"></script>
