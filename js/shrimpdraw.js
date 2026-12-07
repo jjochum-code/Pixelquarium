@@ -270,34 +270,55 @@ PQ.shrimpdraw = (function () {
     const ph = SH().pheno(cl.ma);
     return mix(hex(ph.main.col[1]), [255, 232, 150], 0.5);
   }
+  // Jedes Ei einzeln, gut sichtbar: durchscheinende Perle mit Glanzpunkt auf
+  // einem kleinen Mooskissen, dazu ein sanft pulsierender Schimmer. Kurz vor dem
+  // Schlupf wackeln sie und zeigen schwarze Äuglein.
   function drawEggs(c, env) {
     ssim.eggRects = [];
     for (const cl of S.shrimpEggs || []) {
-      const x = Math.round(cl.x * env.w), y = env.sandY - 3;
+      const x = Math.round(cl.x * env.w), base = env.sandY - 9;
       const col = eggColor(cl);
       const soon = cl.t <= SC.hatchWarnS;
-      const cnt = 8 + cl.n * 3;
-      let s = (parseInt(String(cl.id).replace(/\D/g, ''), 10) || 7) * 9301;
-      const rng = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-      // kleines Mooskissen als Unterlage
-      c.fillStyle = env.pastel ? '#8fc59c' : '#2f8a4c';
-      c.fillRect(x - 15, y - 1, 30, 4);
-      c.fillRect(x - 11, y - 3, 22, 3);
-      for (let i = 0; i < cnt; i++) {
-        const ang = rng() * Math.PI, rad = Math.sqrt(rng());
-        let ex = x + Math.cos(ang) * rad * 12 * (rng() < 0.5 ? -1 : 1);
-        let ey = y - 3 - Math.sin(ang) * rad * 8;
-        if (soon) { ex += Math.sin(env.tsec * 18 + i) * 0.8; ey += Math.cos(env.tsec * 15 + i * 2) * 0.6; }
-        c.fillStyle = css(mix(col, [90, 70, 30], 0.35));
-        c.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 4, 4);
-        c.fillStyle = css(col);
-        c.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 3, 3);
-        c.fillStyle = 'rgba(255,255,255,0.8)';
-        c.fillRect(Math.round(ex) - 1, Math.round(ey) - 1, 1, 1);
-        if (soon && i % 2 === 0) { c.fillStyle = '#1a1620'; c.fillRect(Math.round(ex) + 1, Math.round(ey), 1, 1); } // Äuglein!
+      const n = Math.min(cl.n, 8);
+      // Anordnung: kleine Pyramide (unten nebeneinander, darüber versetzt)
+      const pos = [];
+      const row0 = Math.min(n, 4);
+      for (let i = 0; i < n; i++) {
+        const row = i < row0 ? 0 : 1, idx = row ? i - row0 : i, cnt = row ? n - row0 : row0;
+        pos.push([x + (idx - (cnt - 1) / 2) * 9, base - row * 7]);
       }
-      if (soon && Math.random() < 0.04) FS.sim.fx.push({ x, y: y - 22, txt: '!', t: 0.8 });
-      ssim.eggRects.push({ id: cl.id, x: x - 20, y: y - 22, w: 40, h: 28 });
+      // Schimmer
+      const pulse = 0.5 + 0.5 * Math.sin(env.tsec * (soon ? 7 : 2.4) + cl.x * 20);
+      c.fillStyle = 'rgba(255,240,170,' + (0.1 + 0.14 * pulse).toFixed(3) + ')';
+      c.beginPath(); c.ellipse(x, base - 2, 10 + row0 * 5, 12, 0, 0, Math.PI * 2); c.fill();
+      // Mooskissen
+      const mw = 12 + row0 * 9;
+      c.fillStyle = env.pastel ? '#7fb98d' : '#257a40';
+      c.fillRect(x - mw / 2, base + 3, mw, 5);
+      c.fillStyle = env.pastel ? '#9fd2ac' : '#3da35c';
+      c.fillRect(x - mw / 2 + 3, base + 1, mw - 6, 3);
+      for (let i = 0; i < pos.length; i++) {
+        let [ex, ey] = pos[i];
+        if (soon) { ex += Math.round(Math.sin(env.tsec * 16 + i * 1.7) * 1); ey += Math.round(Math.cos(env.tsec * 13 + i) * 0.6); }
+        ex = Math.round(ex) - 3; ey = Math.round(ey) - 3;
+        c.fillStyle = css(mix(col, [80, 60, 30], 0.45));     // Kontur
+        c.fillRect(ex, ey - 1, 7, 9); c.fillRect(ex - 1, ey, 9, 7);
+        c.fillStyle = css(col, 0.95);                          // Ei
+        c.fillRect(ex, ey, 7, 7); c.fillRect(ex + 1, ey - 1, 5, 9);
+        c.fillStyle = css(mix(col, [255, 255, 255], 0.55));   // Licht
+        c.fillRect(ex + 1, ey + 1, 3, 2);
+        c.fillStyle = '#ffffff';
+        c.fillRect(ex + 1, ey, 2, 1);
+        if (soon) { // Äuglein des Babys schimmern durch
+          c.fillStyle = '#1a1620';
+          c.fillRect(ex + 4, ey + 3, 2, 2);
+        } else {
+          c.fillStyle = css(mix(col, [120, 90, 40], 0.3), 0.7); // Dotter
+          c.fillRect(ex + 3, ey + 4, 2, 2);
+        }
+      }
+      if (Math.random() < (soon ? 0.05 : 0.015)) FS.sim.fx.push({ x: x + (Math.random() - 0.5) * mw, y: base - 8, txt: soon ? '!' : '·', t: 0.8, spark: !soon });
+      ssim.eggRects.push({ id: cl.id, x: x - mw / 2 - 6, y: base - 22, w: mw + 12, h: 34 });
     }
   }
 
