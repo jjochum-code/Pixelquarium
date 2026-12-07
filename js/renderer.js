@@ -982,7 +982,9 @@ PQ.renderer = (function () {
     c.font = '20px VT323, monospace';
     c.textAlign = 'center';
     for (const fx of sim.fx) {
-      c.fillStyle = fx.spark ? 'rgba(255,255,255,' + Math.max(0, fx.t * 2) + ')' : 'rgba(255,217,74,' + Math.max(0, fx.t) + ')';
+      c.fillStyle = fx.spark ? 'rgba(255,255,255,' + Math.max(0, fx.t * 2) + ')'
+        : fx.pink ? 'rgba(255,128,190,' + Math.max(0, fx.t) + ')' // Herzchen der Garnelen
+          : 'rgba(255,217,74,' + Math.max(0, fx.t) + ')';
       c.fillText(fx.txt, fx.x, fx.y);
     }
   }
@@ -1294,8 +1296,12 @@ PQ.renderer = (function () {
   }
 
   // ---------- Loop ----------
-  let view = 'main'; // 'main' | 'pred'
+  let view = 'main'; // 'main' | 'pred' | eigene Ansichten (registerView)
   function setView(v) { view = v; }
+  // Weitere Ansichten (z.B. das Aufzuchtbecken aus js/shrimpdraw.js):
+  // registerView('name', drawFn) — drawFn(ctx, env) zeichnet das ganze Bild.
+  const views = {};
+  function registerView(name, draw) { views[name] = draw; }
   let lastT = performance.now();
   function tick(now) {
     requestAnimationFrame(tick);
@@ -1310,6 +1316,8 @@ PQ.renderer = (function () {
     const env = { w, h, sandY: h - 34, dt, tsec: now / 1000, pastel: S.palette === 'pastel', tank: 0 };
     if (view === 'main') {
       for (const layer of layers) layer.draw(ctx, env);
+    } else if (views[view]) {
+      views[view](ctx, env);
     } else {
       drawPredView(ctx, env);
     }
@@ -1320,5 +1328,7 @@ PQ.renderer = (function () {
     requestAnimationFrame(tick);
   }
 
-  return { start, resize, registerLayer, setView, view: () => view, width: () => cv.width, canvas: cv };
+  // helpers: einzelne Zeichenschritte für eigene Ansichten
+  const helpers = { drawFx, drawBubbles, drawSandFx };
+  return { start, resize, registerLayer, registerView, setView, view: () => view, width: () => cv.width, canvas: cv, helpers };
 })();

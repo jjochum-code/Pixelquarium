@@ -6,6 +6,7 @@ window.PQ = window.PQ || {};
 
 PQ.fishsim = (function () {
   const E = PQ.events, EC = PQ.config.ECON, PC = PQ.config.PRED, PT = PQ.config.PRED_TANKS, SW = PQ.config.SWIM;
+  const SHC = PQ.config.SHRIMP;
   const S = PQ.state.S;
   const D = () => window.PQ_DATA;
 
@@ -41,6 +42,7 @@ PQ.fishsim = (function () {
   // und die dortige Sandhöhe.
   function dropPellets() {
     const R = PQ.renderer;
+    if (R && R.view && R.view() === 'shrimp') return; // Aufzuchtbecken füttert js/shrimpsim.js
     const predView = R && R.view && R.view() === 'pred' && sim.predCells.length;
     if (!predView) {
       const w = R ? R.width() : 800;
@@ -332,6 +334,54 @@ PQ.fishsim = (function () {
     }
   }
 
+  // Garnelenbabys im Aquarium sind Leckerbissen: jeder Fisch hält ab und zu
+  // Ausschau, nimmt das nächste Baby in Sichtweite ins Visier und verfolgt es
+  // eine Weile. Futter lenkt ab (Pellets haben Vorrang) — ein Trick, um Zeit
+  // zum Retten zu gewinnen. Positionen liefert js/shrimpsim.js.
+  function huntShrimp(a, dt) {
+    const SS = PQ.shrimpsim;
+    if (!SS) return null;
+    if (a.shCd === undefined) a.shCd = rand(SHC.noticeS[0], SHC.noticeS[1] - SHC.noticeS[0]);
+    if (a.shId) {
+      a.shGo -= dt;
+      const tgt = SS.preyPos(a.shId);
+      if (tgt && a.shGo > 0) return tgt;
+      a.shId = null;
+      a.shCd = rand(SHC.noticeS[0], SHC.noticeS[1] - SHC.noticeS[0]);
+      return null;
+    }
+    a.shCd -= dt;
+    if (a.shCd > 0) return null;
+    let best = null, bestD2 = SHC.huntR * SHC.huntR;
+    for (const p of SS.prey()) {
+      const d2 = dist2(a.x, a.y, p.x, p.y);
+      if (d2 < bestD2) { bestD2 = d2; best = p; }
+    }
+    if (!best) { a.shCd = rand(1.5, 2); return null; }
+    a.shId = best.id;
+    a.shGo = rand(SHC.chaseS[0], SHC.chaseS[1] - SHC.chaseS[0]);
+    return best;
+  }
+  // Hinterher — mit dem Maul (vorn am Kopf) zuschnappen
+  function chaseShrimp(f, a, tgt, sp, dt) {
+    const dir = a.vx < 0 ? -1 : 1;
+    const scale = 4.6 * sp.size * (0.55 + 0.45 * f.g);
+    const sd = (D().SHAPE_DEF && D().SHAPE_DEF[sp.shape]) || { rx: 6, ry: 4 };
+    const mx = a.x + dir * sd.rx * scale * 0.8;
+    a.vx += Math.sign(tgt.x - mx) * 105 * dt;
+    a.vy += Math.sign(tgt.y - a.y) * 80 * dt;
+    a.vy = clamp(a.vy, -38, 38);
+    a.rest = 0;
+    if (Math.abs(tgt.x - mx) < 10 + 4 * sp.size && Math.abs(tgt.y - a.y) < sd.ry * scale * 0.7 + 6) {
+      a.shId = null;
+      a.shCd = rand(SHC.noticeS[0], SHC.noticeS[1] - SHC.noticeS[0]) * 1.5;
+      if (PQ.shrimp.eatBaby(tgt.id)) {
+        sim.fx.push({ x: tgt.x, y: tgt.y - 10, txt: '✗', t: 0.9 });
+        spawnBubbles(tgt.x, tgt.y, 3, { spread: 8, rMin: 1, rVar: 1.2 });
+      }
+    }
+  }
+
   // Ruhephasen: ab und zu dösen die Fische tief unten mit langsamem Schlag.
   function updateRest(a, dt, busy) {
     if (a.rest > 0) {
@@ -570,13 +620,21 @@ PQ.fishsim = (function () {
 
   // Größe berechnen und den Fisch im Tank halten
   // (oben bleibt Platz für die Wasseroberfläche)
-  function keepInsideTank(f, a, sp, env) {
+  // dive > 0: Fisch jagt am Boden (Garnelenbaby) — darf dann bis an den Sand,
+  // sonst hält ihn der Sprite-Rahmen etwas darüber. Danach gleitet er sanft
+  // zurück statt zu springen.
+  function keepInsideTank(f, a, sp, env, dive) {
     const x0 = env.x0 || 0, y0 = env.y0 || 0;
     const scale = 4.6 * sp.size * (0.55 + 0.45 * f.g);
     const fw = D().SPR_W * scale, fh = D().SPR_H * scale;
     if (a.x < x0 + fw / 2 + 6) { a.x = x0 + fw / 2 + 6; a.vx = Math.abs(a.vx); }
     if (a.x > x0 + env.w - fw / 2 - 6) { a.x = x0 + env.w - fw / 2 - 6; a.vx = -Math.abs(a.vx); }
-    a.y = clamp(a.y, y0 + fh / 2 + 18, env.sandY - fh / 2 - 4);
+    const sd = (D().SHAPE_DEF && D().SHAPE_DEF[sp.shape]) || { rx: 6, ry: 4 };
+    const floor = env.sandY - fh / 2 - 4;
+    const deep = env.sandY - sd.ry * scale - 2;
+    a.y = Math.max(a.y, y0 + fh / 2 + 18);
+    if (dive) a.y = Math.min(a.y, deep);
+    else if (a.y > floor) { a.y += (floor - a.y) * Math.min(1, 3 * (env.dt || 0.016)); a.vy = Math.min(a.vy, 0); }
     a.fh = fh; // gerenderte Höhe merken (u. a. für den Abstand zum Sand)
     return { fw, fh };
   }
@@ -595,7 +653,10 @@ PQ.fishsim = (function () {
     const pellet = adultPred ? null : findNearestPellet(a, tank);
     const rival = adultPred ? findRival(f, a, tank, dt) : null;
     const prey = rival || (adultPred ? findPrey(f, a, tank, dt) : null);
-    const busy = !!(pellet || prey);
+    // Garnelenbabys: nur im Aquarium, nicht für satte Räuber und Höhlenbewohner
+    const shrimpT = (!pellet && !prey && !adultPred && tank === 0 && !sp.cave) ? huntShrimp(a, dt) : null;
+    if (pellet || prey) a.shId = null; // Futter lenkt ab
+    const busy = !!(pellet || prey || shrimpT);
 
     a.panic = Math.max(0, a.panic - dt * 0.8);
     avoidPredators(f, a, sp, tank, dt);
@@ -616,6 +677,8 @@ PQ.fishsim = (function () {
       a.vy = clamp(a.vy, -40, 40);
       a.vy += (Math.random() - 0.5) * 34 * dt;
       a.rest = 0;
+    } else if (shrimpT) {
+      chaseShrimp(f, a, shrimpT, sp, dt);
     } else {
       wander(f, a, env, !!sp.pred && !adultPred);
     }
@@ -643,7 +706,7 @@ PQ.fishsim = (function () {
     a.y += Math.sin(tsec * a.wfreq + a.ph) * 7 * a.wobble * dt;
 
     eatPelletIfClose(f, a, pellet, sp);
-    const { fw, fh } = keepInsideTank(f, a, sp, env);
+    const { fw, fh } = keepInsideTank(f, a, sp, env, shrimpT ? dt : 0);
     return { a, fw, fh };
   }
 

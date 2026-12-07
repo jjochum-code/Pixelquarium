@@ -13,6 +13,11 @@
 //   'feed'         ()            Pellets spawnen
 //   'offline'      (earned)      Offline-Einnahmen beim Laden
 //   'anim-reset'   ()            Alle Animationszustände verwerfen (Import/Reset)
+//   'item-bought'  ({id,tank,x}) Item gekauft (kann Garnelen-Eier einschleppen)
+//   'shrimp-hatched' ({ids,x})   Gelege geschlüpft (Babys starten am Gelege)
+//   'shrimp-moved' (id)          Garnele umgesetzt (Aquarium <-> Aufzucht)
+//   'shrimp-removed' (id)        Garnele gefressen/verkauft
+//   'shrimp-mated' ({f,m})       Paarung im Aquarium (Herzchen)
 window.PQ = window.PQ || {};
 
 PQ.events = (function () {
