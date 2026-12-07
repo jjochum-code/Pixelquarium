@@ -7,6 +7,7 @@
 //   hp   Zustand 0..1             hu   Hunger-Sekunden (nur Raubfisch im Becken)
 //   lb   letzter Klick-Bonus      tank 0 = Haupttank, 1..6 = Spezialbecken
 //   rg   Rückentwicklung läuft (hungernder Raubfisch)
+// Garnelen leben in S.shrimp / S.shrimpEggs — Feld-Legende in js/shrimp.js.
 // Laune: kein Fischfeld — sie wird aus S.feeds (Fütterungszeitpunkte), dem
 // Pflanzenbewuchs und f.hp berechnet (js/economy.js: moodOf).
 //
@@ -22,6 +23,7 @@ PQ.state = (function () {
     return {
       coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
       feeds: [], weed: [], weedT: 0, tankDeco: {}, seenVer: C.GAME_VERSION, lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, showTopbar: false, exportHint: true, exportAt: Date.now(), exportNagAt: 0, dex: {}, tankNames: {},
+      shrimp: [], shrimpEggs: [], shrimpIntro: false,
     };
   }
 
@@ -94,6 +96,9 @@ PQ.state = (function () {
       }
       return { ...sv, decoPos, v: 11 };
     },
+    13: (sv) => ({ // v13 -> v14: Garnelen + Gelege; das Einführungs-Gelege kommt beim Laden
+      ...sv, shrimp: sv.shrimp || [], shrimpEggs: sv.shrimpEggs || [], shrimpIntro: false, v: 14,
+    }),
     7: (sv) => ({ // v7 -> v8: Laune — Fütterungszeitpunkte der letzten Stunden
       ...sv,
       feeds: sv.feeds || (sv.boostUntil ? [sv.boostUntil - C.ECON.boostMs] : []),
@@ -115,6 +120,7 @@ PQ.state = (function () {
     return {
       v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants, feeds: S.feeds, weed: S.weed, weedT: S.weedT, tankDeco: S.tankDeco, seenVer: S.seenVer,
       lang: S.lang, palette: S.palette, sound: S.sound, swimAnim: S.swimAnim, waterFx: S.waterFx, bg: S.bg, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, showTopbar: S.showTopbar, exportHint: S.exportHint, exportAt: S.exportAt, exportNagAt: S.exportNagAt, dex: S.dex, tankNames: S.tankNames,
+      shrimp: S.shrimp, shrimpEggs: S.shrimpEggs, shrimpIntro: S.shrimpIntro,
       uid, last: Date.now(),
     };
   }
@@ -133,8 +139,11 @@ PQ.state = (function () {
       plants: sv.plants, feeds: Array.isArray(sv.feeds) ? sv.feeds : [],
       weed: Array.isArray(sv.weed) ? sv.weed : [], weedT: sv.weedT || 0, tankDeco: sv.tankDeco || {}, seenVer: sv.seenVer || null, lang: sv.lang, palette: sv.palette,
       sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' ? 'reef' : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, showTopbar: sv.showTopbar === true, exportHint: sv.exportHint !== false, exportAt: sv.exportAt || Date.now(), exportNagAt: sv.exportNagAt || 0, dex: sv.dex || {}, tankNames: sv.tankNames || {},
+      shrimp: Array.isArray(sv.shrimp) ? sv.shrimp : [], shrimpEggs: Array.isArray(sv.shrimpEggs) ? sv.shrimpEggs : [],
+      shrimpIntro: sv.shrimpIntro === true,
     });
     applyOfflineProgress(sv.last);
+    if (PQ.shrimp) PQ.shrimp.afterLoad(); // nach dem Offline-Teil: neues Einführungs-Gelege startet frisch
     return true;
   }
 
@@ -147,6 +156,7 @@ PQ.state = (function () {
     S.plants = S.plants.map((g) => Math.min(1, g + dtP / EC.plantRegrowS));
     PQ.economy.growWeed(dtP); // Wasserlinsen vermehren sich auch offline
     PQ.economy.growTankDeco(dtP); // Becken-Pflanzen wachsen offline weiter
+    if (PQ.shrimp) PQ.shrimp.offline((Date.now() - last) / 1000); // Garnelen: Eier warten, Junge wachsen
     if (!S.fish.length) return;
     const dt = Math.min((Date.now() - last) / 1000, EC.offlineCapS);
     S.fish.forEach((f) => { f.g = Math.min(1, f.g + dt / (D.SPECIES_BY_ID[f.sp].grow * EC.growScale)); });

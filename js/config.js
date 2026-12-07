@@ -4,28 +4,30 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.8.9.2',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.9.0',  // siehe CHANGELOG.md
   // "Was ist neu"-Fenster: erscheint einmal, wenn ein Spielstand zum ersten Mal
   // mit dieser Spielversion geöffnet wird (State-Feld S.seenVer).
   RELEASE_NOTES: {
-    version: '0.8.9.2',
+    version: '0.9.0',
     de: [
-      'Export-Erinnerung: ist der letzte Export älter als etwa 2 Stunden, erinnert ein Hinweis oben im Becken daran — in den Optionen abschaltbar',
-      'Mehr Platz fürs Becken: die Menüleiste blendet sich aus und erscheint, sobald die Maus an den oberen Rand fährt',
-      'In den Optionen lässt sich die Menüleiste mit „Menüleiste immer anzeigen“ dauerhaft einblenden',
-      'Behoben: das Becken war nach dem Laden teils ein Stück zu niedrig',
+      '🦐 Garnelen! Mit neuen Fischen und Gegenständen schleichen sich manchmal Garnelen-Eier ins Aquarium — ein erstes Gelege liegt schon bereit',
+      '🥚 Nach etwa 3 Minuten schlüpfen winzige Babys — die Fische finden sie lecker! Klick die Babys schnell an, um sie ins neue Aufzuchtbecken zu retten (Füttern lenkt die Fische ab)',
+      '🍼 Neuer Tab „Aufzucht“: dort wachsen die Garnelen in Ruhe heran; ausgewachsen dürfen sie zurück ins Aquarium und verdienen Münzen',
+      '💕 Ein ausgewachsenes Weibchen und ein Männchen im Aquarium bekommen Nachwuchs — das Weibchen trägt die Eier und legt sie im Aquarium ab',
+      '🎨 Elf Farbformen von Kirschrot bis Violett, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität — alles wird an den Nachwuchs vererbt',
     ],
     en: [
-      'Export reminder: if your last export is older than about 2 hours, a note at the top of the tank reminds you — can be turned off in the options',
-      'More room for the tank: the menu bar hides and slides in when the mouse reaches the top edge',
-      'Tick “Always show menu bar” in the options to keep it visible',
-      'Fixed: the tank was sometimes a little too short after loading',
+      '🦐 Shrimp! New fish and items sometimes bring shrimp eggs into the aquarium — a first clutch is already waiting',
+      '🥚 After about 3 minutes tiny babies hatch — and the fish find them tasty! Click the babies quickly to rescue them into the new nursery (feeding distracts the fish)',
+      '🍼 New “Nursery” tab: shrimp grow up there in peace; once adult they may return to the aquarium and earn coins',
+      '💕 An adult female and a male in the aquarium have babies — the female carries the eggs and lays them in the aquarium',
+      '🎨 Eleven color forms from cherry to violet, two-tone crossbreeds, patterns, glitter and color intensity — all passed on to the offspring',
     ],
   },
 
   SAVE_KEY: 'pixelquarium.save',
   EXPORT_HINT_MS: 2 * 3600 * 1000, // Export-Erinnerung, wenn der letzte Export (oder das Wegklicken) älter ist
-  SAVE_VERSION: 13,
+  SAVE_VERSION: 14,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -120,6 +122,46 @@ PQ.config = {
     duelSizeEdge: 0.5,     // Größenvorteil: der größere Fisch teilt bis zu 50 % stärker aus
     duelAgility: 0.45,     // Ausgleich: der kleinere beißt bis zu 45 % häufiger …
     duelSpeedEdge: 0.35,   // … und schwimmt im Kampf bis zu 35 % wendiger
+  },
+
+  // Garnelen (js/shrimp.js = Regeln & Erbgang, js/shrimpsim.js = Bewegung,
+  // js/shrimpdraw.js = Zeichnen + Aufzuchtbecken-Ansicht).
+  // Ablauf: Mit jedem neuen Fisch/Item können Garnelen-Eier ins Aquarium
+  // kommen. Sie schlüpfen nach hatchS; die Babys werden von den Fischen gefressen,
+  // bis der Spieler sie anklickt und so ins Aufzuchtbecken rettet. Dort wachsen
+  // sie heran und dürfen ausgewachsen zurück ins Aquarium. Nur dort legen
+  // ausgewachsene Weibchen (mit einem Männchen im Becken) wieder Eier.
+  SHRIMP: {
+    eggChanceFish: 0.1,    // Chance auf ein Gelege je neuem Fisch aus einem Pack
+    eggChanceItem: 0.3,    // … je gekauftem Item, das ins Aquarium kommt
+    wildClutch: [2, 4],    // Eier in einem eingeschleppten Gelege
+    bredClutch: [3, 6],    // Eier in einem selbst gezogenen Gelege
+    hatchS: 180,           // Sekunden bis zum Schlüpfen
+    hatchHoldS: 20,        // offline/Tab im Hintergrund: bleiben so kurz vor dem Schlüpfen stehen
+    hatchWarnS: 25,        // Vorwarnung kurz vor dem Schlüpfen
+    graceS: 6,             // so lange bemerken die Fische frisch Geschlüpfte noch nicht
+    noticeS: [3, 11],      // je Fisch: Abstand, bis er wieder nach Babys Ausschau hält
+    huntR: 230,            // Sichtweite der Fische für Garnelenbabys (px)
+    chaseS: [4, 7],        // so lange verfolgt ein Fisch ein Baby, dann gibt er auf
+    flipR: 52,             // kommt ein Fisch näher, schnellt das Baby rückwärts davon
+    flipCdS: [1.6, 3.2],   // Erholung zwischen zwei Fluchtsprüngen
+    unseenEatPerS: 1 / 30, // Fressrate je Baby, wenn das Aquarium gerade nicht gezeichnet wird
+    growS: 900,            // Sekunden vom Schlupf bis ausgewachsen (ohne Futter/Boost)
+    pelletGrowth: 0.04,    // Wachstum je gefressenem Pellet
+    sexVisibleG: 0.6,      // ab diesem Wachstum erkennt man Männchen/Weibchen
+    nurseryCap: 12,        // Plätze im Aufzuchtbecken
+    maxShrimp: 40,         // Obergrenze aller Garnelen (inkl. Eier)
+    mateS: [30, 90],       // Weibchen + Männchen im Aquarium: so lange bis zur Paarung
+    carryS: 90,            // so lange trägt ein Weibchen die Eier unterm Schwanz
+    breedCdS: 480,         // Pause nach dem Ablegen, bevor sie wieder trägt
+    incBase: 0.03,         // Einkommen/s einer ausgewachsenen Wildfarben-Garnele (vor incomeScale)
+    sellBase: 40,          // Verkaufswert einer ausgewachsenen Wildfarben-Garnele (vor sellScale)
+    mutate: 0.03,          // Chance je Erbanlage, beim Nachwuchs in eine zufällige Farbe zu springen
+    patMutate: 0.05,       // Chance auf ein neues Muster beim Nachwuchs
+    glitterWild: 0.03,     // Glitzer bei eingeschleppten Garnelen
+    glitterInherit: 0.35,  // Glitzer, wenn ein Elternteil glitzert
+    glitterNew: 0.015,     // Glitzer als spontane Mutation
+    qDrift: [-0.1, 0.16],  // Farbintensität des Nachwuchses = Elternmittel + Zufall (leicht aufwärts)
   },
 
   // Schwimm-Animation & Verhalten (js/fishsim.js zieht daraus, Renderer nur Optik)

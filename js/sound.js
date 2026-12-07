@@ -15,6 +15,11 @@ PQ.sound = (function () {
     feed:   [{ f0: 300, f1: 200, dur: 0.10, vol: 0.05 },
              { f0: 420, f1: 300, dur: 0.14, vol: 0.04 }],
     deny:   [{ f0: 200, f1: 110, dur: 0.18, vol: 0.06, type: 'sawtooth' }],
+    // Garnelen: zartes Zirpen beim Schlupf, Glitzern beim Retten, dumpfes Schnappen
+    hatch:  [880, 1175, 988, 1319].map((f, i) => ({ f0: f, f1: f * 1.12, dur: 0.07, vol: 0.035, type: 'sine', delay: i * 70 })),
+    rescue: [{ f0: 660, f1: 1320, dur: 0.14, vol: 0.05, type: 'triangle' },
+             { f0: 990, f1: 1760, dur: 0.12, vol: 0.035, type: 'sine', delay: 90 }],
+    gulp:   [{ f0: 260, f1: 90, dur: 0.16, vol: 0.06, type: 'triangle' }],
     reveal: [523, 659, 784, 1047].map((f, i) => ({ f0: f, f1: f, dur: 0.14, vol: 0.05, delay: i * 90 })),
   };
 

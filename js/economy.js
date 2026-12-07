@@ -22,6 +22,8 @@ PQ.economy = (function () {
     S.coins -= it.price;
     S.items.push(id);
     if (it.defaultPos) placeDeco(id); // platzierbares Item direkt an Standardposition
+    // Was ins Aquarium gestellt wird, kann Garnelen-Eier einschleppen (js/shrimp.js)
+    if (it.defaultPos) E.emit('item-bought', { id, tank: 0, x: S.decoPos[id] ? S.decoPos[id].x : undefined });
     PQ.state.save();
     E.emit('hud');
     E.emit('sfx', 'coin');
@@ -179,7 +181,8 @@ PQ.economy = (function () {
   const fancyOn = (f) => !!D().SPECIES_BY_ID[f.sp].fancy && f.g >= C.PRED_TANKS.fancyG;
   const fishInc = (f) => D().SPECIES_BY_ID[f.sp].inc * (0.15 + 0.85 * f.g) * (shinyOn(f) ? EC.shinyIncMult : 1) * (fancyOn(f) ? C.PRED_TANKS.fancyIncMult : 1) * moodMult(f) * EC.incomeScale;
   const sellValue = (f) => Math.round(D().SPECIES_BY_ID[f.sp].sell * (0.25 + 0.75 * f.g) * EC.sellScale) * (shinyOn(f) ? EC.shinySellMult : 1);
-  const totalInc = () => S.fish.reduce((s, f) => s + fishInc(f), 0) * itemMult('incomeMult');
+  // Garnelen (js/shrimp.js) verdienen ausgewachsen im Aquarium mit
+  const totalInc = () => (S.fish.reduce((s, f) => s + fishInc(f), 0) + (PQ.shrimp ? PQ.shrimp.totalInc() : 0)) * itemMult('incomeMult');
   const feedCost = () => Math.max(EC.feedBase, EC.feedPerFish * S.fish.length);
   // Fische im Haupt-Aquarium (Spezialbecken-Bewohner zählen nicht mit)
   const mainCount = () => S.fish.filter((f) => !(f.tank > 0)).length;
@@ -260,7 +263,7 @@ PQ.economy = (function () {
     return true;
   }
   function feedAll() {
-    if (!S.fish.length) return;
+    if (!S.fish.length && !(S.shrimp && S.shrimp.length)) return;
     const cost = feedCost();
     if (S.coins < cost) { E.emit('toast', t('notEnough')); E.emit('sfx', 'deny'); return; }
     S.coins -= cost;
@@ -314,6 +317,7 @@ PQ.economy = (function () {
       g: it.grow ? 0.45 : 1,
       sd: Math.floor(Math.random() * 1e6),
     });
+    E.emit('item-bought', { id, tank, x: S.tankDeco[tank][id][S.tankDeco[tank][id].length - 1].x });
     PQ.state.save();
     E.emit('hud');
     E.emit('toast', t('item' + id[0].toUpperCase() + id.slice(1)) + t('bought'));
