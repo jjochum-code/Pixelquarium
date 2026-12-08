@@ -10,6 +10,7 @@ Save-Format-Versionen (v1–v15) sind unabhängig davon und werden beim Laden au
 - 🌿 **Zubehör kaufbar** (`SHRIMP.gear`, `S.shrimpGear`): Schwammfilter (+30 % Wachstum), Javamoos (+15 %, Verstecke), Stängelpflanzen (+10 %), Seemandelbaumblatt (+10 %), Keramikröhrchen (+5 %, Verstecke). Das leere Zuchtbecken hat nur Sand und Kiesel
 - 🥚 **Eier brauchen 2–3 Stunden** (`hatchS` jetzt ein Bereich, 7200–10800 s, je Gelege zufällig). Offline und im Hintergrund läuft die Zeit bis `hatchHoldS` vor dem Schlupf weiter — geschlüpft wird nur, wenn jemand zusieht
 - 🐢 **Wachstum deutlich langsamer**: `growS` 900 → 10800 s (3 h; mit allem Zubehör ~1 h 45 min), Pellets 0,04 → 0,005
+- 🦈 **Raubfische fressen Garnelen jeder Größe**: ausgewachsene Raubfische im Aquarium jagen auch ausgewachsene Garnelen (seltener als Jungfische nach Babys schauen, `SHRIMP.predNoticeMult`). Ausgewachsene Garnelen springen vor Raubfischen weg (`predFleeR`); ist das Aquarium nicht sichtbar oder offline, frisst ein Raubfisch per Zufall (`predEatPerS`)
 - Garnelenbabys in Gefahr lassen jetzt den Tab „Aquarium“ blinken
 - Migration: wer schon Garnelen im Aufzuchtbecken hat, bekommt das erste leere Spezialbecken samt Zubehör kostenlos umgebaut
 
