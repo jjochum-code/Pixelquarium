@@ -85,12 +85,13 @@ PQ.shrimpsim = (function () {
     return best;
   }
 
-  // Fische in der Nähe eines Babys (nur Aquarium)
-  function nearestFish(a) {
+  // Fische in der Nähe (nur Aquarium); predOnly: nur ausgewachsene Raubfische
+  function nearestFish(a, predOnly) {
     const FS = PQ.fishsim;
-    let best = null, bd = SC.flipR;
+    let best = null, bd = predOnly ? SC.predFleeR : SC.flipR;
     for (const f of S.fish) {
       if (f.tank > 0) continue;
+      if (predOnly && !PQ.shrimp.isPredFish(f)) continue;
       const fa = FS.sim.anim.get(f.id);
       if (!fa || fa.hidden) continue;
       const d = Math.hypot(fa.x - a.x, fa.y - (a.y - a.h / 2));
@@ -150,9 +151,10 @@ PQ.shrimpsim = (function () {
     const covering = baby ? updateCover(a, env, dt) : false;
 
     // Babys im Aquarium: nahe Fische lösen den Fluchtsprung aus (rückwärts!)
-    if (env.loc === 'main' && baby && !a.hidden) {
+    // Ausgewachsene fliehen nur vor Raubfischen
+    if (env.loc === 'main' && !a.hidden) {
       a.flipCd -= dt;
-      const fish = a.flipCd <= 0 ? nearestFish(a) : null;
+      const fish = a.flipCd <= 0 ? nearestFish(a, !baby) : null;
       if (fish) {
         a.face = fish.x >= a.x ? 1 : -1;      // zum Fisch schauen …
         a.vx = -a.face * rand(130, 170);      // … und mit dem Schwanz voran weg
@@ -234,18 +236,19 @@ PQ.shrimpsim = (function () {
 
   // ---- Schnittstellen für js/fishsim.js und js/shrimp.js ----
   // Babys, die Fische gerade jagen dürfen (Schonfrist nach dem Schlupf beachtet)
-  function prey() {
+  // byPred: Raubfische jagen auch ausgewachsene Garnelen
+  function prey(byPred) {
     const now = Date.now(), out = [];
     for (const s of S.shrimp || []) {
-      if (s.loc !== 'main' || s.g >= 1 || now - (s.hb || 0) < SC.graceS * 1000) continue;
+      if (!PQ.shrimp.edibleBy(s, byPred) || (s.g < 1 && now - (s.hb || 0) < SC.graceS * 1000)) continue;
       const a = sim.anim.get(s.id);
       if (a && !a.hidden) out.push({ id: s.id, x: a.x, y: a.y - a.h / 2 }); // Versteckte sehen die Fische nicht
     }
     return out;
   }
-  function preyPos(id) {
+  function preyPos(id, byPred) {
     const s = (S.shrimp || []).find((x) => x.id === id);
-    if (!s || s.loc !== 'main' || s.g >= 1) return null;
+    if (!s || !PQ.shrimp.edibleBy(s, byPred)) return null;
     const a = sim.anim.get(id);
     return a && !a.hidden ? { id, x: a.x, y: a.y - a.h / 2 } : null;
   }

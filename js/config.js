@@ -14,6 +14,7 @@ PQ.config = {
       '🌿 Zubehör fürs Zuchtbecken im Itemshop: Schwammfilter, Javamoos, Stängelpflanzen, Seemandelbaumblatt und Keramikröhrchen — jedes lässt die Garnelen schneller wachsen, Moos und Röhrchen bieten Verstecke',
       '🥚 Garnelen-Eier brauchen jetzt 2–3 Stunden bis zum Schlüpfen — die Zeit läuft auch, wenn das Spiel zu ist, aber geschlüpft wird nur, wenn du zusiehst',
       '🐢 Garnelen wachsen jetzt deutlich langsamer (ohne Zubehör rund 3 Stunden)',
+      '🦈 Vorsicht vor Raubfischen: ausgewachsene Raubfische im Aquarium fressen auch große Garnelen — die springen zwar weg, sind aber nicht sicher',
       '🎁 Wer schon Garnelen aufzieht, bekommt ein freies Spezialbecken samt Zubehör kostenlos umgebaut',
     ],
     en: [
@@ -21,6 +22,7 @@ PQ.config = {
       '🌿 Breeding tank equipment in the item shop: sponge filter, java moss, stem plants, catappa leaf and ceramic tube — each makes shrimp grow faster, moss and tube offer hiding spots',
       '🥚 Shrimp eggs now take 2–3 hours to hatch — the time also runs while the game is closed, but they only hatch while you watch',
       '🐢 Shrimp now grow much more slowly (about 3 hours without equipment)',
+      '🦈 Beware of predators: adult predators in the aquarium also eat grown shrimp — they jump away, but they are not safe',
       '🎁 If you already raise shrimp, a free special tank is converted for you, equipment included',
     ],
   },
@@ -149,6 +151,9 @@ PQ.config = {
     hideS: [4, 11],        // Jungtiere verstecken sich so lange in Pflanzen, Deko und Moos …
     outS: [2.5, 6],        // … und wagen sich dann so lange heraus (versteckt = für Fische unsichtbar)
     unseenEatPerS: 1 / 30, // Fressrate je Baby, wenn das Aquarium gerade nicht gezeichnet wird
+    predEatPerS: 1 / 900,  // … je ausgewachsener Garnele, solange ein ausgewachsener Raubfisch im Aquarium ist
+    predNoticeMult: 4,     // Raubfische schauen seltener nach Garnelen als hungrige Jungfische
+    predFleeR: 90,         // ausgewachsene Garnelen springen vor Raubfischen in diesem Abstand weg
     growS: 10800,          // Sekunden vom Schlupf bis ausgewachsen (3 h ohne Futter/Boost/Zubehör)
     pelletGrowth: 0.005,   // Wachstum je gefressenem Pellet
     sexVisibleG: 0.6,      // ab diesem Wachstum erkennt man Männchen/Weibchen

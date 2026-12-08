@@ -337,22 +337,25 @@ PQ.fishsim = (function () {
   // Ausschau, nimmt das nächste Baby in Sichtweite ins Visier und verfolgt es
   // eine Weile. Futter lenkt ab (Pellets haben Vorrang) — ein Trick, um Zeit
   // zum Retten zu gewinnen. Positionen liefert js/shrimpsim.js.
-  function huntShrimp(a, dt) {
+  // byPred: ausgewachsener Raubfisch — jagt auch ausgewachsene Garnelen
+  function huntShrimp(a, dt, byPred) {
     const SS = PQ.shrimpsim;
     if (!SS) return null;
-    if (a.shCd === undefined) a.shCd = rand(SHC.noticeS[0], SHC.noticeS[1] - SHC.noticeS[0]);
+    // Raubfische sehen sich seltener nach Garnelen um (predNoticeMult)
+    const notice = () => rand(SHC.noticeS[0], SHC.noticeS[1] - SHC.noticeS[0]) * (byPred ? SHC.predNoticeMult : 1);
+    if (a.shCd === undefined) a.shCd = notice();
     if (a.shId) {
       a.shGo -= dt;
-      const tgt = SS.preyPos(a.shId);
+      const tgt = SS.preyPos(a.shId, byPred);
       if (tgt && a.shGo > 0) return tgt;
       a.shId = null;
-      a.shCd = rand(SHC.noticeS[0], SHC.noticeS[1] - SHC.noticeS[0]);
+      a.shCd = notice();
       return null;
     }
     a.shCd -= dt;
     if (a.shCd > 0) return null;
     let best = null, bestD2 = SHC.huntR * SHC.huntR;
-    for (const p of SS.prey()) {
+    for (const p of SS.prey(byPred)) {
       const d2 = dist2(a.x, a.y, p.x, p.y);
       if (d2 < bestD2) { bestD2 = d2; best = p; }
     }
@@ -362,7 +365,7 @@ PQ.fishsim = (function () {
     return best;
   }
   // Hinterher — mit dem Maul (vorn am Kopf) zuschnappen
-  function chaseShrimp(f, a, tgt, sp, dt) {
+  function chaseShrimp(f, a, tgt, sp, dt, byPred) {
     const dir = a.vx < 0 ? -1 : 1;
     const scale = 4.6 * sp.size * (0.55 + 0.45 * f.g);
     const sd = (D().SHAPE_DEF && D().SHAPE_DEF[sp.shape]) || { rx: 6, ry: 4 };
@@ -374,7 +377,7 @@ PQ.fishsim = (function () {
     if (Math.abs(tgt.x - mx) < 10 + 4 * sp.size && Math.abs(tgt.y - a.y) < sd.ry * scale * 0.7 + 6) {
       a.shId = null;
       a.shCd = rand(SHC.noticeS[0], SHC.noticeS[1] - SHC.noticeS[0]) * 1.5;
-      if (PQ.shrimp.eatBaby(tgt.id)) {
+      if (PQ.shrimp.eatBaby(tgt.id, byPred)) {
         sim.fx.push({ x: tgt.x, y: tgt.y - 10, txt: '✗', t: 0.9 });
         spawnBubbles(tgt.x, tgt.y, 3, { spread: 8, rMin: 1, rVar: 1.2 });
       }
@@ -652,8 +655,9 @@ PQ.fishsim = (function () {
     const pellet = adultPred ? null : findNearestPellet(a, tank);
     const rival = adultPred ? findRival(f, a, tank, dt) : null;
     const prey = rival || (adultPred ? findPrey(f, a, tank, dt) : null);
-    // Garnelenbabys: nur im Aquarium, nicht für satte Räuber und Höhlenbewohner
-    const shrimpT = (!pellet && !prey && !adultPred && tank === 0 && !sp.cave) ? huntShrimp(a, dt) : null;
+    // Garnelen: nur im Aquarium, nicht für Höhlenbewohner. Normale Fische jagen
+    // Babys; ausgewachsene Raubfische schnappen sich Garnelen jeder Größe.
+    const shrimpT = (!pellet && !prey && tank === 0 && !sp.cave) ? huntShrimp(a, dt, adultPred) : null;
     if (pellet || prey) a.shId = null; // Futter lenkt ab
     const busy = !!(pellet || prey || shrimpT);
 
@@ -677,7 +681,7 @@ PQ.fishsim = (function () {
       a.vy += (Math.random() - 0.5) * 34 * dt;
       a.rest = 0;
     } else if (shrimpT) {
-      chaseShrimp(f, a, shrimpT, sp, dt);
+      chaseShrimp(f, a, shrimpT, sp, dt, adultPred);
     } else {
       wander(f, a, env, !!sp.pred && !adultPred);
     }
