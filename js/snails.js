@@ -50,7 +50,15 @@ PQ.snails = (function () {
     const sp = pickSpecies();
     const s = { id: 'n' + PQ.state.nextId().slice(1), sp: sp.id, v: Math.floor(Math.random() * sp.vars.length), x: x === undefined ? rand(0.08, 0.92) : x, nm: '' };
     list().push(s);
+    noteDex(s.sp);
     return s;
+  }
+  // Fischdex: eine Art gilt als entdeckt, sobald sie einmal im Aquarium war
+  function noteDex(id) { if (!S.dex) S.dex = {}; S.dex['snail:' + id] = true; }
+  function dexKnown(id) {
+    if (S.dex && S.dex['snail:' + id]) return true;
+    if (list().some((s) => s.sp === id)) { noteDex(id); return true; } // ältere Spielstände
+    return false;
   }
   // Blinde Passagiere: je neuem Fisch / Item fürs Aquarium eine kleine Chance
   function maybeHitchhike(chance, x) {
@@ -315,6 +323,6 @@ PQ.snails = (function () {
 
   return {
     SPECIES, RAR, list, find, spOf, nameOf, spName, snailInc, totalInc, sellValue,
-    add, sell, regrowMult, startle, snailAt, dataUrl,
+    add, sell, regrowMult, startle, snailAt, dataUrl, dexKnown,
   };
 })();

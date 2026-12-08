@@ -826,7 +826,9 @@ PQ.ui = (function () {
     const known = Object.keys(S.dex || {}).filter((k) => D().SPECIES_BY_ID[k]).length;
     const SH = PQ.shrimp;
     const shKnown = SH.MORPHS.filter((m) => SH.dexKnown(m.id)).length;
-    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length;
+    const SN = PQ.snails;
+    const snKnown = SN.SPECIES.filter((sp) => SN.dexKnown(sp.id)).length;
+    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length + ' · 🐌 ' + snKnown + '/' + SN.SPECIES.length;
     $('dex-hint').textContent = t('dexHint');
     $('dex-close').textContent = t('close');
     const wrap = $('dex-grid');
@@ -863,6 +865,7 @@ PQ.ui = (function () {
       wrap.appendChild(card);
     }
     renderShrimpDex(wrap);
+    renderSnailDex(wrap);
     openModal('dex-modal');
     E.emit('sfx', 'blip');
   }
@@ -900,6 +903,49 @@ PQ.ui = (function () {
         const lore = document.createElement('div');
         lore.className = 'dex-lore';
         for (const line of t('dexShrimpLore')(m.val, m.dom)) {
+          const p = document.createElement('p');
+          p.textContent = line;
+          lore.appendChild(p);
+        }
+        card.appendChild(lore);
+      }
+      wrap.appendChild(card);
+    }
+  }
+
+  // Schnecken-Abschnitt im Fischdex: je Art eine Karte
+  function renderSnailDex(wrap) {
+    const SN = PQ.snails, lang = PQ.i18n.lang();
+    const head = document.createElement('div');
+    head.className = 'dex-section snail';
+    head.textContent = '🐌 ' + t('dexSnails');
+    const sub = document.createElement('div');
+    sub.className = 'dex-section-hint';
+    sub.textContent = t('dexSnailsHint');
+    wrap.append(head, sub);
+    for (const sp of SN.SPECIES) {
+      const isKnown = SN.dexKnown(sp.id);
+      const rar = D().RARITY_BY_ID[sp.rar];
+      const card = document.createElement('div');
+      card.className = 'dex-card' + (isKnown ? '' : ' unknown');
+      card.style.borderColor = isKnown ? rar.color : '#232c55';
+      const img = document.createElement('img');
+      img.src = SN.dataUrl({ sp: sp.id, v: 0 }, 6);
+      img.alt = '';
+      const nm = document.createElement('div');
+      nm.className = 'fname';
+      nm.textContent = isKnown ? (sp[lang] || sp.en) : '???';
+      card.append(img, nm);
+      if (isKnown) {
+        const badges = document.createElement('div');
+        badges.className = 'fbadges';
+        badges.append(badge(rar[lang] || rar.en, rar.color));
+        if (sp.vars.length > 1) badges.append(badge(t('dexSnailColors')(sp.vars.length), '#c8f0d8'));
+        card.append(badges);
+        const lore = document.createElement('div');
+        lore.className = 'dex-lore';
+        const fake = { sp: sp.id, v: 0 };
+        for (const line of [t('snailLore_' + sp.id), t('dexSnailMoney')(fmtInc(SN.snailInc(fake)), fmt(SN.sellValue(fake)))]) {
           const p = document.createElement('p');
           p.textContent = line;
           lore.appendChild(p);

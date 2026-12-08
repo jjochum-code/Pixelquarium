@@ -14,12 +14,14 @@ PQ.config = {
       '🐚 Vier Arten: Blasenschnecke, Posthornschnecke (in mehreren Farben), Turmdeckelschnecke (gräbt sich gern ein) und die seltene Rennschnecke — je seltener, desto mehr Einkommen und Verkaufswert',
       '🌿 Schnecken klettern an den Pflanzen hoch und knabbern sie an: angefressene Pflanzen werden kleiner und wachsen eine Weile langsamer nach. Vermehren tun sie sich nicht',
       '👆 Anklicken zeigt Art und Einkommen — dort lassen sie sich benennen oder verkaufen',
+      '📖 Alle vier Arten haben einen eigenen Abschnitt im Fischdex',
     ],
     en: [
       '🐌 Water snails! New fish and items sometimes bring a snail into the aquarium as a stowaway',
       '🐚 Four species: bladder snail, ramshorn snail (in several colors), trumpet snail (likes to burrow) and the rare nerite snail — the rarer, the more income and sale value',
       '🌿 Snails climb up the plants and nibble on them: nibbled plants shrink and regrow more slowly for a while. They do not multiply',
       '👆 Click one to see its species and income — name or sell it there',
+      '📖 All four species have their own section in the Fishdex',
     ],
   },
 
