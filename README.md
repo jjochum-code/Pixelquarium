@@ -18,7 +18,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - ❓ **Verdeckte Identität:** Artname und Shiny-Status zeigen sich erst, wenn der Fisch ausgewachsen ist
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
 - 🕳️ **Höhlenbewohner:** scheue Arten, die nur in Höhlen leben (Lochstein, Totenschädel-Augen, Ananashaus) — dort sind sie vor Räubern sicher
-- 🦐 **Garnelen:** mit neuen Fischen und Items schleichen sich Garnelen-Eier ein — die winzigen Babys schnell anklicken und ins **Aufzuchtbecken** retten, bevor die Fische sie fressen! Ausgewachsen zurück ins Aquarium, wo Weibchen und Männchen Nachwuchs bekommen; 11 Farbformen, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität werden vererbt
+- 🦐 **Garnelen:** mit neuen Fischen und Items schleichen sich Garnelen-Eier ein — die winzigen Babys schnell anklicken und ins **Zuchtbecken** retten (ein umgebautes Spezialbecken, Zubehör im Itemshop), bevor die Fische sie fressen! Ausgewachsen zurück ins Aquarium, wo Weibchen und Männchen Nachwuchs bekommen; 11 Farbformen, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität werden vererbt
 - 🦈 **Spezialbecken:** 6 Einzelbecken (eigener Tab) — je ein Raubfisch pro Becken, der dort bis 180 % Größe wächst, aber regelmäßig mit zugewiesenen normalen Fischen gefüttert werden muss; der Siamesische Kampffisch wird dort PRACHTVOLL (Glitzern + 4× Einkommen)
 - 📈 **Idle-Loop:** Fische wachsen von Baby zu ausgewachsen und verdienen passiv Münzen — im inaktiven/Offline-Modus nur 10 % (max. 6 h); bewusst langsame Progression
 - 🐟 **Lebendige Fische:** Schwanzschlag am Tempo gekoppelt, Neigung/Bankieren in Kurven, Squash beim Schub, Brustflossen-Rudern; dazu Burst-and-Glide, Ruhephasen, Neugier an Deko, Flucht vor Raubfischen, Schreckreaktion beim Klick aufs Wasser (abschaltbar in den Optionen)
@@ -65,7 +65,7 @@ Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigk
 - [ ] 🪸 **Deko-Shop ausbauen** — Grundlage steht (Itemshop, v0.4): mehr Deko wie Korallen & Schiffswrack, Deko mit Einkommens-Boni
 - [ ] 🏆 **Achievements** und **Level/XP-System**
 - [ ] ♻️ **Prestige-Mechanik** — Reset gegen permanente Boni
-- [ ] 🦀 **Bodenbewohner** — Krebse & Schnecken als Tank-Helfer *(Anfang gemacht: Garnelen mit Aufzucht und Zucht, v0.9)*
+- [ ] 🦀 **Bodenbewohner** — Krebse & Schnecken als Tank-Helfer *(Anfang gemacht: Garnelen mit Zuchtbecken und Zucht, v0.9)*
 - [ ] 🌙 **Tag/Nacht-Zyklus** mit nachtaktiven Fischen
 - [ ] 🧬 **Fisch-Zucht** — zwei Fische kreuzen → neue Varianten *(Erbgang-System für Garnelen steht, v0.9)*
 - [x] 🦈 **Raubfische & Spieltiefe** *(v0.3)* — manche Arten sind Räuber: sobald sie ausgewachsen sind, jagen und fressen sie Mitbewohner (die dann endgültig verschwinden!); Risiko-Anzeige beim Pack-Kauf, Früherkennung junger Räuber; *offen: Trennscheiben / separater Raubtier-Tank*

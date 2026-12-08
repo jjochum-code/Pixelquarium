@@ -1,7 +1,16 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v14) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v15) sind unabhängig davon und werden beim Laden automatisch migriert.
+
+## [0.9.1] — 2026-12-08
+
+### Geändert
+- 🦐 **Zuchtbecken statt eigenem Tab** (Save v15): der Tab „Aufzucht“ entfällt. Im Itemshop wird ein **leeres Spezialbecken** für 2.500 Münzen zum Zuchtbecken umgebaut (`S.nurseryTank`, `SHRIMP.nurseryPrice`); es erscheint als Zelle in der Spezialbecken-Ansicht, ist umbenennbar und für Fische gesperrt. Ohne Zuchtbecken lassen sich Babys nicht retten
+- 🌿 **Zubehör kaufbar** (`SHRIMP.gear`, `S.shrimpGear`): Schwammfilter (+30 % Wachstum), Javamoos (+15 %, Verstecke), Stängelpflanzen (+10 %), Seemandelbaumblatt (+10 %), Keramikröhrchen (+5 %, Verstecke). Das leere Zuchtbecken hat nur Sand und Kiesel
+- 🐢 **Wachstum deutlich langsamer**: `growS` 900 → 4800 s (mit allem Zubehör ~47 min), Pellets 0,04 → 0,012
+- Garnelenbabys in Gefahr lassen jetzt den Tab „Aquarium“ blinken
+- Migration: wer schon Garnelen im Aufzuchtbecken hat, bekommt das erste leere Spezialbecken samt Zubehör kostenlos umgebaut
 
 ## [0.9.0] — 2026-12-07
 

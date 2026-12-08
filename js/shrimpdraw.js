@@ -328,22 +328,23 @@ PQ.shrimpdraw = (function () {
     paintGroup(c, env, mainItems, false);
   }
 
-  // ---- Aufzuchtbecken (eigene Ansicht) ----
+  // ---- Zuchtbecken: ein umgebautes Spezialbecken in der Becken-Ansicht ----
+  // Der Renderer ruft das für die Zelle des Zuchtbeckens auf (box = Zellgeometrie).
+  // Was im Becken steht, hängt vom gekauften Zubehör ab (S.shrimpGear).
   const nBubbles = [];
-  function drawNursery(c, env) {
-    const { w, h, tsec, pastel, dt } = env;
-    // Fremde Trefferflächen leeren — die Haupttank-Layer laufen hier nicht
-    const fsim = FS.sim;
-    fsim.plantRects = []; fsim.decoRects = []; fsim.weedRects = []; fsim.tankDecoRects = []; fsim.rects = [];
+  const gear = (id) => SH().hasGear(id);
+  function drawNurseryCell(c, env, box) {
+    const { tsec, pastel, dt } = env;
+    const x0 = box.x0, y0 = box.y0, tw = box.w, th = box.h;
+    const sandY = y0 + th - 22;
+    const prevHides = ssim.nursery && ssim.nursery.hides;
+    ssim.nursery = { x0, y0, w: tw, h: th, sandY, hides: prevHides || [] };
     ssim.eggRects = [];
-    c.fillStyle = '#0d1330';
-    c.fillRect(0, 0, w, h);
-    const pad = 16, x0 = pad, y0 = pad, tw = w - pad * 2, th = h - pad * 2;
-    const sandY = y0 + th - 30;
-    ssim.nursery = { x0, y0, w: tw, h: th, sandY };
+    c.save();
+    c.beginPath(); c.rect(x0, y0, tw, th); c.clip();
     // Wasser: klar und leicht türkis — Kinderstube
     const top = pastel ? [160, 214, 226] : [52, 150, 196], bot = pastel ? [104, 160, 196] : [20, 74, 128];
-    const bands = 12;
+    const bands = 10;
     for (let b = 0; b < bands; b++) {
       const k = b / (bands - 1);
       c.fillStyle = css(mix(top, bot, k));
@@ -351,9 +352,9 @@ PQ.shrimpdraw = (function () {
     }
     // Lichtstrahlen
     c.fillStyle = 'rgba(255,255,255,0.05)';
-    for (let i = 0; i < 5; i++) {
-      const lx = x0 + tw * (0.12 + i * 0.2) + Math.sin(tsec * 0.3 + i) * 20;
-      c.beginPath(); c.moveTo(lx, y0); c.lineTo(lx + 36, y0); c.lineTo(lx + 110, sandY); c.lineTo(lx + 50, sandY); c.closePath(); c.fill();
+    for (let i = 0; i < 4; i++) {
+      const lx = x0 + tw * (0.1 + i * 0.24) + Math.sin(tsec * 0.3 + i) * 12;
+      c.beginPath(); c.moveTo(lx, y0); c.lineTo(lx + 24, y0); c.lineTo(lx + 70, sandY); c.lineTo(lx + 32, sandY); c.closePath(); c.fill();
     }
     // Sand
     const s1 = pastel ? '#f2e3b8' : '#e3c47c', s2 = pastel ? '#e3d0a0' : '#c9a85a', s3 = pastel ? '#d6c294' : '#b8964c';
@@ -363,61 +364,65 @@ PQ.shrimpdraw = (function () {
       c.fillStyle = s2; c.fillRect(sx, sandY - 4 + yo, 6, 2);
     }
     c.fillStyle = s3;
-    for (let sx = x0; sx < x0 + tw - 8; sx += 11) { const j = (sx * 7919) % 11; c.fillRect(sx + (j % 4), sandY + 5 + (j % 3) * 5, 3, 3); }
+    for (let sx = x0; sx < x0 + tw - 8; sx += 11) { const j = (sx * 7919) % 11; c.fillRect(sx + (j % 4), sandY + 5 + (j % 3) * 4, 3, 3); }
     drawNurseryDeco(c, x0, y0, tw, th, sandY, tsec, pastel, 'back');
-    const items = stepGroup({ ...env, x0, w: tw, sandY, base: 2.6 * Math.max(1, Math.min(1.4, th / 560)), maxAlt: th * 0.5, hides: ssim.nursery.hides || [] }, 'nursery', ssim.pellets);
+    const base = Math.max(1.5, Math.min(2.6, th / 160));
+    const items = stepGroup({ ...env, x0, w: tw, sandY, base, maxAlt: th * 0.5, hides: ssim.nursery.hides || [] }, 'nursery', ssim.pellets);
     paintGroup(c, env, items, true);               // Versteckte: hinter Moos und Röhrchen
     drawNurseryDeco(c, x0, y0, tw, th, sandY, tsec, pastel, 'front');
     // Futter
     SS.updatePellets(dt, sandY);
     for (const p of ssim.pellets) {
-      c.fillStyle = '#8a5a2b'; c.fillRect(p.x, p.y, 4, 4);
+      c.fillStyle = '#8a5a2b'; c.fillRect(p.x, p.y, 3, 3);
       c.fillStyle = '#b07a3e'; c.fillRect(p.x, p.y, 2, 2);
     }
     paintGroup(c, env, items, false);              // alle, die gerade draußen sind
     // Blasen aus dem Schwammfilter
     const nb = ssim.nursery;
-    if (Math.random() < dt * 7) nBubbles.push({ x: nb.bubbleX - 3 + Math.random() * 6, y: nb.bubbleY, r: 1 + Math.random() * 2, vy: 40 + Math.random() * 30 });
+    if (gear('sponge') && nb.bubbleX) {
+      if (Math.random() < dt * 6) nBubbles.push({ x: nb.bubbleX - 2 + Math.random() * 4, y: nb.bubbleY, r: 1 + Math.random() * 1.5, vy: 36 + Math.random() * 24 });
+    }
     for (const b of nBubbles) { b.y -= b.vy * dt; b.x += Math.sin(b.y / 11) * 0.4; }
-    for (let i = nBubbles.length - 1; i >= 0; i--) if (nBubbles[i].y < y0 + 6) nBubbles.splice(i, 1);
+    for (let i = nBubbles.length - 1; i >= 0; i--) if (nBubbles[i].y < y0 + 6 || nBubbles[i].x < x0 || nBubbles[i].x > x0 + tw) nBubbles.splice(i, 1);
     c.fillStyle = 'rgba(255,255,255,0.45)';
     for (const b of nBubbles) c.fillRect(Math.round(b.x), Math.round(b.y), Math.ceil(b.r * 2), Math.ceil(b.r * 2));
     // Oberfläche
     c.fillStyle = 'rgba(255,255,255,0.28)';
-    for (let sx = x0; sx < x0 + tw - 8; sx += 8) c.fillRect(sx, y0 + 5 + Math.sin(tsec * 1.5 + sx * 0.05) * 1.5, 8, 3);
-    // Glasrahmen
+    for (let sx = x0; sx < x0 + tw - 8; sx += 8) c.fillRect(sx, y0 + 4 + Math.sin(tsec * 1.5 + sx * 0.05) * 1.5, 8, 2);
+    // Hinweis, solange das Becken leer ist
+    const n = SH().nurseryCount();
+    if (!n) {
+      c.textAlign = 'center';
+      c.fillStyle = 'rgba(13,19,48,0.55)';
+      c.fillRect(x0 + 8, y0 + th * 0.36 - 22, tw - 16, 52);
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      c.font = '17px VT323, monospace';
+      c.fillText(PQ.i18n.t('nurseryEmpty1'), x0 + tw / 2, y0 + th * 0.36, tw - 24);
+      c.fillStyle = 'rgba(255,255,255,0.75)';
+      c.font = '15px VT323, monospace';
+      c.fillText(PQ.i18n.t('nurseryEmpty2'), x0 + tw / 2, y0 + th * 0.36 + 20, tw - 24);
+    }
+    c.restore();
+    // Glasrahmen + Kopfzeile (eigener Name, sonst "Zuchtbecken")
     c.strokeStyle = '#070b1e'; c.lineWidth = 4;
     c.strokeRect(x0 - 2, y0 - 2, tw + 4, th + 4);
-    // Kopfzeile + Hinweis
-    const n = SH().nurseryCount();
-    c.font = '20px VT323, monospace';
+    const nm = (S.tankNames && S.tankNames[box.tank]) || PQ.i18n.t('nursery');
+    c.font = '17px VT323, monospace';
     c.textAlign = 'left';
     c.fillStyle = 'rgba(255,255,255,0.85)';
-    c.fillText('🦐 ' + PQ.i18n.t('nursery') + ' · ' + n + '/' + SC.nurseryCap, x0 + 10, y0 + 24);
-    c.textAlign = 'center';
-    if (!n) {
-      c.fillStyle = 'rgba(13,19,48,0.55)';
-      c.fillRect(x0 + tw / 2 - 330, y0 + th * 0.36 - 28, 660, 66);
-      c.fillStyle = 'rgba(255,255,255,0.9)';
-      c.font = '22px VT323, monospace';
-      c.fillText(PQ.i18n.t('nurseryEmpty1'), x0 + tw / 2, y0 + th * 0.36);
-      c.fillStyle = 'rgba(255,255,255,0.75)';
-      c.font = '19px VT323, monospace';
-      c.fillText(PQ.i18n.t('nurseryEmpty2'), x0 + tw / 2, y0 + th * 0.36 + 26);
-    }
-    const R = PQ.renderer;
-    if (R.helpers) R.helpers.drawFx(c, env);
+    c.fillText('🦐 ' + nm + ' · ' + n + '/' + SC.nurseryCap + ' ✎', x0 + 8, y0 + 20);
   }
 
   // Stängelpflanzen im Hintergrund, Schwammfilter, Javamoos, Seemandelbaumblatt,
   // Kiesel und ein Keramikröhrchen — alles mit der Beckenhöhe mitskaliert (u)
   function drawNurseryDeco(c, x0, y0, tw, th, sandY, tsec, pastel, part) {
-    const u = Math.max(0.8, Math.min(1.7, th / 520));
+    const u = Math.max(0.5, Math.min(1.7, th / 520));
     const R = (v) => Math.round(v);
     if (part === 'front') { drawNurseryFront(c, x0, tw, sandY, tsec, pastel, u, R); return; }
+    ssim.nursery.bubbleX = 0;
     // Stängelpflanzen (dunkler, weiter hinten)
     const stem = pastel ? ['#7fae95', '#6b9a82', '#93c2a8'] : ['#1f6b45', '#175636', '#2a8556'];
-    const plants = [[0.14, 0.52], [0.2, 0.38], [0.41, 0.6], [0.55, 0.44], [0.69, 0.56], [0.93, 0.5], [0.97, 0.34]];
+    const plants = gear('stems') ? [[0.14, 0.52], [0.2, 0.38], [0.41, 0.6], [0.55, 0.44], [0.69, 0.56], [0.93, 0.5], [0.97, 0.34]] : [];
     plants.forEach(([px, ph], pi) => {
       const bx = x0 + tw * px, hgt = th * ph;
       for (let yy = 0; yy < hgt; yy += 4) {
@@ -435,6 +440,7 @@ PQ.shrimpdraw = (function () {
     });
     // Schwammfilter links: Schaumstoffzylinder auf Fuß, Steigrohr bis knapp unter die Oberfläche
     const fw = R(40 * u), fh = R(110 * u), fx = x0 + R(30 * u);
+    if (gear('sponge')) {
     c.fillStyle = pastel ? '#9aa8a0' : '#2d3530';
     c.fillRect(fx - 4, sandY - 8, fw + 8, 8);
     c.fillStyle = pastel ? '#b9c7b0' : '#4b5a46';
@@ -445,12 +451,13 @@ PQ.shrimpdraw = (function () {
     }
     c.fillStyle = 'rgba(255,255,255,0.12)';
     c.fillRect(fx + 3, sandY - fh, 4, fh - 6);
-    const tubeX = fx + R(fw / 2) - 4, tubeTop = y0 + R(40 * u);
+    const tubeX = fx + R(fw / 2) - 4, tubeTop = y0 + 30; // unter der Kopfzeile
     c.fillStyle = pastel ? '#d6e2e8' : '#9fb3c4';
     c.fillRect(tubeX, tubeTop, 8, sandY - fh - tubeTop + 2);
     c.fillStyle = 'rgba(255,255,255,0.35)';
     c.fillRect(tubeX + 1, tubeTop, 2, sandY - fh - tubeTop + 2);
     ssim.nursery.bubbleX = tubeX + 4; ssim.nursery.bubbleY = tubeTop;
+    }
     // Kiesel
     const peb = pastel ? ['#c9c3d6', '#b4aec4', '#d9d4e2'] : ['#8a8496', '#6f6a7c', '#a39db0'];
     for (let i = 0; i < 14; i++) {
@@ -466,7 +473,7 @@ PQ.shrimpdraw = (function () {
     const hides = [];
     // Javamoos-Polster
     const moss = pastel ? ['#8fc59c', '#76ad84', '#a9d8b4'] : ['#2f8a4c', '#1f6a37', '#4fb36a'];
-    for (const [mx, mw0, mh0] of [[0.29, 110, 34], [0.6, 140, 44], [0.84, 96, 30]]) {
+    for (const [mx, mw0, mh0] of gear('moss') ? [[0.29, 110, 34], [0.6, 140, 44], [0.84, 96, 30]] : []) {
       const cx = x0 + tw * mx, mw = R(mw0 * u), mh = mh0 * u;
       hides.push(cx - mw * 0.2, cx + mw * 0.2);
       for (let i = 0; i < mw; i += 3) {
@@ -480,6 +487,7 @@ PQ.shrimpdraw = (function () {
       }
     }
     // Seemandelbaumblatt auf dem Sand
+    if (gear('leaf')) {
     const lx = x0 + tw * 0.45, ly = sandY + 2, ll = R(44 * u), lh = 11 * u;
     c.fillStyle = pastel ? '#c9a27c' : '#8a5428';
     for (let i = -ll; i <= ll; i++) {
@@ -489,10 +497,12 @@ PQ.shrimpdraw = (function () {
     c.fillStyle = pastel ? '#a8805c' : '#5e3618';
     c.fillRect(R(lx - ll), ly - 1, ll * 2 + 6, 2);
     for (let i = -ll + 10; i <= ll - 10; i += 12) { c.fillRect(R(lx + i), ly - R(lh * 0.6), 1, R(lh * 0.55)); c.fillRect(R(lx + i + 3), ly + 1, 1, R(lh * 0.55)); }
+    }
     // Keramikröhrchen zum Verstecken
+    ssim.nursery.hides = hides;
+    if (!gear('tube')) return;
     const tx = x0 + tw * 0.73, tl = R(70 * u), tr = R(24 * u);
     hides.push(tx + tl / 2);
-    ssim.nursery.hides = hides;
     c.fillStyle = pastel ? '#e7b9a2' : '#b86a4a';
     c.fillRect(tx, sandY - tr, tl, tr);
     c.fillStyle = pastel ? '#f3d2c2' : '#d68a68';
@@ -507,7 +517,6 @@ PQ.shrimpdraw = (function () {
   // Layer und Ansicht anmelden
   PQ.renderer.registerLayer('shrimphide', drawMainHidden, 'deco');
   PQ.renderer.registerLayer('shrimp', drawMain, 'fish');
-  PQ.renderer.registerView('shrimp', drawNursery);
 
-  return { drawShrimp, stillCanvas, dataUrl, makeBody };
+  return { drawShrimp, stillCanvas, dataUrl, makeBody, drawNurseryCell };
 })();

@@ -42,7 +42,6 @@ PQ.fishsim = (function () {
   // und die dortige Sandhöhe.
   function dropPellets() {
     const R = PQ.renderer;
-    if (R && R.view && R.view() === 'shrimp') return; // Aufzuchtbecken füttert js/shrimpsim.js
     const predView = R && R.view && R.view() === 'pred' && sim.predCells.length;
     if (!predView) {
       const w = R ? R.width() : 800;

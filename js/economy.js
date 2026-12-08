@@ -302,6 +302,7 @@ PQ.economy = (function () {
     const it = C.ITEMS.find((x) => x.id === id);
     if (!it || it.type !== 'tankdeco') return false;
     if (it.tanks === 'pred' && tank === 0) return false;
+    if (tank > 0 && tank === S.nurseryTank) return false; // Zuchtbecken hat eigenes Zubehör
     const list = tankDecoList(tank, id);
     if (list.length >= it.max) {
       E.emit('toast', t('tankDecoMax')); E.emit('sfx', 'deny'); return false;
@@ -362,6 +363,9 @@ PQ.economy = (function () {
     // zurück ins Aquarium: Haupttank-Kapazität darf nicht überschritten werden
     if (tank === 0 && mainCount() >= tankCap()) {
       E.emit('toast', t('tankFull')); E.emit('sfx', 'deny'); return false;
+    }
+    if (tank > 0 && tank === S.nurseryTank) { // Zuchtbecken: nur für Garnelen
+      E.emit('toast', t('nurseryNoFish')); E.emit('sfx', 'deny'); return false;
     }
     if (tank > 0) {
       // maximal PRED_TANKS.maxFish Bewohner pro Spezialbecken

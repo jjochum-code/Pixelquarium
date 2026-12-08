@@ -281,7 +281,7 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
 .badge.male { background: #7ab8ff; color: #00204d; }
 .badge.female { background: #ff9ad5; color: #4a0030; }
 .badge.glitter { background: #fff3a8; color: #3d2a00; }
-#tab-shrimp.alert { color: #ff9ad5; animation: pulse 0.9s ease-in-out infinite; }
+#tab-main.alert { color: #ff9ad5; animation: pulse 0.9s ease-in-out infinite; }
 @keyframes pulse { 50% { color: #ffffff; } }
 #shrimp-panel .row { gap: 10px; }
 #shrimp-panel .row .val { text-align: right; }

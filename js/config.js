@@ -4,30 +4,28 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.9.0',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.9.1',  // siehe CHANGELOG.md
   // "Was ist neu"-Fenster: erscheint einmal, wenn ein Spielstand zum ersten Mal
   // mit dieser Spielversion geöffnet wird (State-Feld S.seenVer).
   RELEASE_NOTES: {
-    version: '0.9.0',
+    version: '0.9.1',
     de: [
-      '🦐 Garnelen! Mit neuen Fischen und Gegenständen schleichen sich manchmal Garnelen-Eier ins Aquarium — ein erstes Gelege mit 1–3 Eiern liegt schon bereit (Eier bleiben, wo sie sind)',
-      '🥚 Nach etwa 3 Minuten schlüpfen winzige Babys, die sich ständig in Pflanzen und Deko verstecken — draußen finden die Fische sie lecker! Klick die Babys schnell an, um sie ins neue Aufzuchtbecken zu retten (Füttern lenkt die Fische ab)',
-      '🍼 Neuer Tab „Aufzucht“: dort wachsen die Garnelen in Ruhe heran; ausgewachsen dürfen sie zurück ins Aquarium und verdienen Münzen',
-      '💕 Ein ausgewachsenes Weibchen und ein Männchen im Aquarium bekommen Nachwuchs — das Weibchen trägt die Eier und legt sie im Aquarium ab',
-      '🎨 Elf Farbformen von Kirschrot bis Violett, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität — alles wird an den Nachwuchs vererbt',
+      '🦐 Das Zuchtbecken ist jetzt eines deiner Spezialbecken: im Itemshop ein leeres Spezialbecken zum Zuchtbecken umbauen (2.500 Münzen) — der eigene Tab „Aufzucht“ entfällt',
+      '🌿 Zubehör fürs Zuchtbecken im Itemshop: Schwammfilter, Javamoos, Stängelpflanzen, Seemandelbaumblatt und Keramikröhrchen — jedes lässt die Garnelen schneller wachsen, Moos und Röhrchen bieten Verstecke',
+      '🐢 Garnelen wachsen jetzt deutlich langsamer (ohne Zubehör rund 80 Minuten)',
+      '🎁 Wer schon Garnelen aufzieht, bekommt ein freies Spezialbecken samt Zubehör kostenlos umgebaut',
     ],
     en: [
-      '🦐 Shrimp! New fish and items sometimes bring shrimp eggs into the aquarium — a first clutch of 1–3 eggs is already waiting (eggs stay where they are)',
-      '🥚 After about 3 minutes tiny babies hatch and keep hiding in plants and decorations — out in the open the fish find them tasty! Click the babies quickly to rescue them into the new nursery (feeding distracts the fish)',
-      '🍼 New “Nursery” tab: shrimp grow up there in peace; once adult they may return to the aquarium and earn coins',
-      '💕 An adult female and a male in the aquarium have babies — the female carries the eggs and lays them in the aquarium',
-      '🎨 Eleven color forms from cherry to violet, two-tone crossbreeds, patterns, glitter and color intensity — all passed on to the offspring',
+      '🦐 The breeding tank is now one of your special tanks: convert an empty special tank in the item shop (2,500 coins) — the separate “Nursery” tab is gone',
+      '🌿 Breeding tank equipment in the item shop: sponge filter, java moss, stem plants, catappa leaf and ceramic tube — each makes shrimp grow faster, moss and tube offer hiding spots',
+      '🐢 Shrimp now grow much more slowly (about 80 minutes without equipment)',
+      '🎁 If you already raise shrimp, a free special tank is converted for you, equipment included',
     ],
   },
 
   SAVE_KEY: 'pixelquarium.save',
   EXPORT_HINT_MS: 2 * 3600 * 1000, // Export-Erinnerung, wenn der letzte Export (oder das Wegklicken) älter ist
-  SAVE_VERSION: 14,
+  SAVE_VERSION: 15,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -149,10 +147,20 @@ PQ.config = {
     hideS: [4, 11],        // Jungtiere verstecken sich so lange in Pflanzen, Deko und Moos …
     outS: [2.5, 6],        // … und wagen sich dann so lange heraus (versteckt = für Fische unsichtbar)
     unseenEatPerS: 1 / 30, // Fressrate je Baby, wenn das Aquarium gerade nicht gezeichnet wird
-    growS: 900,            // Sekunden vom Schlupf bis ausgewachsen (ohne Futter/Boost)
-    pelletGrowth: 0.04,    // Wachstum je gefressenem Pellet
+    growS: 4800,           // Sekunden vom Schlupf bis ausgewachsen (ohne Futter/Boost/Zubehör)
+    pelletGrowth: 0.012,   // Wachstum je gefressenem Pellet
     sexVisibleG: 0.6,      // ab diesem Wachstum erkennt man Männchen/Weibchen
-    nurseryCap: 12,        // Plätze im Aufzuchtbecken
+    nurseryCap: 12,        // Plätze im Zuchtbecken
+    nurseryPrice: 2500,    // Umbau eines leeren Spezialbeckens zum Zuchtbecken
+    // Zubehör fürs Zuchtbecken (Itemshop, je einmal): grow = Wachstumsbonus,
+    // hide = bietet den Jungtieren Verstecke
+    gear: [
+      { id: 'sponge', price: 1800, grow: 0.3 },
+      { id: 'moss',   price: 1200, grow: 0.15, hide: true },
+      { id: 'stems',  price: 900,  grow: 0.1 },
+      { id: 'leaf',   price: 600,  grow: 0.1 },
+      { id: 'tube',   price: 700,  grow: 0.05, hide: true },
+    ],
     maxShrimp: 40,         // Obergrenze aller Garnelen (inkl. Eier)
     mateS: [30, 90],       // Weibchen + Männchen im Aquarium: so lange bis zur Paarung
     carryS: 90,            // so lange trägt ein Weibchen die Eier unterm Schwanz
