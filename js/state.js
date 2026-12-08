@@ -23,7 +23,7 @@ PQ.state = (function () {
     return {
       coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
       feeds: [], weed: [], weedT: 0, tankDeco: {}, seenVer: C.GAME_VERSION, lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, showTopbar: false, exportHint: true, exportAt: Date.now(), exportNagAt: 0, dex: {}, tankNames: {},
-      shrimp: [], shrimpEggs: [], shrimpIntro: false, nurseryTank: null, shrimpGear: {},
+      shrimp: [], shrimpEggs: [], shrimpIntro: false, nurseryTank: null, shrimpGear: {}, snails: [],
     };
   }
 
@@ -111,6 +111,7 @@ PQ.state = (function () {
       }
       return { ...sv, nurseryTank, shrimpGear, v: 15 };
     },
+    15: (sv) => ({ ...sv, snails: sv.snails || [], v: 16 }), // v15 -> v16: Wasserschnecken
     7: (sv) => ({ // v7 -> v8: Laune — Fütterungszeitpunkte der letzten Stunden
       ...sv,
       feeds: sv.feeds || (sv.boostUntil ? [sv.boostUntil - C.ECON.boostMs] : []),
@@ -132,7 +133,7 @@ PQ.state = (function () {
     return {
       v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants, feeds: S.feeds, weed: S.weed, weedT: S.weedT, tankDeco: S.tankDeco, seenVer: S.seenVer,
       lang: S.lang, palette: S.palette, sound: S.sound, swimAnim: S.swimAnim, waterFx: S.waterFx, bg: S.bg, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, showTopbar: S.showTopbar, exportHint: S.exportHint, exportAt: S.exportAt, exportNagAt: S.exportNagAt, dex: S.dex, tankNames: S.tankNames,
-      shrimp: S.shrimp, shrimpEggs: S.shrimpEggs, shrimpIntro: S.shrimpIntro, nurseryTank: S.nurseryTank, shrimpGear: S.shrimpGear,
+      shrimp: S.shrimp, shrimpEggs: S.shrimpEggs, shrimpIntro: S.shrimpIntro, nurseryTank: S.nurseryTank, shrimpGear: S.shrimpGear, snails: S.snails,
       uid, last: Date.now(),
     };
   }
@@ -155,6 +156,7 @@ PQ.state = (function () {
       shrimpIntro: sv.shrimpIntro === true,
       nurseryTank: sv.nurseryTank >= 1 && sv.nurseryTank <= C.PRED_TANKS.count ? sv.nurseryTank : null,
       shrimpGear: sv.shrimpGear && typeof sv.shrimpGear === 'object' ? sv.shrimpGear : {},
+      snails: Array.isArray(sv.snails) ? sv.snails.filter((n) => n && n.sp) : [],
     });
     applyOfflineProgress(sv.last);
     if (PQ.shrimp) PQ.shrimp.afterLoad(); // nach dem Offline-Teil: neues Einführungs-Gelege startet frisch

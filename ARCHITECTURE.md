@@ -18,6 +18,7 @@ Abhängigkeits-Reihenfolge in `index.html` geladen werden.
 | `js/fishsim.js` | `PQ.fishsim` | Verhalten & Physik: Fischbewegung, Pellets, Blasen, FX, Hit-Tests — zeichnet nichts |
 | `js/shrimp.js` | `PQ.shrimp` | Garnelen-Regeln: Farbformen & Erbgang, Gelege, Schlupf, Retten, Wachstum, Zucht, Einkommen — kein DOM |
 | `js/shrimpsim.js` | `PQ.shrimpsim` | Garnelen-Bewegung (Laufen, Grasen, Paddeln, Fluchtsprung), Futter im Zuchtbecken, Hit-Tests |
+| `js/snails.js` | `PQ.snails` | Wasserschnecken: Einschleppen (`reveal`/`item-bought`), Einkommen, Verkauf, Kriechen/Klettern, Pflanzen anknabbern (`regrowMult` bremst das Nachwachsen in `economy.simStep`), Layer `snails` |
 | `js/shrimpdraw.js` | `PQ.shrimpdraw` | Garnelen-Sprites, Gelege, Layer `shrimp` im Aquarium und das Zuchtbecken (`drawNurseryCell`, eine Zelle der Spezialbecken-Ansicht) |
 | `js/renderer.js` | `PQ.renderer` | Canvas-Loop mit **Layer-System** (`registerLayer`) und eigenen Ansichten (`registerView`) |
 | `js/ui.js` | `PQ.ui` | Einziger DOM-Zugriff: HUD, Modals, Shop, Detail-Panel, Optionen |

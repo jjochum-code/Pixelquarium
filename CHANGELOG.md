@@ -1,7 +1,18 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v15) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v16) sind unabhängig davon und werden beim Laden automatisch migriert.
+
+## [0.9.2] — 2026-12-08
+
+### Hinzugefügt
+- 🐌 **Wasserschnecken** (Save v16, neues Modul `js/snails.js`, Tunables in `config.SNAILS`)
+  - **Blinde Passagiere**: je neuem Pack eine Chance von 6 % pro Fisch (höchstens eine Schnecke je Pack), je Item fürs Aquarium 12 %. Höchstens 10 Schnecken, keine Vermehrung
+  - **Vier Arten** nach Seltenheit: Blasenschnecke (gewöhnlich), Posthornschnecke (ungewöhnlich, rot/braun/blau/rosa), Turmdeckelschnecke (selten, gräbt sich ein), Rennschnecke (episch, Zebrastreifen) — Einkommen und Verkaufswert steigen mit der Seltenheit
+  - **Verhalten**: kriechen langsam über den Sand, ziehen sich bei nahen Fischen oder einem Klick ins Gehäuse zurück, klettern an den Pflanzen hoch
+  - **Pflanzen anknabbern**: eine Schnecke oben an einer Pflanze nimmt ihr Wachstum weg (`eatPerS`, nicht unter die Schnittgrenze); angeknabberte Pflanzen wachsen danach `slowRegrowS` lang nur mit `regrowMult` nach
+  - **Detailpanel**: Klick auf eine Schnecke zeigt Art, Seltenheit und Einkommen; umbenennen und verkaufen
+  - **Fischdex**: eigener Abschnitt mit den vier Arten (Seltenheit, Farbvarianten, Einkommen, Verkaufswert); entdeckt, sobald die Art einmal im Aquarium war (`S.dex` als `snail:<id>`)
 
 ## [0.9.1] — 2026-12-08
 

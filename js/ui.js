@@ -298,7 +298,7 @@ PQ.ui = (function () {
 
   // ---------- Fisch-Detail-Panel ----------
   function openSel(f) {
-    closeShrimp();
+    closeShrimp(); closeSnail();
     session.selId = f.id;
     const sp = D().SPECIES_BY_ID[f.sp];
     const rar = D().RARITY_BY_ID[sp.rarity];
@@ -385,6 +385,7 @@ PQ.ui = (function () {
   };
   function openShrimp(s) {
     closeSel();
+    closeSnail();
     session.shrimpSel = s.id;
     $('sh-name').value = SHR().dispName(s);
     $('l-sh-color').textContent = t('shColor');
@@ -444,6 +445,34 @@ PQ.ui = (function () {
   function closeShrimp() {
     session.shrimpSel = null;
     $('shrimp-panel').classList.add('hidden');
+  }
+  // ---------- Schnecken-Panel ----------
+  function openSnail(s) {
+    closeSel();
+    closeShrimp();
+    const SN = PQ.snails, sp = SN.spOf(s);
+    session.snailSel = s.id;
+    const img = document.createElement('img');
+    img.src = SN.dataUrl(s, 10);
+    img.alt = '';
+    $('sn-img').innerHTML = '';
+    $('sn-img').appendChild(img);
+    $('sn-name').value = SN.nameOf(s);
+    const rar = D().RARITY_BY_ID[sp.rar];
+    $('sn-badges').innerHTML = '';
+    $('sn-badges').appendChild(badge(rar[PQ.i18n.lang()] || rar.en, rar.color));
+    $('l-sn-sp').textContent = t('species');
+    $('sn-sp').textContent = SN.spName(s);
+    $('l-sn-inc').textContent = t('income');
+    $('sn-inc').textContent = fmtInc(SN.snailInc(s));
+    $('sn-hint').textContent = t('snailHint');
+    $('sn-sell').textContent = t('sellFor') + ' ' + fmt(SN.sellValue(s));
+    $('snail-panel').classList.remove('hidden');
+    E.emit('sfx', 'blip');
+  }
+  function closeSnail() {
+    session.snailSel = null;
+    $('snail-panel').classList.add('hidden');
   }
   // Klick auf Garnelen/Gelege im Aquarium bzw. im Aufzuchtbecken
   function shrimpClick(x, y, loc) {
@@ -596,8 +625,13 @@ PQ.ui = (function () {
         return;
       }
     }
-    // Aquarium: Garnelenbabys und Gelege haben Vorrang (sie sind winzig)
+    // Aquarium: Garnelenbabys und Gelege haben Vorrang (sie sind winzig), dann Schnecken
     if (session.view !== 'pred' && shrimpClick(x, y, 'main')) return;
+    if (session.view !== 'pred') {
+      const sn = PQ.snails.snailAt(x, y);
+      const s = sn && PQ.snails.find(sn.id);
+      if (s) { openSnail(s); return; }
+    }
     // Spezialbecken: Klick auf die Kopfzeile öffnet das Umbenennen
     if (session.view === 'pred') {
       const cell = FS.sim.predCells.find((cl) => x >= cl.x0 && x <= cl.x0 + cl.w && y >= cl.y0 && y <= cl.y0 + 26);
@@ -646,7 +680,8 @@ PQ.ui = (function () {
     FS.spawnBubbles(x, y, 3);
     closeSel();
     closeShrimp();
-    if (session.view !== 'pred') PQ.shrimpsim.startle(x, y, 'main');
+    closeSnail();
+    if (session.view !== 'pred') { PQ.shrimpsim.startle(x, y, 'main'); PQ.snails.startle(x, y); }
     E.emit('sfx', 'bubble');
   }
 
@@ -791,7 +826,9 @@ PQ.ui = (function () {
     const known = Object.keys(S.dex || {}).filter((k) => D().SPECIES_BY_ID[k]).length;
     const SH = PQ.shrimp;
     const shKnown = SH.MORPHS.filter((m) => SH.dexKnown(m.id)).length;
-    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length;
+    const SN = PQ.snails;
+    const snKnown = SN.SPECIES.filter((sp) => SN.dexKnown(sp.id)).length;
+    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length + ' · 🐌 ' + snKnown + '/' + SN.SPECIES.length;
     $('dex-hint').textContent = t('dexHint');
     $('dex-close').textContent = t('close');
     const wrap = $('dex-grid');
@@ -828,6 +865,7 @@ PQ.ui = (function () {
       wrap.appendChild(card);
     }
     renderShrimpDex(wrap);
+    renderSnailDex(wrap);
     openModal('dex-modal');
     E.emit('sfx', 'blip');
   }
@@ -865,6 +903,49 @@ PQ.ui = (function () {
         const lore = document.createElement('div');
         lore.className = 'dex-lore';
         for (const line of t('dexShrimpLore')(m.val, m.dom)) {
+          const p = document.createElement('p');
+          p.textContent = line;
+          lore.appendChild(p);
+        }
+        card.appendChild(lore);
+      }
+      wrap.appendChild(card);
+    }
+  }
+
+  // Schnecken-Abschnitt im Fischdex: je Art eine Karte
+  function renderSnailDex(wrap) {
+    const SN = PQ.snails, lang = PQ.i18n.lang();
+    const head = document.createElement('div');
+    head.className = 'dex-section snail';
+    head.textContent = '🐌 ' + t('dexSnails');
+    const sub = document.createElement('div');
+    sub.className = 'dex-section-hint';
+    sub.textContent = t('dexSnailsHint');
+    wrap.append(head, sub);
+    for (const sp of SN.SPECIES) {
+      const isKnown = SN.dexKnown(sp.id);
+      const rar = D().RARITY_BY_ID[sp.rar];
+      const card = document.createElement('div');
+      card.className = 'dex-card' + (isKnown ? '' : ' unknown');
+      card.style.borderColor = isKnown ? rar.color : '#232c55';
+      const img = document.createElement('img');
+      img.src = SN.dataUrl({ sp: sp.id, v: 0 }, 6);
+      img.alt = '';
+      const nm = document.createElement('div');
+      nm.className = 'fname';
+      nm.textContent = isKnown ? (sp[lang] || sp.en) : '???';
+      card.append(img, nm);
+      if (isKnown) {
+        const badges = document.createElement('div');
+        badges.className = 'fbadges';
+        badges.append(badge(rar[lang] || rar.en, rar.color));
+        if (sp.vars.length > 1) badges.append(badge(t('dexSnailColors')(sp.vars.length), '#c8f0d8'));
+        card.append(badges);
+        const lore = document.createElement('div');
+        lore.className = 'dex-lore';
+        const fake = { sp: sp.id, v: 0 };
+        for (const line of [t('snailLore_' + sp.id), t('dexSnailMoney')(fmtInc(SN.snailInc(fake)), fmt(SN.sellValue(fake)))]) {
           const p = document.createElement('p');
           p.textContent = line;
           lore.appendChild(p);
@@ -921,7 +1002,7 @@ PQ.ui = (function () {
   }
 
   function refreshAll() { // nach Sprachwechsel / Import
-    closeShrimp();
+    closeShrimp(); closeSnail();
     applyTopbar();
     updateExportHint();
     updateSettings();
@@ -961,6 +1042,7 @@ PQ.ui = (function () {
       PQ.renderer.setView(v);
       closeSel();
       closeShrimp();
+      closeSnail();
       updateHUD();
       E.emit('sfx', 'blip');
     };
@@ -1002,6 +1084,14 @@ PQ.ui = (function () {
       if (ok) closeShrimp();
     };
     $('sh-sell').onclick = () => { if (session.shrimpSel && PQ.shrimp.sell(session.shrimpSel)) closeShrimp(); };
+
+    // Schnecken-Panel
+    $('sn-close').onclick = closeSnail;
+    $('sn-name').addEventListener('input', (e) => {
+      const s = PQ.snails.find(session.snailSel);
+      if (s) { s.nm = e.target.value; PQ.state.save(); }
+    });
+    $('sn-sell').onclick = () => { if (session.snailSel && PQ.snails.sell(session.snailSel)) closeSnail(); };
 
     // Modals
     $('shop-close').onclick = () => closeModal('shop-modal');

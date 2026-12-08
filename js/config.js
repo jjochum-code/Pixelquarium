@@ -4,36 +4,30 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.9.1',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.9.2',  // siehe CHANGELOG.md
   // "Was ist neu"-Fenster: erscheint einmal, wenn ein Spielstand zum ersten Mal
   // mit dieser Spielversion geöffnet wird (State-Feld S.seenVer).
   RELEASE_NOTES: {
-    version: '0.9.1',
+    version: '0.9.2',
     de: [
-      '🦐 Das Zuchtbecken ist jetzt eines deiner Spezialbecken: im Itemshop ein leeres Spezialbecken zum Zuchtbecken umbauen (2.500 Münzen) — der eigene Tab „Aufzucht“ entfällt',
-      '🌿 Zubehör fürs Zuchtbecken im Itemshop: Schwammfilter, Javamoos, Stängelpflanzen, Seemandelbaumblatt und Keramikröhrchen — jedes lässt die Garnelen schneller wachsen, Moos und Röhrchen bieten Verstecke',
-      '🥚 Garnelen-Eier brauchen jetzt 2–3 Stunden bis zum Schlüpfen — die Zeit läuft auch, wenn das Spiel zu ist, aber geschlüpft wird nur, wenn du zusiehst',
-      '🐢 Garnelen wachsen jetzt deutlich langsamer (ohne Zubehör rund 3 Stunden)',
-      '🦈 Vorsicht vor Raubfischen: ausgewachsene Raubfische im Aquarium fressen auch große Garnelen — die springen zwar weg, sind aber nicht sicher',
-      '⚔ Spezialbecken: ausgewachsene Raubfische fressen dort auch junge Raubfische — und kämpfen untereinander bis zum Tod',
-      '📖 Garnelen im Fischdex: alle 11 Farbformen zum Entdecken, mit Steckbrief zum Erbgang',
-      '🎁 Wer schon Garnelen aufzieht, bekommt ein freies Spezialbecken samt Zubehör kostenlos umgebaut',
+      '🐌 Wasserschnecken! Mit neuen Fischen und Gegenständen kriecht manchmal eine Schnecke als blinder Passagier ins Aquarium',
+      '🐚 Vier Arten: Blasenschnecke, Posthornschnecke (in mehreren Farben), Turmdeckelschnecke (gräbt sich gern ein) und die seltene Rennschnecke — je seltener, desto mehr Einkommen und Verkaufswert',
+      '🌿 Schnecken klettern an den Pflanzen hoch und knabbern sie an: angefressene Pflanzen werden kleiner und wachsen eine Weile langsamer nach. Vermehren tun sie sich nicht',
+      '👆 Anklicken zeigt Art und Einkommen — dort lassen sie sich benennen oder verkaufen',
+      '📖 Alle vier Arten haben einen eigenen Abschnitt im Fischdex',
     ],
     en: [
-      '🦐 The breeding tank is now one of your special tanks: convert an empty special tank in the item shop (2,500 coins) — the separate “Nursery” tab is gone',
-      '🌿 Breeding tank equipment in the item shop: sponge filter, java moss, stem plants, catappa leaf and ceramic tube — each makes shrimp grow faster, moss and tube offer hiding spots',
-      '🥚 Shrimp eggs now take 2–3 hours to hatch — the time also runs while the game is closed, but they only hatch while you watch',
-      '🐢 Shrimp now grow much more slowly (about 3 hours without equipment)',
-      '🦈 Beware of predators: adult predators in the aquarium also eat grown shrimp — they jump away, but they are not safe',
-      '⚔ Special tanks: adult predators there also eat young predators — and fight each other to the death',
-      '📖 Shrimp in the Fishdex: all 11 color forms to discover, with notes on inheritance',
-      '🎁 If you already raise shrimp, a free special tank is converted for you, equipment included',
+      '🐌 Water snails! New fish and items sometimes bring a snail into the aquarium as a stowaway',
+      '🐚 Four species: bladder snail, ramshorn snail (in several colors), trumpet snail (likes to burrow) and the rare nerite snail — the rarer, the more income and sale value',
+      '🌿 Snails climb up the plants and nibble on them: nibbled plants shrink and regrow more slowly for a while. They do not multiply',
+      '👆 Click one to see its species and income — name or sell it there',
+      '📖 All four species have their own section in the Fishdex',
     ],
   },
 
   SAVE_KEY: 'pixelquarium.save',
   EXPORT_HINT_MS: 2 * 3600 * 1000, // Export-Erinnerung, wenn der letzte Export (oder das Wegklicken) älter ist
-  SAVE_VERSION: 15,
+  SAVE_VERSION: 16,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -184,6 +178,21 @@ PQ.config = {
     glitterInherit: 0.35,  // Glitzer, wenn ein Elternteil glitzert
     glitterNew: 0.015,     // Glitzer als spontane Mutation
     qDrift: [-0.1, 0.16],  // Farbintensität des Nachwuchses = Elternmittel + Zufall (leicht aufwärts)
+  },
+
+  // Wasserschnecken (js/snails.js): blinde Passagiere ohne Vermehrung. Kleines
+  // Einkommen je Art (seltener = mehr), verkaufbar; sie knabbern Pflanzen an.
+  SNAILS: {
+    chanceFish: 0.06,      // Chance je neuem Fisch aus einem Pack (höchstens eine je Pack)
+    chanceItem: 0.12,      // Chance je Item, das ins Aquarium kommt
+    max: 10,               // mehr passen nicht ins Becken
+    speed: 4,              // Kriechtempo (px/s) — Schnecken eben
+    scale: 3,              // Pixel je Rasterpunkt
+    plantChance: 0.45,     // Anteil der Ausflüge, die zu einer Pflanze führen
+    eatS: [40, 120],       // so lange knabbert sie oben an der Pflanze
+    eatPerS: 0.0006,       // so viel Wachstum nimmt sie der Pflanze pro Sekunde
+    slowRegrowS: 900,      // so lange wächst eine angeknabberte Pflanze langsamer nach …
+    regrowMult: 0.35,      // … mit diesem Faktor
   },
 
   // Schwimm-Animation & Verhalten (js/fishsim.js zieht daraus, Renderer nur Optik)
