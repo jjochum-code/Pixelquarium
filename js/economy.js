@@ -182,7 +182,7 @@ PQ.economy = (function () {
   const fishInc = (f) => D().SPECIES_BY_ID[f.sp].inc * (0.15 + 0.85 * f.g) * (shinyOn(f) ? EC.shinyIncMult : 1) * (fancyOn(f) ? C.PRED_TANKS.fancyIncMult : 1) * moodMult(f) * EC.incomeScale;
   const sellValue = (f) => Math.round(D().SPECIES_BY_ID[f.sp].sell * (0.25 + 0.75 * f.g) * EC.sellScale) * (shinyOn(f) ? EC.shinySellMult : 1);
   // Garnelen (js/shrimp.js) verdienen ausgewachsen im Aquarium mit
-  const totalInc = () => (S.fish.reduce((s, f) => s + fishInc(f), 0) + (PQ.shrimp ? PQ.shrimp.totalInc() : 0)) * itemMult('incomeMult');
+  const totalInc = () => (S.fish.reduce((s, f) => s + fishInc(f), 0) + (PQ.shrimp ? PQ.shrimp.totalInc() : 0) + (PQ.snails ? PQ.snails.totalInc() : 0)) * itemMult('incomeMult');
   const feedCost = () => Math.max(EC.feedBase, EC.feedPerFish * S.fish.length);
   // Fische im Haupt-Aquarium (Spezialbecken-Bewohner zählen nicht mit)
   const mainCount = () => S.fish.filter((f) => !(f.tank > 0)).length;
@@ -435,7 +435,8 @@ PQ.economy = (function () {
     // Nicht aktive Anwendung (Tab im Hintergrund): nur 10 % des Einkommens
     const activeFactor = document.hidden ? EC.inactiveRate : 1;
     S.coins += totalInc() * dt * activeFactor;
-    S.plants = S.plants.map((g) => Math.min(1, g + dt / EC.plantRegrowS));
+    // angeknabberte Pflanzen (Schnecken) wachsen eine Weile langsamer nach
+    S.plants = S.plants.map((g, i) => Math.min(1, g + dt / EC.plantRegrowS * (PQ.snails ? PQ.snails.regrowMult(i) : 1)));
     growWeed(dt);
     growTankDeco(dt);
     for (const f of S.fish.slice()) {
