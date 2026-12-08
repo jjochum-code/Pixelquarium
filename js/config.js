@@ -15,6 +15,7 @@ PQ.config = {
       '🥚 Garnelen-Eier brauchen jetzt 2–3 Stunden bis zum Schlüpfen — die Zeit läuft auch, wenn das Spiel zu ist, aber geschlüpft wird nur, wenn du zusiehst',
       '🐢 Garnelen wachsen jetzt deutlich langsamer (ohne Zubehör rund 3 Stunden)',
       '🦈 Vorsicht vor Raubfischen: ausgewachsene Raubfische im Aquarium fressen auch große Garnelen — die springen zwar weg, sind aber nicht sicher',
+      '⚔ Spezialbecken: ausgewachsene Raubfische fressen dort auch junge Raubfische — und kämpfen untereinander bis zum Tod',
       '🎁 Wer schon Garnelen aufzieht, bekommt ein freies Spezialbecken samt Zubehör kostenlos umgebaut',
     ],
     en: [
@@ -23,6 +24,7 @@ PQ.config = {
       '🥚 Shrimp eggs now take 2–3 hours to hatch — the time also runs while the game is closed, but they only hatch while you watch',
       '🐢 Shrimp now grow much more slowly (about 3 hours without equipment)',
       '🦈 Beware of predators: adult predators in the aquarium also eat grown shrimp — they jump away, but they are not safe',
+      '⚔ Special tanks: adult predators there also eat young predators — and fight each other to the death',
       '🎁 If you already raise shrimp, a free special tank is converted for you, equipment included',
     ],
   },
