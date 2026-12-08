@@ -8,7 +8,8 @@ Save-Format-Versionen (v1–v15) sind unabhängig davon und werden beim Laden au
 ### Geändert
 - 🦐 **Zuchtbecken statt eigenem Tab** (Save v15): der Tab „Aufzucht“ entfällt. Im Itemshop wird ein **leeres Spezialbecken** für 2.500 Münzen zum Zuchtbecken umgebaut (`S.nurseryTank`, `SHRIMP.nurseryPrice`); es erscheint als Zelle in der Spezialbecken-Ansicht, ist umbenennbar und für Fische gesperrt. Ohne Zuchtbecken lassen sich Babys nicht retten
 - 🌿 **Zubehör kaufbar** (`SHRIMP.gear`, `S.shrimpGear`): Schwammfilter (+30 % Wachstum), Javamoos (+15 %, Verstecke), Stängelpflanzen (+10 %), Seemandelbaumblatt (+10 %), Keramikröhrchen (+5 %, Verstecke). Das leere Zuchtbecken hat nur Sand und Kiesel
-- 🐢 **Wachstum deutlich langsamer**: `growS` 900 → 4800 s (mit allem Zubehör ~47 min), Pellets 0,04 → 0,012
+- 🥚 **Eier brauchen 2–3 Stunden** (`hatchS` jetzt ein Bereich, 7200–10800 s, je Gelege zufällig). Offline und im Hintergrund läuft die Zeit bis `hatchHoldS` vor dem Schlupf weiter — geschlüpft wird nur, wenn jemand zusieht
+- 🐢 **Wachstum deutlich langsamer**: `growS` 900 → 10800 s (3 h; mit allem Zubehör ~1 h 45 min), Pellets 0,04 → 0,005
 - Garnelenbabys in Gefahr lassen jetzt den Tab „Aquarium“ blinken
 - Migration: wer schon Garnelen im Aufzuchtbecken hat, bekommt das erste leere Spezialbecken samt Zubehör kostenlos umgebaut
 

@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.9.0** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.9.1** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 ### 🎮 [Direkt im Browser spielen → jjochum-code.github.io/Pixelquarium](https://jjochum-code.github.io/Pixelquarium/)
 
@@ -10,6 +10,16 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 
 *A cozy open-source aquarium idle game in cute pixel art — runs entirely in the browser, no web server, no build step, no dependencies. Just open `index.html` and play. But careful when buying packs: not every cute baby fish stays harmless …*
 
+## 📸 Screenshots
+
+![Aquarium mit Fischen, Deko und Garnelen](docs/screenshots/aquarium.png)
+
+| Spezialbecken mit Zuchtbecken | Garnele im Zuchtbecken |
+|---|---|
+| ![Spezialbecken mit Raubfisch und Zuchtbecken](docs/screenshots/spezialbecken.png) | ![Detailpanel einer Garnele](docs/screenshots/garnele.png) |
+
+![Itemshop mit Zuchtbecken-Umbau und Zubehör](docs/screenshots/zubehoer.png)
+
 ## ✨ Features
 
 - 🎴 **Fisch-Packs (Gacha):** 3 Pack-Stufen mit 6 Seltenheiten — Gewöhnlich bis Mythisch — plus seltene ✨Shiny✨-Varianten
@@ -18,7 +28,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - ❓ **Verdeckte Identität:** Artname und Shiny-Status zeigen sich erst, wenn der Fisch ausgewachsen ist
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
 - 🕳️ **Höhlenbewohner:** scheue Arten, die nur in Höhlen leben (Lochstein, Totenschädel-Augen, Ananashaus) — dort sind sie vor Räubern sicher
-- 🦐 **Garnelen:** mit neuen Fischen und Items schleichen sich Garnelen-Eier ein — die winzigen Babys schnell anklicken und ins **Zuchtbecken** retten (ein umgebautes Spezialbecken, Zubehör im Itemshop), bevor die Fische sie fressen! Ausgewachsen zurück ins Aquarium, wo Weibchen und Männchen Nachwuchs bekommen; 11 Farbformen, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität werden vererbt
+- 🦐 **Garnelen:** mit neuen Fischen und Items schleichen sich Garnelen-Eier ein — die winzigen Babys schnell anklicken und ins **Zuchtbecken** retten (ein umgebautes Spezialbecken, Zubehör im Itemshop). Eier brauchen 2–3 Stunden, die Aufzucht rund 3 Stunden, bevor die Fische sie fressen! Ausgewachsen zurück ins Aquarium, wo Weibchen und Männchen Nachwuchs bekommen; 11 Farbformen, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität werden vererbt
 - 🦈 **Spezialbecken:** 6 Einzelbecken (eigener Tab) — je ein Raubfisch pro Becken, der dort bis 180 % Größe wächst, aber regelmäßig mit zugewiesenen normalen Fischen gefüttert werden muss; der Siamesische Kampffisch wird dort PRACHTVOLL (Glitzern + 4× Einkommen)
 - 📈 **Idle-Loop:** Fische wachsen von Baby zu ausgewachsen und verdienen passiv Münzen — im inaktiven/Offline-Modus nur 10 % (max. 6 h); bewusst langsame Progression
 - 🐟 **Lebendige Fische:** Schwanzschlag am Tempo gekoppelt, Neigung/Bankieren in Kurven, Squash beim Schub, Brustflossen-Rudern; dazu Burst-and-Glide, Ruhephasen, Neugier an Deko, Flucht vor Raubfischen, Schreckreaktion beim Klick aufs Wasser (abschaltbar in den Optionen)

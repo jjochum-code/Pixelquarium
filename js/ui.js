@@ -378,7 +378,11 @@ PQ.ui = (function () {
 
   // ---------- Garnelen-Panel ----------
   const SHR = () => PQ.shrimp;
-  const fmtTime = (sec) => { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+  const fmtTime = (sec) => {
+    sec = Math.max(0, Math.ceil(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, ss = String(sec % 60).padStart(2, '0');
+    return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss;
+  };
   function openShrimp(s) {
     closeSel();
     session.shrimpSel = s.id;

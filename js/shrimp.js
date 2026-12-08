@@ -187,7 +187,7 @@ PQ.shrimp = (function () {
   function addClutch(x, ma, fa, n, src) {
     const room = SC.maxShrimp - total();
     if (room <= 0) return null;
-    const cl = { id: nextId('e'), x: clamp(x, 0.06, 0.94), t: SC.hatchS, n: Math.min(n, room), ma, fa, src, warned: false };
+    const cl = { id: nextId('e'), x: clamp(x, 0.06, 0.94), t: rand(SC.hatchS[0], SC.hatchS[1]), n: Math.min(n, room), ma, fa, src, warned: false };
     eggs().push(cl);
     return cl;
   }

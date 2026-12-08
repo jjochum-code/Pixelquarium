@@ -12,13 +12,15 @@ PQ.config = {
     de: [
       '🦐 Das Zuchtbecken ist jetzt eines deiner Spezialbecken: im Itemshop ein leeres Spezialbecken zum Zuchtbecken umbauen (2.500 Münzen) — der eigene Tab „Aufzucht“ entfällt',
       '🌿 Zubehör fürs Zuchtbecken im Itemshop: Schwammfilter, Javamoos, Stängelpflanzen, Seemandelbaumblatt und Keramikröhrchen — jedes lässt die Garnelen schneller wachsen, Moos und Röhrchen bieten Verstecke',
-      '🐢 Garnelen wachsen jetzt deutlich langsamer (ohne Zubehör rund 80 Minuten)',
+      '🥚 Garnelen-Eier brauchen jetzt 2–3 Stunden bis zum Schlüpfen — die Zeit läuft auch, wenn das Spiel zu ist, aber geschlüpft wird nur, wenn du zusiehst',
+      '🐢 Garnelen wachsen jetzt deutlich langsamer (ohne Zubehör rund 3 Stunden)',
       '🎁 Wer schon Garnelen aufzieht, bekommt ein freies Spezialbecken samt Zubehör kostenlos umgebaut',
     ],
     en: [
       '🦐 The breeding tank is now one of your special tanks: convert an empty special tank in the item shop (2,500 coins) — the separate “Nursery” tab is gone',
       '🌿 Breeding tank equipment in the item shop: sponge filter, java moss, stem plants, catappa leaf and ceramic tube — each makes shrimp grow faster, moss and tube offer hiding spots',
-      '🐢 Shrimp now grow much more slowly (about 80 minutes without equipment)',
+      '🥚 Shrimp eggs now take 2–3 hours to hatch — the time also runs while the game is closed, but they only hatch while you watch',
+      '🐢 Shrimp now grow much more slowly (about 3 hours without equipment)',
       '🎁 If you already raise shrimp, a free special tank is converted for you, equipment included',
     ],
   },
@@ -135,7 +137,7 @@ PQ.config = {
     wildClutch: [2, 4],    // Eier in einem eingeschleppten Gelege
     introClutch: [1, 3],   // Eier im Start-Gelege, das jeder Spielstand einmal bekommt (v0.9)
     bredClutch: [3, 6],    // Eier in einem selbst gezogenen Gelege
-    hatchS: 180,           // Sekunden bis zum Schlüpfen
+    hatchS: [7200, 10800], // Sekunden bis zum Schlüpfen (2–3 h; läuft auch offline bis kurz vorher)
     hatchHoldS: 20,        // offline/Tab im Hintergrund: bleiben so kurz vor dem Schlüpfen stehen
     hatchWarnS: 25,        // Vorwarnung kurz vor dem Schlüpfen
     graceS: 6,             // so lange bemerken die Fische frisch Geschlüpfte noch nicht
@@ -147,8 +149,8 @@ PQ.config = {
     hideS: [4, 11],        // Jungtiere verstecken sich so lange in Pflanzen, Deko und Moos …
     outS: [2.5, 6],        // … und wagen sich dann so lange heraus (versteckt = für Fische unsichtbar)
     unseenEatPerS: 1 / 30, // Fressrate je Baby, wenn das Aquarium gerade nicht gezeichnet wird
-    growS: 4800,           // Sekunden vom Schlupf bis ausgewachsen (ohne Futter/Boost/Zubehör)
-    pelletGrowth: 0.012,   // Wachstum je gefressenem Pellet
+    growS: 10800,          // Sekunden vom Schlupf bis ausgewachsen (3 h ohne Futter/Boost/Zubehör)
+    pelletGrowth: 0.005,   // Wachstum je gefressenem Pellet
     sexVisibleG: 0.6,      // ab diesem Wachstum erkennt man Männchen/Weibchen
     nurseryCap: 12,        // Plätze im Zuchtbecken
     nurseryPrice: 2500,    // Umbau eines leeren Spezialbeckens zum Zuchtbecken
