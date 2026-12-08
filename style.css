@@ -166,6 +166,11 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
 }
 .dex-card.unknown img { filter: brightness(0); opacity: 0.45; }
 .dex-card.unknown .fname { color: #5a6ba0; }
+.dex-section {
+  grid-column: 1 / -1; margin-top: 12px; padding-top: 10px; border-top: 3px solid #232c55;
+  font-family: 'VT323', monospace; font-size: 24px; color: #ff9ad5; text-align: center;
+}
+.dex-section-hint { grid-column: 1 / -1; font-family: 'VT323', monospace; font-size: 16px; color: #9fb4e8; text-align: center; margin-top: -6px; }
 .bar { height: 14px; background: #0d1330; border: 3px solid #070b1e; border-radius: 7px; overflow: hidden; margin: 3px 0 8px 0; }
 #sel-growbar, #sh-growbar { height: 100%; background: #5fd068; width: 0; }
 #sel-sell { display: block; width: 100%; margin-top: 10px; padding: 7px; }

@@ -789,7 +789,9 @@ PQ.ui = (function () {
   // ---------- Fischdex: alle Arten, aufgedeckt sobald einmal ausgewachsen ----------
   function openDex() {
     const known = Object.keys(S.dex || {}).filter((k) => D().SPECIES_BY_ID[k]).length;
-    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length;
+    const SH = PQ.shrimp;
+    const shKnown = SH.MORPHS.filter((m) => SH.dexKnown(m.id)).length;
+    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length;
     $('dex-hint').textContent = t('dexHint');
     $('dex-close').textContent = t('close');
     const wrap = $('dex-grid');
@@ -825,8 +827,52 @@ PQ.ui = (function () {
       }
       wrap.appendChild(card);
     }
+    renderShrimpDex(wrap);
     openModal('dex-modal');
     E.emit('sfx', 'blip');
+  }
+
+  // Garnelen-Abschnitt im Fischdex: je Farbform eine Karte
+  function renderShrimpDex(wrap) {
+    const SH = PQ.shrimp, lang = PQ.i18n.lang();
+    const head = document.createElement('div');
+    head.className = 'dex-section';
+    head.textContent = '🦐 ' + t('dexShrimp');
+    const sub = document.createElement('div');
+    sub.className = 'dex-section-hint';
+    sub.textContent = t('dexShrimpHint');
+    wrap.append(head, sub);
+    const domKey = ['dexRecessive', 'dexMid', 'dexDominant'];
+    const domCol = ['#ff9ad5', '#9fd0ff', '#f2d14a'];
+    for (const m of SH.MORPHS) {
+      const isKnown = SH.dexKnown(m.id);
+      const card = document.createElement('div');
+      card.className = 'dex-card' + (isKnown ? '' : ' unknown');
+      card.style.borderColor = isKnown ? m.col[0] : '#232c55';
+      const img = document.createElement('img');
+      img.src = PQ.shrimpdraw.dataUrl({ id: 'dex-' + m.id, a: [m.id, m.id], pt: 0, gl: false, q: 0.9, g: 1, sx: 'm', br: 0 }, 4);
+      img.alt = '';
+      const nm = document.createElement('div');
+      nm.className = 'fname';
+      nm.textContent = isKnown ? (m[lang] || m.en) : '???';
+      card.append(img, nm);
+      if (isKnown) {
+        const badges = document.createElement('div');
+        badges.className = 'fbadges';
+        badges.append(badge(t(domKey[m.dom]), domCol[m.dom]));
+        badges.append(badge(t(m.w >= 10 ? 'dexWildCommon' : m.w >= 4 ? 'dexWildRare' : 'dexWildVeryRare'), '#c8f0d8'));
+        card.append(badges);
+        const lore = document.createElement('div');
+        lore.className = 'dex-lore';
+        for (const line of t('dexShrimpLore')(m.val, m.dom)) {
+          const p = document.createElement('p');
+          p.textContent = line;
+          lore.appendChild(p);
+        }
+        card.appendChild(lore);
+      }
+      wrap.appendChild(card);
+    }
   }
 
   // ---------- Optionen ----------
