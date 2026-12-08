@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.9.1** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.9.2** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 ### 🎮 [Direkt im Browser spielen → jjochum-code.github.io/Pixelquarium](https://jjochum-code.github.io/Pixelquarium/)
 
@@ -28,6 +28,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - ❓ **Verdeckte Identität:** Artname und Shiny-Status zeigen sich erst, wenn der Fisch ausgewachsen ist
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
 - 🕳️ **Höhlenbewohner:** scheue Arten, die nur in Höhlen leben (Lochstein, Totenschädel-Augen, Ananashaus) — dort sind sie vor Räubern sicher
+- 🐌 **Wasserschnecken:** kriechen manchmal als blinde Passagiere mit neuen Fischen und Items ins Aquarium — vier Arten von der Blasenschnecke bis zur seltenen Rennschnecke, je seltener desto mehr Einkommen und Verkaufswert. Sie vermehren sich nicht, klettern aber an den Pflanzen hoch und knabbern sie an: angefressene Pflanzen werden kleiner und wachsen eine Weile langsamer nach
 - 🦐 **Garnelen:** mit neuen Fischen und Items schleichen sich Garnelen-Eier ein — nach 2–3 Stunden schlüpfen winzige Babys, die du schnell anklicken und ins **Zuchtbecken** retten musst, bevor die Fische sie fressen! Das Zuchtbecken ist ein umgebautes Spezialbecken, Zubehör gibt es im Itemshop; die Aufzucht dauert rund 3 Stunden. Ausgewachsen zurück ins Aquarium, wo Weibchen und Männchen Nachwuchs bekommen; 11 Farbformen, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität werden vererbt
 - 🦈 **Spezialbecken:** 6 Einzelbecken (eigener Tab) — je ein Raubfisch pro Becken, der dort bis 180 % Größe wächst, aber regelmäßig mit zugewiesenen normalen Fischen gefüttert werden muss; der Siamesische Kampffisch wird dort PRACHTVOLL (Glitzern + 4× Einkommen)
 - 📈 **Idle-Loop:** Fische wachsen von Baby zu ausgewachsen und verdienen passiv Münzen — im inaktiven/Offline-Modus nur 10 % (max. 6 h); bewusst langsame Progression
