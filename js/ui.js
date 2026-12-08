@@ -25,7 +25,7 @@ PQ.ui = (function () {
     return { txt: moodLabel(m.v) + ' (' + Math.round(m.v * 100) + ' %)' + (rs ? ' — ' + rs : ''), col: moodColor(m.v), hint: moodHint(m.reason) };
   }
   // Beckenname: eigener Name (S.tankNames) oder "Becken N" / Haupttank
-  const tankName = (tk) => tk === 0 ? t('mainTank') : ((S.tankNames && S.tankNames[tk]) || t('becken') + ' ' + tk);
+  const tankName = (tk) => tk === 0 ? t('mainTank') : ((S.tankNames && S.tankNames[tk]) || (tk === S.nurseryTank ? t('nursery') : t('becken') + ' ' + tk));
   let toastTo = null;
 
   // ---------- HUD ----------
@@ -42,17 +42,15 @@ PQ.ui = (function () {
     ms.style.color = moodColor(mv);
     ms.classList.toggle('hidden', !S.fish.length);
     $('btn-settings').textContent = t('settings');
-    $('tab-main').textContent = t('tabMain');
+    // Aquarium-Tab blinkt, solange Garnelenbabys dort in Gefahr sind
+    const SH = PQ.shrimp;
+    const danger = SH.list().some((x) => SH.vulnerable(x));
+    $('tab-main').textContent = t('tabMain') + (danger ? ' 🦐!' : '');
+    $('tab-main').classList.toggle('alert', danger);
+    $('tab-main').title = danger ? t('tabShrimpTip') : '';
     $('tab-pred').textContent = t('tabPred');
     $('tab-main').classList.toggle('active', !session.view || session.view === 'main');
     $('tab-pred').classList.toggle('active', session.view === 'pred');
-    // Garnelen-Tab: blinkt, solange Babys im Aquarium in Gefahr sind
-    const SH = PQ.shrimp;
-    const danger = SH.list().some((x) => SH.vulnerable(x));
-    $('tab-shrimp').textContent = '🦐 ' + t('tabShrimp') + (danger ? ' !' : '');
-    $('tab-shrimp').classList.toggle('active', session.view === 'shrimp');
-    $('tab-shrimp').classList.toggle('alert', danger);
-    $('tab-shrimp').title = t('tabShrimpTip');
     document.documentElement.lang = PQ.i18n.lang();
   }
 
@@ -126,6 +124,7 @@ PQ.ui = (function () {
     $('items-hint').textContent = t('itemsHint');
     const wrap = $('items');
     wrap.innerHTML = '';
+    renderNurseryItems(wrap);
     for (const it of C.ITEMS) {
       const idU = it.id[0].toUpperCase() + it.id.slice(1);
       const card = document.createElement('div');
@@ -148,7 +147,7 @@ PQ.ui = (function () {
         const row = document.createElement('div');
         row.className = 'tankrow';
         const targets = it.tanks === 'all' ? [0] : [];
-        for (let k = 1; k <= C.PRED_TANKS.count; k++) targets.push(k);
+        for (let k = 1; k <= C.PRED_TANKS.count; k++) if (k !== S.nurseryTank) targets.push(k);
         for (const tk of targets) {
           const b = document.createElement('button');
           b.className = 'btn yellow small';
@@ -186,6 +185,59 @@ PQ.ui = (function () {
       }
       card.append(name, kind, desc, btn);
       wrap.appendChild(card);
+    }
+  }
+
+  // Zuchtbecken-Umbau (ein leeres Spezialbecken) und sein Zubehör
+  function renderNurseryItems(wrap) {
+    const SH = PQ.shrimp, SC = C.SHRIMP;
+    const card = (title, kindTxt, descTxt) => {
+      const el = document.createElement('div');
+      el.className = 'item';
+      const name = document.createElement('div'); name.className = 'name'; name.textContent = title;
+      const kind = document.createElement('div'); kind.className = 'kind'; kind.textContent = kindTxt;
+      const desc = document.createElement('div'); desc.className = 'desc'; desc.textContent = descTxt;
+      el.append(name, kind, desc);
+      wrap.appendChild(el);
+      return el;
+    };
+    const conv = card('🦐 ' + t('itemNursery'), t('nurseryKind'), t('itemDescNursery'));
+    if (SH.hasNursery()) {
+      const b = document.createElement('button');
+      b.className = 'btn yellow';
+      b.textContent = '✓ ' + t('becken') + ' ' + S.nurseryTank;
+      b.disabled = true;
+      conv.appendChild(b);
+    } else {
+      const hint = document.createElement('div');
+      hint.className = 'desc';
+      hint.textContent = t('nurseryPick');
+      const row = document.createElement('div');
+      row.className = 'tankrow';
+      for (let k = 1; k <= C.PRED_TANKS.count; k++) {
+        const b = document.createElement('button');
+        b.className = 'btn yellow small';
+        const busy = S.fish.some((f) => (f.tank || 0) === k);
+        b.textContent = String(k);
+        b.disabled = busy;
+        b.title = busy ? t('nurseryNeedEmpty') : tankName(k);
+        b.onclick = () => { if (SH.convertTank(k)) renderItems(); };
+        row.appendChild(b);
+      }
+      const price = document.createElement('div');
+      price.className = 'name';
+      price.textContent = fmt(SC.nurseryPrice);
+      conv.append(hint, row, price);
+    }
+    for (const g of SC.gear) {
+      const idU = g.id[0].toUpperCase() + g.id.slice(1);
+      const el = card(t('gear' + idU), t('nurseryGear'), t('gearDesc' + idU) + ' ' + t('gearGrow')(Math.round(g.grow * 100)) + (g.hide ? ' ' + t('gearHide') : ''));
+      const b = document.createElement('button');
+      b.className = 'btn yellow';
+      if (SH.hasGear(g.id)) { b.textContent = '✓ ' + t('owned'); b.disabled = true; }
+      else if (!SH.hasNursery()) { b.textContent = fmt(g.price); b.disabled = true; b.title = t('nurseryFirst'); }
+      else { b.textContent = fmt(g.price); b.onclick = () => { if (SH.buyGear(g.id)) renderItems(); }; }
+      el.appendChild(b);
     }
   }
 
@@ -281,7 +333,10 @@ PQ.ui = (function () {
       sel.appendChild(o);
     };
     mk(0, t('mainTank'));
-    for (let i = 1; i <= C.PRED_TANKS.count; i++) mk(i, tankName(i));
+    for (let i = 1; i <= C.PRED_TANKS.count; i++) {
+      if (i === S.nurseryTank) continue; // Zuchtbecken: nur Garnelen
+      mk(i, tankName(i));
+    }
     sel.value = String(f.tank || 0);
   }
   function updateSel() {
@@ -523,13 +578,19 @@ PQ.ui = (function () {
     if (suppressClick) return;
     const p = canvasPt(e);
     const x = p.x, y = p.y;
-    // Aufzuchtbecken: Garnele anklicken öffnet ihr Panel, sonst hüpfen sie erschrocken
-    if (session.view === 'shrimp') {
-      if (shrimpClick(x, y, 'nursery')) return;
-      PQ.shrimpsim.startle(x, y, 'nursery');
-      closeShrimp();
-      E.emit('sfx', 'bubble');
-      return;
+    // Zuchtbecken (in der Becken-Ansicht): Garnele anklicken öffnet ihr Panel,
+    // sonst hüpfen sie erschrocken; die Kopfzeile benennt das Becken um
+    if (session.view === 'pred') {
+      const nc = FS.sim.predCells.find((cl) => cl.nursery && x >= cl.x0 && x <= cl.x0 + cl.w && y >= cl.y0 && y <= cl.y0 + cl.h);
+      if (nc) {
+        if (shrimpClick(x, y, 'nursery')) return;
+        if (y <= nc.y0 + 26) { showTankRename(nc); return; }
+        PQ.shrimpsim.startle(x, y, 'nursery');
+        closeShrimp();
+        closeSel();
+        E.emit('sfx', 'bubble');
+        return;
+      }
     }
     // Aquarium: Garnelenbabys und Gelege haben Vorrang (sie sind winzig)
     if (session.view !== 'pred' && shrimpClick(x, y, 'main')) return;
@@ -855,7 +916,6 @@ PQ.ui = (function () {
     };
     $('tab-main').onclick = () => setViewTab('main');
     $('tab-pred').onclick = () => setViewTab('pred');
-    $('tab-shrimp').onclick = () => setViewTab('shrimp');
     $('btn-settings').onclick = () => { updateSettings(); openModal('settings-modal'); E.emit('sfx', 'blip'); };
 
     // Tank

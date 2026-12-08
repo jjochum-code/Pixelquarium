@@ -16,7 +16,7 @@ PQ.shrimpsim = (function () {
     rects: [],        // Trefferflächen (letzter Frame, nur aktuelle Ansicht)
     eggRects: [],     // Trefferflächen der Gelege im Aquarium
     pellets: [],      // Futter im Aufzuchtbecken
-    nursery: null,    // Geometrie des Aufzuchtbeckens (vom Zeichner gefüllt)
+    nursery: null,    // Geometrie des Zuchtbeckens in der Becken-Ansicht (vom Zeichner gefüllt)
     mainW: 0,         // Breite des Aquariums (für Gelege-Positionen)
     mainAt: 0,        // Zeitpunkt des letzten gezeichneten Aquarium-Frames
   };
@@ -33,12 +33,12 @@ PQ.shrimpsim = (function () {
   });
   E.on('feed', dropNurseryPellets);
 
-  // Füttern in der Aufzucht-Ansicht: das Futter fällt ins Aufzuchtbecken
+  // Füttern in der Becken-Ansicht: ins Zuchtbecken fällt eigenes Futter
   function dropNurseryPellets() {
     const R = PQ.renderer, n = sim.nursery;
-    if (!R || R.view() !== 'shrimp' || !n) return;
-    for (let i = 0; i < 10; i++) {
-      sim.pellets.push({ x: n.x0 + rand(60, n.w - 60), y: n.y0 + rand(0, 30), vy: rand(42, 64) });
+    if (!R || R.view() !== 'pred' || !n || !S.nurseryTank) return;
+    for (let i = 0; i < 8; i++) {
+      sim.pellets.push({ x: n.x0 + rand(30, n.w - 30), y: n.y0 + rand(4, 24), vy: rand(36, 54) });
     }
   }
   function updatePellets(dt, sandY) {

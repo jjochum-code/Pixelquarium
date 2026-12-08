@@ -1247,7 +1247,12 @@ PQ.renderer = (function () {
       const x0 = pad + (i % cols) * (cw + pad);
       const y0 = pad + Math.floor(i / cols) * (ch + pad);
       const sandY = y0 + ch - 18;
-      cells.push({ tank: i + 1, x0, y0, w: cw, h: ch, sandY });
+      cells.push({ tank: i + 1, x0, y0, w: cw, h: ch, sandY, nursery: S.nurseryTank === i + 1 });
+      // Zuchtbecken (umgebautes Spezialbecken): zeichnet js/shrimpdraw.js
+      if (S.nurseryTank === i + 1 && PQ.shrimpdraw) {
+        PQ.shrimpdraw.drawNurseryCell(c, env, { tank: i + 1, x0, y0, w: cw, h: ch });
+        continue;
+      }
       // Wasser
       const bands = 8;
       for (let b = 0; b < bands; b++) {

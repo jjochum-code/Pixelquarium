@@ -23,7 +23,7 @@ PQ.state = (function () {
     return {
       coins: C.START_COINS, fish: [], plants: C.PLANT_DEFAULTS.slice(),
       feeds: [], weed: [], weedT: 0, tankDeco: {}, seenVer: C.GAME_VERSION, lang: 'de', palette: 'bright', sound: true, swimAnim: true, waterFx: true, bg: null, boostUntil: 0, items: [], decoPos: {}, screensaver: false, showTopbar: false, exportHint: true, exportAt: Date.now(), exportNagAt: 0, dex: {}, tankNames: {},
-      shrimp: [], shrimpEggs: [], shrimpIntro: false,
+      shrimp: [], shrimpEggs: [], shrimpIntro: false, nurseryTank: null, shrimpGear: {},
     };
   }
 
@@ -99,6 +99,18 @@ PQ.state = (function () {
     13: (sv) => ({ // v13 -> v14: Garnelen + Gelege; das Einführungs-Gelege kommt beim Laden
       ...sv, shrimp: sv.shrimp || [], shrimpEggs: sv.shrimpEggs || [], shrimpIntro: false, v: 14,
     }),
+    14: (sv) => { // v14 -> v15: das Aufzuchtbecken wird zu einem umgebauten Spezialbecken
+      const shrimp = sv.shrimp || [];
+      let nurseryTank = null, shrimpGear = {};
+      if (shrimp.some((s) => s && s.loc === 'nursery')) {
+        // wer schon Garnelen aufzieht, bekommt ein freies Spezialbecken samt Zubehör geschenkt
+        for (let k = 1; k <= C.PRED_TANKS.count; k++) {
+          if (!(sv.fish || []).some((f) => (f.tank || 0) === k)) { nurseryTank = k; break; }
+        }
+        if (nurseryTank) for (const g of C.SHRIMP.gear) shrimpGear[g.id] = true;
+      }
+      return { ...sv, nurseryTank, shrimpGear, v: 15 };
+    },
     7: (sv) => ({ // v7 -> v8: Laune — Fütterungszeitpunkte der letzten Stunden
       ...sv,
       feeds: sv.feeds || (sv.boostUntil ? [sv.boostUntil - C.ECON.boostMs] : []),
@@ -120,7 +132,7 @@ PQ.state = (function () {
     return {
       v: C.SAVE_VERSION, coins: S.coins, fish: S.fish, plants: S.plants, feeds: S.feeds, weed: S.weed, weedT: S.weedT, tankDeco: S.tankDeco, seenVer: S.seenVer,
       lang: S.lang, palette: S.palette, sound: S.sound, swimAnim: S.swimAnim, waterFx: S.waterFx, bg: S.bg, boostUntil: S.boostUntil, items: S.items, decoPos: S.decoPos, screensaver: S.screensaver, showTopbar: S.showTopbar, exportHint: S.exportHint, exportAt: S.exportAt, exportNagAt: S.exportNagAt, dex: S.dex, tankNames: S.tankNames,
-      shrimp: S.shrimp, shrimpEggs: S.shrimpEggs, shrimpIntro: S.shrimpIntro,
+      shrimp: S.shrimp, shrimpEggs: S.shrimpEggs, shrimpIntro: S.shrimpIntro, nurseryTank: S.nurseryTank, shrimpGear: S.shrimpGear,
       uid, last: Date.now(),
     };
   }
@@ -141,6 +153,8 @@ PQ.state = (function () {
       sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' ? 'reef' : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, showTopbar: sv.showTopbar === true, exportHint: sv.exportHint !== false, exportAt: sv.exportAt || Date.now(), exportNagAt: sv.exportNagAt || 0, dex: sv.dex || {}, tankNames: sv.tankNames || {},
       shrimp: Array.isArray(sv.shrimp) ? sv.shrimp : [], shrimpEggs: Array.isArray(sv.shrimpEggs) ? sv.shrimpEggs : [],
       shrimpIntro: sv.shrimpIntro === true,
+      nurseryTank: sv.nurseryTank >= 1 && sv.nurseryTank <= C.PRED_TANKS.count ? sv.nurseryTank : null,
+      shrimpGear: sv.shrimpGear && typeof sv.shrimpGear === 'object' ? sv.shrimpGear : {},
     });
     applyOfflineProgress(sv.last);
     if (PQ.shrimp) PQ.shrimp.afterLoad(); // nach dem Offline-Teil: neues Einführungs-Gelege startet frisch

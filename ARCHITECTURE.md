@@ -17,8 +17,8 @@ Abhängigkeits-Reihenfolge in `index.html` geladen werden.
 | `js/economy.js` | `PQ.economy` | Spielregeln: Einkommen, Verkauf, Packs, Füttern, Klick-Bonus, Sim-Step |
 | `js/fishsim.js` | `PQ.fishsim` | Verhalten & Physik: Fischbewegung, Pellets, Blasen, FX, Hit-Tests — zeichnet nichts |
 | `js/shrimp.js` | `PQ.shrimp` | Garnelen-Regeln: Farbformen & Erbgang, Gelege, Schlupf, Retten, Wachstum, Zucht, Einkommen — kein DOM |
-| `js/shrimpsim.js` | `PQ.shrimpsim` | Garnelen-Bewegung (Laufen, Grasen, Paddeln, Fluchtsprung), Futter im Aufzuchtbecken, Hit-Tests |
-| `js/shrimpdraw.js` | `PQ.shrimpdraw` | Garnelen-Sprites, Gelege, Layer `shrimp` im Aquarium und die Ansicht `shrimp` (Aufzuchtbecken) |
+| `js/shrimpsim.js` | `PQ.shrimpsim` | Garnelen-Bewegung (Laufen, Grasen, Paddeln, Fluchtsprung), Futter im Zuchtbecken, Hit-Tests |
+| `js/shrimpdraw.js` | `PQ.shrimpdraw` | Garnelen-Sprites, Gelege, Layer `shrimp` im Aquarium und das Zuchtbecken (`drawNurseryCell`, eine Zelle der Spezialbecken-Ansicht) |
 | `js/renderer.js` | `PQ.renderer` | Canvas-Loop mit **Layer-System** (`registerLayer`) und eigenen Ansichten (`registerView`) |
 | `js/ui.js` | `PQ.ui` | Einziger DOM-Zugriff: HUD, Modals, Shop, Detail-Panel, Optionen |
 | `js/screensaver.js` | `PQ.screensaver` | Screensaver-Schutz: zufällige Blasen (1–2 min) + Wake Lock |
@@ -162,8 +162,13 @@ Bestehende Module müssen nicht angefasst werden.
   Erbgang: zwei Farb-Allele (`MORPHS`, `dom` entscheidet, gleich stark =
   zweifarbig), Muster `pt`, Glitzer `gl`, Intensität `q` (Elternmittel +
   `qDrift`). Zucht nur im Aquarium: Weibchen + Männchen → `mt` → `br`
-  (trägt) → Gelege an ihrer Position. Aufzuchtbecken = Renderer-Ansicht
-  `shrimp` (`renderer.registerView`), Tab `tab-shrimp`.
+  (trägt) → Gelege an ihrer Position. Zuchtbecken (Save v15) = ein
+  umgebautes, leeres Spezialbecken `S.nurseryTank` (`shrimp.convertTank`,
+  Preis `SHRIMP.nurseryPrice`); der Renderer zeichnet diese Zelle über
+  `shrimpdraw.drawNurseryCell`. Fische dürfen nicht hinein (`assignTank`).
+  Zubehör `S.shrimpGear` (`SHRIMP.gear`, `shrimp.buyGear`) bestimmt Optik,
+  Verstecke und den Wachstums-Faktor (`gearGrowMult`). Ohne Zuchtbecken ist
+  keine Rettung möglich; Garnelen mit `loc 'nursery'` wachsen dann nicht.
 
 ## Hinweis
 
