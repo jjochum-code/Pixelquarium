@@ -1,7 +1,19 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v14) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v15) sind unabhängig davon und werden beim Laden automatisch migriert.
+
+## [0.9.1] — 2026-12-08
+
+### Geändert
+- 🦐 **Zuchtbecken statt eigenem Tab** (Save v15): der Tab „Aufzucht“ entfällt. Im Itemshop wird ein **leeres Spezialbecken** für 2.500 Münzen zum Zuchtbecken umgebaut (`S.nurseryTank`, `SHRIMP.nurseryPrice`); es erscheint als Zelle in der Spezialbecken-Ansicht, ist umbenennbar und für Fische gesperrt. Ohne Zuchtbecken lassen sich Babys nicht retten
+- 🌿 **Zubehör kaufbar** (`SHRIMP.gear`, `S.shrimpGear`): Schwammfilter (+30 % Wachstum), Javamoos (+15 %, Verstecke), Stängelpflanzen (+10 %), Seemandelbaumblatt (+10 %), Keramikröhrchen (+5 %, Verstecke). Das leere Zuchtbecken hat nur Sand und Kiesel
+- 🥚 **Eier brauchen 2–3 Stunden** (`hatchS` jetzt ein Bereich, 7200–10800 s, je Gelege zufällig). Offline und im Hintergrund läuft die Zeit bis `hatchHoldS` vor dem Schlupf weiter — geschlüpft wird nur, wenn jemand zusieht
+- 🐢 **Wachstum deutlich langsamer**: `growS` 900 → 10800 s (3 h; mit allem Zubehör ~1 h 45 min), Pellets 0,04 → 0,005
+- 🦈 **Raubfische fressen Garnelen jeder Größe**: ausgewachsene Raubfische im Aquarium jagen auch ausgewachsene Garnelen (seltener als Jungfische nach Babys schauen, `SHRIMP.predNoticeMult`). Ausgewachsene Garnelen springen vor Raubfischen weg (`predFleeR`); ist das Aquarium nicht sichtbar oder offline, frisst ein Raubfisch per Zufall (`predEatPerS`)
+- 🦈 **Spezialbecken: junge Raubfische sind Beute**: ein hungriger, ausgewachsener Raubfisch frisst nach den normalen Fischen auch noch nicht ausgewachsene Raubfische im selben Becken; junge Raubfische fliehen vor ausgewachsenen (im Aquarium wie im Spezialbecken). Ausgewachsene Raubfische kämpfen weiter bis zum Tod, der Sieger frisst den Verlierer. Beim Umsetzen eines jungen Raubfischs zu einem ausgewachsenen warnt ein Hinweis
+- Garnelenbabys in Gefahr lassen jetzt den Tab „Aquarium“ blinken
+- Migration: wer schon Garnelen im Aufzuchtbecken hat, bekommt das erste leere Spezialbecken samt Zubehör kostenlos umgebaut
 
 ## [0.9.0] — 2026-12-07
 

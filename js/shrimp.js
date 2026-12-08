@@ -143,12 +143,56 @@ PQ.shrimp = (function () {
   const total = () => list().length + eggCount();
   const nurseryCount = () => list().filter((s) => s.loc === 'nursery').length;
   const mainFishCount = () => S.fish.filter((f) => !(f.tank > 0)).length;
+  // ausgewachsene Raubfische im Aquarium: fressen Garnelen jeder Größe
+  const isPredFish = (f) => !(f.tank > 0) && f.g >= 1 && !!(window.PQ_DATA.SPECIES_BY_ID[f.sp] || {}).pred;
+  const mainPredCount = () => S.fish.filter(isPredFish).length;
+  // Darf ein Fisch diese Garnele fressen? Babys: jeder Fisch; ausgewachsene: nur Raubfische
+  const edibleBy = (s, byPred) => s.loc === 'main' && (s.g < 1 || !!byPred);
   const nextId = (p) => p + PQ.state.nextId().slice(1);
+
+  // ---- Zuchtbecken: ein umgebautes Spezialbecken (S.nurseryTank) ----
+  const hasNursery = () => !!S.nurseryTank;
+  const GEAR = Object.fromEntries(SC.gear.map((g) => [g.id, g]));
+  const hasGear = (id) => !!(S.shrimpGear && S.shrimpGear[id]);
+  // Wachstums-Faktor im Zuchtbecken: 1 + Summe der Boni des gekauften Zubehörs
+  const gearGrowMult = () => 1 + SC.gear.reduce((sum, g) => sum + (hasGear(g.id) ? g.grow : 0), 0);
+  const tankFishCount = (k) => S.fish.filter((f) => (f.tank || 0) === k).length;
+  // Umbau: nur leere Spezialbecken (keine Fische drin), nur einmal
+  function convertTank(k) {
+    if (hasNursery()) return false;
+    if (tankFishCount(k)) { E.emit('toast', t('nurseryNeedEmpty')); E.emit('sfx', 'deny'); return false; }
+    if (S.coins < SC.nurseryPrice) { E.emit('toast', t('notEnough')); E.emit('sfx', 'deny'); return false; }
+    S.coins -= SC.nurseryPrice;
+    S.nurseryTank = k;
+    E.emit('toast', t('nurseryBuilt'));
+    E.emit('sfx', 'reveal');
+    PQ.state.save();
+    E.emit('hud');
+    return true;
+  }
+  function buyGear(id) {
+    const g = GEAR[id];
+    if (!g || hasGear(id)) return false;
+    if (!hasNursery()) { E.emit('toast', t('nurseryFirst')); E.emit('sfx', 'deny'); return false; }
+    if (S.coins < g.price) { E.emit('toast', t('notEnough')); E.emit('sfx', 'deny'); return false; }
+    S.coins -= g.price;
+    if (!S.shrimpGear) S.shrimpGear = {};
+    S.shrimpGear[id] = true;
+    E.emit('sfx', 'coin');
+    PQ.state.save();
+    E.emit('hud');
+    return true;
+  }
+  // Wachstum pro Sekunde (Anteil): im Zuchtbecken mit Zubehör, ohne Becken steht die Aufzucht still
+  function growRate(s) {
+    if (s.loc !== 'nursery') return 1 / SC.growS;
+    return hasNursery() ? gearGrowMult() / SC.growS : 0;
+  }
 
   function addClutch(x, ma, fa, n, src) {
     const room = SC.maxShrimp - total();
     if (room <= 0) return null;
-    const cl = { id: nextId('e'), x: clamp(x, 0.06, 0.94), t: SC.hatchS, n: Math.min(n, room), ma, fa, src, warned: false };
+    const cl = { id: nextId('e'), x: clamp(x, 0.06, 0.94), t: rand(SC.hatchS[0], SC.hatchS[1]), n: Math.min(n, room), ma, fa, src, warned: false };
     eggs().push(cl);
     return cl;
   }
@@ -209,6 +253,9 @@ PQ.shrimp = (function () {
   function rescue(id) {
     const s = find(id);
     if (!s || !vulnerable(s)) return false;
+    if (!hasNursery()) {
+      E.emit('toast', t('nurseryFirst')); E.emit('sfx', 'deny'); return false;
+    }
     if (nurseryCount() >= SC.nurseryCap) {
       E.emit('toast', t('nurseryFull')); E.emit('sfx', 'deny'); return false;
     }
@@ -227,6 +274,9 @@ PQ.shrimp = (function () {
     if (loc === 'main' && !isAdult(s)) {
       E.emit('toast', t('shrimpTooSmall')); E.emit('sfx', 'deny'); return false;
     }
+    if (loc === 'nursery' && !hasNursery()) {
+      E.emit('toast', t('nurseryFirst')); E.emit('sfx', 'deny'); return false;
+    }
     if (loc === 'nursery' && nurseryCount() >= SC.nurseryCap) {
       E.emit('toast', t('nurseryFull')); E.emit('sfx', 'deny'); return false;
     }
@@ -244,11 +294,11 @@ PQ.shrimp = (function () {
   }
 
   // Ein Fisch hat ein Baby erwischt (Aufruf aus js/fishsim.js bzw. simStep)
-  function eatBaby(id) {
+  function eatBaby(id, byPred) {
     const s = find(id);
-    if (!s || !vulnerable(s)) return false;
+    if (!s || !edibleBy(s, byPred)) return false;
     remove(id);
-    E.emit('toast', t('shrimpEaten'));
+    E.emit('toast', s.g < 1 ? t('shrimpEaten') : dispName(s) + t('shrimpEatenPred'));
     E.emit('sfx', 'gulp');
     PQ.state.save();
     E.emit('hud');
@@ -279,7 +329,7 @@ PQ.shrimp = (function () {
   // Pellet gefressen (Aufruf aus js/shrimpsim.js)
   function ate(id) {
     const s = find(id);
-    if (s) grow(s, SC.pelletGrowth);
+    if (s) grow(s, SC.pelletGrowth * (s.loc === 'nursery' ? gearGrowMult() : 1));
   }
 
   // Ablegen: das Gelege landet dort, wo das Weibchen gerade sitzt
@@ -315,6 +365,7 @@ PQ.shrimp = (function () {
 
     const boost = Date.now() < S.boostUntil ? EC.boostMult : 1;
     const fishN = mainFishCount();
+    const predN = mainPredCount();
     const males = list().filter((s) => s.loc === 'main' && isAdult(s) && s.sx === 'm');
     for (const s of list().slice()) {
       if (s.g < 1) {
@@ -322,8 +373,13 @@ PQ.shrimp = (function () {
           const p = 1 - Math.exp(-dt * SC.unseenEatPerS * Math.min(1, fishN / 6));
           if (Math.random() < p) { eatBaby(s.id); continue; }
         }
-        grow(s, (dt / SC.growS) * boost);
+        grow(s, dt * growRate(s) * boost);
         continue;
+      }
+      // Ausgewachsene: im Aquarium nur vor Raubfischen in Gefahr
+      if (s.loc === 'main' && predN && unseen) {
+        const p = 1 - Math.exp(-dt * SC.predEatPerS * Math.min(2, predN));
+        if (Math.random() < p) { eatBaby(s.id, true); continue; }
       }
       if (s.sx !== 'f') continue;
       // Weibchen: Ruhepause → Paarung (nur im Aquarium, mit Männchen) → tragen → ablegen
@@ -352,14 +408,18 @@ PQ.shrimp = (function () {
   function offline(dtRaw) {
     const dt = Math.min(dtRaw, C.ECON.offlineCapS);
     for (const cl of eggs()) if (cl.t > SC.hatchHoldS) cl.t = Math.max(SC.hatchHoldS, cl.t - dt);
-    const fishN = mainFishCount();
+    const fishN = mainFishCount(), predN = mainPredCount();
     let lost = 0;
     for (const s of list().slice()) {
       if (vulnerable(s) && fishN) {
         const p = 1 - Math.exp(-dt * SC.unseenEatPerS * Math.min(1, fishN / 6));
         if (Math.random() < p) { remove(s.id); lost++; continue; }
       }
-      if (s.g < 1) s.g = Math.min(1, s.g + dt / SC.growS);
+      if (s.loc === 'main' && s.g >= 1 && predN) {
+        const p = 1 - Math.exp(-dt * SC.predEatPerS * Math.min(2, predN));
+        if (Math.random() < p) { remove(s.id); lost++; continue; }
+      }
+      if (s.g < 1) s.g = Math.min(1, s.g + dt * growRate(s));
       if (s.cd > 0) s.cd = Math.max(0, s.cd - dt);
     }
     if (lost) setTimeout(() => E.emit('toast', lost + t('shrimpLostOffline')), 3800);
@@ -386,9 +446,11 @@ PQ.shrimp = (function () {
     MORPHS, MORPH, PATTERNS,
     // Erbgang und Darstellung
     pheno, genesOf, childGenes, wildGenes, valueMult, morphName, dispName, sexKnown, gradeKey, allelesText,
-    isAdult, isBaby, vulnerable, breedState,
+    isAdult, isBaby, vulnerable, edibleBy, isPredFish, mainPredCount, breedState,
     // Kennzahlen
     shrimpInc, totalInc, sellValue, total, nurseryCount, eggCount, find, list, eggs,
+    // Zuchtbecken
+    hasNursery, hasGear, gearGrowMult, convertTank, buyGear, growRate,
     // Aktionen
     addWildClutch, rescue, move, sell, eatBaby, ate, hatch,
     // Takt

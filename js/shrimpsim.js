@@ -16,7 +16,7 @@ PQ.shrimpsim = (function () {
     rects: [],        // Trefferflächen (letzter Frame, nur aktuelle Ansicht)
     eggRects: [],     // Trefferflächen der Gelege im Aquarium
     pellets: [],      // Futter im Aufzuchtbecken
-    nursery: null,    // Geometrie des Aufzuchtbeckens (vom Zeichner gefüllt)
+    nursery: null,    // Geometrie des Zuchtbeckens in der Becken-Ansicht (vom Zeichner gefüllt)
     mainW: 0,         // Breite des Aquariums (für Gelege-Positionen)
     mainAt: 0,        // Zeitpunkt des letzten gezeichneten Aquarium-Frames
   };
@@ -33,12 +33,12 @@ PQ.shrimpsim = (function () {
   });
   E.on('feed', dropNurseryPellets);
 
-  // Füttern in der Aufzucht-Ansicht: das Futter fällt ins Aufzuchtbecken
+  // Füttern in der Becken-Ansicht: ins Zuchtbecken fällt eigenes Futter
   function dropNurseryPellets() {
     const R = PQ.renderer, n = sim.nursery;
-    if (!R || R.view() !== 'shrimp' || !n) return;
-    for (let i = 0; i < 10; i++) {
-      sim.pellets.push({ x: n.x0 + rand(60, n.w - 60), y: n.y0 + rand(0, 30), vy: rand(42, 64) });
+    if (!R || R.view() !== 'pred' || !n || !S.nurseryTank) return;
+    for (let i = 0; i < 8; i++) {
+      sim.pellets.push({ x: n.x0 + rand(30, n.w - 30), y: n.y0 + rand(4, 24), vy: rand(36, 54) });
     }
   }
   function updatePellets(dt, sandY) {
@@ -85,12 +85,13 @@ PQ.shrimpsim = (function () {
     return best;
   }
 
-  // Fische in der Nähe eines Babys (nur Aquarium)
-  function nearestFish(a) {
+  // Fische in der Nähe (nur Aquarium); predOnly: nur ausgewachsene Raubfische
+  function nearestFish(a, predOnly) {
     const FS = PQ.fishsim;
-    let best = null, bd = SC.flipR;
+    let best = null, bd = predOnly ? SC.predFleeR : SC.flipR;
     for (const f of S.fish) {
       if (f.tank > 0) continue;
+      if (predOnly && !PQ.shrimp.isPredFish(f)) continue;
       const fa = FS.sim.anim.get(f.id);
       if (!fa || fa.hidden) continue;
       const d = Math.hypot(fa.x - a.x, fa.y - (a.y - a.h / 2));
@@ -150,9 +151,10 @@ PQ.shrimpsim = (function () {
     const covering = baby ? updateCover(a, env, dt) : false;
 
     // Babys im Aquarium: nahe Fische lösen den Fluchtsprung aus (rückwärts!)
-    if (env.loc === 'main' && baby && !a.hidden) {
+    // Ausgewachsene fliehen nur vor Raubfischen
+    if (env.loc === 'main' && !a.hidden) {
       a.flipCd -= dt;
-      const fish = a.flipCd <= 0 ? nearestFish(a) : null;
+      const fish = a.flipCd <= 0 ? nearestFish(a, !baby) : null;
       if (fish) {
         a.face = fish.x >= a.x ? 1 : -1;      // zum Fisch schauen …
         a.vx = -a.face * rand(130, 170);      // … und mit dem Schwanz voran weg
@@ -234,18 +236,19 @@ PQ.shrimpsim = (function () {
 
   // ---- Schnittstellen für js/fishsim.js und js/shrimp.js ----
   // Babys, die Fische gerade jagen dürfen (Schonfrist nach dem Schlupf beachtet)
-  function prey() {
+  // byPred: Raubfische jagen auch ausgewachsene Garnelen
+  function prey(byPred) {
     const now = Date.now(), out = [];
     for (const s of S.shrimp || []) {
-      if (s.loc !== 'main' || s.g >= 1 || now - (s.hb || 0) < SC.graceS * 1000) continue;
+      if (!PQ.shrimp.edibleBy(s, byPred) || (s.g < 1 && now - (s.hb || 0) < SC.graceS * 1000)) continue;
       const a = sim.anim.get(s.id);
       if (a && !a.hidden) out.push({ id: s.id, x: a.x, y: a.y - a.h / 2 }); // Versteckte sehen die Fische nicht
     }
     return out;
   }
-  function preyPos(id) {
+  function preyPos(id, byPred) {
     const s = (S.shrimp || []).find((x) => x.id === id);
-    if (!s || s.loc !== 'main' || s.g >= 1) return null;
+    if (!s || !PQ.shrimp.edibleBy(s, byPred)) return null;
     const a = sim.anim.get(id);
     return a && !a.hidden ? { id, x: a.x, y: a.y - a.h / 2 } : null;
   }
