@@ -318,10 +318,21 @@ PQ.shrimp = (function () {
     return true;
   }
 
+  // Fischdex: Farbformen gelten als entdeckt, sobald eine Garnele damit ausgewachsen ist
+  function noteDex(s) {
+    if (s.g < 1) return;
+    if (!S.dex) S.dex = {};
+    const p = pheno(s);
+    S.dex['shrimp:' + p.main.id] = true;
+    if (p.second) S.dex['shrimp:' + p.second.id] = true;
+  }
+  const dexKnown = (id) => !!(S.dex && S.dex['shrimp:' + id]);
+
   function grow(s, amount) {
     if (s.g >= 1) return;
     s.g = Math.min(1, s.g + amount);
     if (s.g >= 1) {
+      noteDex(s);
       E.emit('toast', dispName(s) + t(s.loc === 'nursery' ? 'shrimpGrownNursery' : 'shrimpGrown'));
       E.emit('sfx', 'reveal');
     }
@@ -429,6 +440,7 @@ PQ.shrimp = (function () {
   function afterLoad() {
     S.shrimp = list().filter((s) => s && Array.isArray(s.a));
     S.shrimpEggs = eggs().filter((cl) => cl && cl.ma && cl.fa && cl.n > 0);
+    list().forEach(noteDex);
     ensureIntro();
   }
 
@@ -446,6 +458,7 @@ PQ.shrimp = (function () {
     MORPHS, MORPH, PATTERNS,
     // Erbgang und Darstellung
     pheno, genesOf, childGenes, wildGenes, valueMult, morphName, dispName, sexKnown, gradeKey, allelesText,
+    dexKnown, noteDex,
     isAdult, isBaby, vulnerable, edibleBy, isPredFish, mainPredCount, breedState,
     // Kennzahlen
     shrimpInc, totalInc, sellValue, total, nurseryCount, eggCount, find, list, eggs,

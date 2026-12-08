@@ -16,6 +16,7 @@ PQ.config = {
       '🐢 Garnelen wachsen jetzt deutlich langsamer (ohne Zubehör rund 3 Stunden)',
       '🦈 Vorsicht vor Raubfischen: ausgewachsene Raubfische im Aquarium fressen auch große Garnelen — die springen zwar weg, sind aber nicht sicher',
       '⚔ Spezialbecken: ausgewachsene Raubfische fressen dort auch junge Raubfische — und kämpfen untereinander bis zum Tod',
+      '📖 Garnelen im Fischdex: alle 11 Farbformen zum Entdecken, mit Steckbrief zum Erbgang',
       '🎁 Wer schon Garnelen aufzieht, bekommt ein freies Spezialbecken samt Zubehör kostenlos umgebaut',
     ],
     en: [
@@ -25,6 +26,7 @@ PQ.config = {
       '🐢 Shrimp now grow much more slowly (about 3 hours without equipment)',
       '🦈 Beware of predators: adult predators in the aquarium also eat grown shrimp — they jump away, but they are not safe',
       '⚔ Special tanks: adult predators there also eat young predators — and fight each other to the death',
+      '📖 Shrimp in the Fishdex: all 11 color forms to discover, with notes on inheritance',
       '🎁 If you already raise shrimp, a free special tank is converted for you, equipment included',
     ],
   },

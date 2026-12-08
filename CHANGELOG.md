@@ -12,6 +12,7 @@ Save-Format-Versionen (v1–v15) sind unabhängig davon und werden beim Laden au
 - 🐢 **Wachstum deutlich langsamer**: `growS` 900 → 10800 s (3 h; mit allem Zubehör ~1 h 45 min), Pellets 0,04 → 0,005
 - 🦈 **Raubfische fressen Garnelen jeder Größe**: ausgewachsene Raubfische im Aquarium jagen auch ausgewachsene Garnelen (seltener als Jungfische nach Babys schauen, `SHRIMP.predNoticeMult`). Ausgewachsene Garnelen springen vor Raubfischen weg (`predFleeR`); ist das Aquarium nicht sichtbar oder offline, frisst ein Raubfisch per Zufall (`predEatPerS`)
 - 🦈 **Spezialbecken: junge Raubfische sind Beute**: ein hungriger, ausgewachsener Raubfisch frisst nach den normalen Fischen auch noch nicht ausgewachsene Raubfische im selben Becken; junge Raubfische fliehen vor ausgewachsenen (im Aquarium wie im Spezialbecken). Ausgewachsene Raubfische kämpfen weiter bis zum Tod, der Sieger frisst den Verlierer. Beim Umsetzen eines jungen Raubfischs zu einem ausgewachsenen warnt ein Hinweis
+- 📖 **Garnelen im Fischdex**: eigener Abschnitt mit allen 11 Farbformen (Steckbrief: Erbgang dominant/mittel/rezessiv, Häufigkeit als blinder Passagier, Wert). Eine Farbform gilt als entdeckt, sobald eine Garnele damit ausgewachsen ist (zweifarbige zählen für beide; gespeichert in `S.dex` als `shrimp:<id>`)
 - Garnelenbabys in Gefahr lassen jetzt den Tab „Aquarium“ blinken
 - Migration: wer schon Garnelen im Aufzuchtbecken hat, bekommt das erste leere Spezialbecken samt Zubehör kostenlos umgebaut
 
