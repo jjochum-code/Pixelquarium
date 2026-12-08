@@ -206,7 +206,8 @@ PQ.fishsim = (function () {
     let best = null, bestD2 = Infinity;
     for (const o of S.fish) {
       if (o.id === f.id || tankOf(o) !== tank) continue;
-      if (tank > 0 && D().SPECIES_BY_ID[o.sp].pred) continue; // im Becken: nur Futterfische
+      // im Becken: Futterfische und junge Raubfische (ausgewachsene sind Rivalen)
+      if (tank > 0 && D().SPECIES_BY_ID[o.sp].pred && o.g >= 1) continue;
       const oa = sim.anim.get(o.id);
       if (!oa) continue;
       if (D().SPECIES_BY_ID[o.sp].cave && oa.inHole) continue; // im Loch ist man sicher
@@ -314,7 +315,7 @@ PQ.fishsim = (function () {
   // Angst-Feld: Kleinfische weichen ausgewachsenen Raubfischen aktiv aus.
   // Scheue Fische (niedriges bold) reagieren früher und heftiger.
   function avoidPredators(f, a, sp, tank, dt) {
-    if (sp.pred) return;
+    if (sp.pred && f.g >= 1) return; // junge Raubfische sind selbst noch Beute
     const R = SW.fearR * (1.5 - 0.5 * a.bold);
     for (const o of S.fish) {
       if (o.id === f.id || tankOf(o) !== tank) continue;

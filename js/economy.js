@@ -375,10 +375,10 @@ PQ.economy = (function () {
       // Mehrere Raubfische sind erlaubt — sie kämpfen dann um das Revier.
       // Gewarnt wird nur, wenn dort schon ein AUSGEWACHSENER Raubfisch sitzt:
       // erst ab dann wird tatsächlich gekämpft.
-      if (D().SPECIES_BY_ID[f.sp].pred) {
-        const rival = S.fish.some((o) => o.id !== f.id && (o.tank || 0) === tank
-          && D().SPECIES_BY_ID[o.sp].pred && o.g >= 1);
-        if (rival) E.emit('toast', t('predRival'));
+      const adultPredThere = S.fish.some((o) => o.id !== f.id && (o.tank || 0) === tank
+        && D().SPECIES_BY_ID[o.sp].pred && o.g >= 1);
+      if (adultPredThere && D().SPECIES_BY_ID[f.sp].pred) {
+        E.emit('toast', t(f.g >= 1 ? 'predRival' : 'predYoungPrey'));
       }
     }
     f.tank = tank;
@@ -448,7 +448,11 @@ PQ.economy = (function () {
       if (inPredTank) {
         f.hu = (f.hu || 0) + dt;
         if (f.hu >= PT.mealS) {
-          const victim = S.fish.find((o) => (o.tank || 0) === f.tank && !D().SPECIES_BY_ID[o.sp].pred);
+          // Beute: zuerst normale Fische, sonst noch nicht ausgewachsene Raubfische
+          // (ausgewachsene Rivalen werden im Revierkampf gefressen)
+          const mates = S.fish.filter((o) => o.id !== f.id && (o.tank || 0) === f.tank);
+          const victim = mates.find((o) => !D().SPECIES_BY_ID[o.sp].pred)
+            || mates.find((o) => D().SPECIES_BY_ID[o.sp].pred && o.g < 1);
           if (victim) {
             const va = PQ.fishsim.sim.anim.get(victim.id);
             if (va) PQ.fishsim.spawnBlood(va.x, va.y);
