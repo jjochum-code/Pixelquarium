@@ -16,12 +16,13 @@ PQ.starfish = (function () {
   const owned = () => (S.items || []).indexOf('starfish') >= 0;
 
   // ---- Aussehen ----
+  // Farben bewusst gedämpft, damit er zur übrigen Deko unter Wasser passt.
   const R = 52;            // Rastergröße
   const K = 2;             // Pixel je Rasterpunkt
   const ARMS = 5;
   const COL = {
-    top:    { dark: '#6e1820', shade: '#b8352e', base: '#e9583c', mid: '#f77d45', light: '#ffb070', knob: '#ffe6b8', disc: '#ff9a52', eye: '#2a0c12', blush: '#ff7fa8' },
-    under:  { dark: '#8e4030', shade: '#e2a886', base: '#f4c3a1', mid: '#f9dcc4', light: '#fff0e2', groove: '#c77a5c', feet: '#fff4ea', mouth: '#6a2a22' },
+    top:    { dark: '#561820', shade: '#93302c', base: '#bf4a36', mid: '#d0603d', light: '#e2915e', knob: '#ecc79a', disc: '#d6743f', eye: '#2a0c12', blush: '#cf6a86' },
+    under:  { dark: '#6e3a30', shade: '#b38670', base: '#c9a084', mid: '#d6b69c', light: '#e2cdb8', groove: '#9c624e', feet: '#e4d6c6', mouth: '#5a2620' },
   };
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const softHex = (h) => { const c = hex(h).map((v) => Math.round(v + (255 - v) * 0.22)); return 'rgb(' + c.join(',') + ')'; };
