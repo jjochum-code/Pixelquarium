@@ -13,21 +13,25 @@ PQ.config = {
       '🛒 Neuer Shop: alles in einem Fenster mit Reitern — Fisch-Packs, Aquarium-Deko, Becken-Deko, Technik und Garnelen',
       '🪙 Dein Kontostand steht immer oben; zu teure Angebote sind ausgegraut und zeigen, wie viel noch fehlt',
       '🌿 Becken-Deko: erst das Becken wählen, dann kaufen — die Karte zeigt, wie viel davon schon drin ist',
-      '⭐ Neu: der Seestern (30.000 Münzen)! Er gleitet über den Sand, futtert liegengebliebene Pellets, klettert an der Frontscheibe hoch — dann siehst du seine Unterseite mit den winzigen Füßchen — und winkt, wenn du ihn anklickst',
+      '🎁 Neu: die Seestern-Überraschung (30.000 Münzen)! Pack das Paket aus und finde heraus, welcher Seestern drin ist: 5 Formen, 9 Farben und 4 Muster, von gewöhnlich bis legendär',
+      '⭐ Seesterne gleiten gemächlich über den Sand, futtern Reste, klettern an der Frontscheibe hoch (dann siehst du ihre Unterseite mit den winzigen Füßchen) und winken, wenn du sie anklickst',
+      '📦 Bis zu 3 Seesterne gleichzeitig im Aquarium, der Rest wartet im Lager unter „Meine Fische“. Einlagern, einsetzen und verkaufen geht jederzeit',
       '🐌 Außerdem seit 0.9.1.1: Wasserschnecken kriechen als blinde Passagiere ins Aquarium und knabbern an den Pflanzen',
     ],
     en: [
       '🛒 New shop: everything in one window with tabs — fish packs, aquarium decor, tank decor, tech and shrimp',
       '🪙 Your balance is always shown at the top; offers you cannot afford are greyed out and show how much is missing',
       '🌿 Tank decor: pick the tank first, then buy — the card shows how many are already in it',
-      '⭐ New: the starfish (30,000 coins)! It glides over the sand, eats leftover pellets, climbs up the front glass — showing its underside with tiny tube feet — and waves when you click it',
+      '🎁 New: the starfish surprise (30,000 coins)! Unwrap the package and find out which starfish is inside: 5 shapes, 9 colors and 4 patterns, from common to legendary',
+      '⭐ Starfish glide slowly over the sand, eat leftovers, climb up the front glass (showing their underside with tiny tube feet) and wave when you click them',
+      '📦 Up to 3 starfish in the aquarium at once, the rest waits in storage under “My Fish”. Store, put back and sell any time',
       '🐌 Also since 0.9.1.1: water snails sneak into the aquarium as stowaways and nibble on the plants',
     ],
   },
 
   SAVE_KEY: 'pixelquarium.save',
   EXPORT_HINT_MS: 2 * 3600 * 1000, // Export-Erinnerung, wenn der letzte Export (oder das Wegklicken) älter ist
-  SAVE_VERSION: 16,
+  SAVE_VERSION: 17,
   AUTOSAVE_MS: 5000,
   SIM_MS: 500,
 
@@ -182,6 +186,42 @@ PQ.config = {
 
   // Wasserschnecken (js/snails.js): blinde Passagiere ohne Vermehrung. Kleines
   // Einkommen je Art (seltener = mehr), verkaufbar; sie knabbern Pflanzen an.
+  // Seesterne aus dem Überraschungspaket (js/starfish.js). Seltenheit = Summe der
+  // Punkte aus Form + Farbe + Muster, eingeordnet über tiers. w = Ziehgewicht.
+  STARFISH: {
+    boxPrice: 30000,
+    maxOut: 3,           // höchstens so viele gleichzeitig im Aquarium, der Rest im Lager
+    speed: 3,            // Kriechtempo in px/s
+    // fw = Armbreite an der Scheibe, ex = wie schnell der Arm schmaler wird, disc = Scheibenradius
+    forms: [
+      { id: 'classic', arms: 5, len: 15,   fw: 7.6,  ex: 0.8,  disc: 7.2, pts: 0, w: 40 },
+      { id: 'cushion', arms: 5, len: 10.5, fw: 11.5, ex: 0.55, disc: 9.6, pts: 1, w: 22 },
+      { id: 'slim',    arms: 5, len: 18.5, fw: 4.6,  ex: 0.9,  disc: 5.4, pts: 1, w: 20 },
+      { id: 'six',     arms: 6, len: 14,   fw: 6.8,  ex: 0.8,  disc: 7.6, pts: 2, w: 12 },
+      { id: 'sun',     arms: 9, len: 12.5, fw: 5.2,  ex: 0.75, disc: 9.2, pts: 3, w: 6 },
+    ],
+    // Grundfarben bewusst gedämpft (passen zur übrigen Deko); knob/accent optional
+    colors: [
+      { id: 'red',    base: '#bf4a36', pts: 0, w: 22 },
+      { id: 'orange', base: '#c8702e', pts: 0, w: 22 },
+      { id: 'yellow', base: '#c9a23a', pts: 1, w: 12 },
+      { id: 'pink',   base: '#c45f82', pts: 1, w: 12 },
+      { id: 'purple', base: '#7f55a8', pts: 1, w: 10 },
+      { id: 'blue',   base: '#3f6fb8', pts: 2, w: 8 },
+      { id: 'teal',   base: '#2f9a92', pts: 2, w: 7 },
+      { id: 'choco',  base: '#cdb08a', knob: '#4a2a18', accent: '#5a3420', pts: 2, w: 5 },
+      { id: 'gold',   base: '#d6a83a', pts: 4, w: 2, shiny: true },
+    ],
+    patterns: [
+      { id: 'plain', pts: 0, w: 50 },
+      { id: 'spots', pts: 1, w: 22 },
+      { id: 'bands', pts: 1, w: 16 },
+      { id: 'tips',  pts: 1, w: 12 },
+    ],
+    tiers: [[0, 'common'], [2, 'uncommon'], [3, 'rare'], [4, 'epic'], [6, 'legendary']], // ≈ 34 / 30 / 21 / 14 / 1,4 %
+    sell: { common: 15000, uncommon: 25000, rare: 46000, epic: 100000, legendary: 250000 }, // vor ECON.sellScale
+  },
+
   SNAILS: {
     chanceFish: 0.06,      // Chance je neuem Fisch aus einem Pack (höchstens eine je Pack)
     chanceItem: 0.12,      // Chance je Item, das ins Aquarium kommt
@@ -228,8 +268,8 @@ PQ.config = {
     { id: 'chest',  type: 'deco',    price: 4500,  defaultPos: { x: 0.30, y: 0.4 } },
     { id: 'skull',  type: 'deco',    price: 9000, defaultPos: { x: 0.48, y: 0.4 } },
     { id: 'pineapple', type: 'deco', price: 16000, defaultPos: { x: 0.17, y: 0.35 } },
-    // Lebendige Deko: bewegt sich selbst (js/starfish.js), live = kann Eier/Schnecken einschleppen
-    { id: 'starfish', type: 'deco', price: 30000, live: true },
+    // Seestern-Überraschungspaket: beliebig oft kaufbar, Inhalt zufällig (js/starfish.js, STARFISH)
+    { id: 'starfish', type: 'deco', price: 30000, box: true },
     // Hintergründe (Endgame): nur EINER ist aktiv, umschaltbar im Itemshop
     { id: 'reef', type: 'bg', price: 500000 },
     // Becken-Deko ('tankdeco'): mehrfach kaufbar und je Becken gezählt

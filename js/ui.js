@@ -224,16 +224,27 @@ PQ.ui = (function () {
       const idU = capU(it.id);
       let state;
       const placed = it.defaultPos ? !!(S.decoPos && S.decoPos[it.id]) : true;
+      if (it.box) { // Seestern-Überraschungspaket: beliebig oft kaufbar
+        const SFm = PQ.starfish, n = SFm.outList().length;
+        const extra = document.createElement('div');
+        extra.className = 'scount';
+        extra.textContent = t('shopStarCount')(n, C.STARFISH.maxOut, SFm.list().length - n);
+        g.appendChild(shopCard({
+          img: SFm.giftUrl(2), featured: true, title: t('itemStarfish'), kind: t('shopKindSurprise'),
+          desc: t('itemDescStarfish'), extra, state: { price: C.STARFISH.boxPrice, onBuy: () => SFm.buyBox() },
+        }));
+        continue;
+      }
       if (it.type === 'bg' && eco.hasItem(it.id)) {
         const on = S.bg === it.id;
         state = { action: on ? '✓ ' + t('bgActive') + ' · ' + t('shopTurnOff') : t('bgActivate'), onClick: () => { eco.setBg(it.id); E.emit('sfx', 'blip'); renderShop(); } };
       } else if (eco.hasItem(it.id) && placed) state = { owned: t('owned') };
       else if (eco.hasItem(it.id)) state = { action: t('place'), onClick: () => { eco.placeDeco(it.id); E.emit('sfx', 'blip'); renderShop(); } };
       else state = { price: it.price, onBuy: () => eco.buyItem(it.id) };
-      const kind = it.id === 'starfish' ? t('shopKindLive') : t(it.type === 'bg' ? 'background' : it.type === 'deco' ? 'deco' : 'upgrade');
+      const kind = t(it.type === 'bg' ? 'background' : it.type === 'deco' ? 'deco' : 'upgrade');
       g.appendChild(shopCard({
-        icon: ITEM_ICON[it.id], img: it.id === 'starfish' && PQ.starfish ? PQ.starfish.dataUrl(2) : null,
-        featured: it.id === 'starfish' || it.type === 'bg',
+        icon: ITEM_ICON[it.id],
+        featured: it.type === 'bg',
         title: t('item' + idU), kind, desc: t('itemDesc' + idU), state,
       }));
     }
@@ -544,6 +555,94 @@ PQ.ui = (function () {
   function closeSnail() {
     session.snailSel = null;
     $('snail-panel').classList.add('hidden');
+    closeStar();
+  }
+  // ---------- Seestern-Panel ----------
+  function starDetails(z) {
+    const SFm = PQ.starfish, rid = SFm.rarity(z), rar = D().RARITY_BY_ID[rid];
+    return { rar, rb: badge(rar[PQ.i18n.lang()] || rar.en, rar.color) };
+  }
+  function openStar(z) {
+    closeSel();
+    closeShrimp();
+    closeSnail();
+    const SFm = PQ.starfish;
+    session.starSel = z.id;
+    const img = document.createElement('img');
+    img.src = SFm.dataUrl(z, 3);
+    img.alt = '';
+    $('sf-img').innerHTML = '';
+    $('sf-img').appendChild(img);
+    $('sf-name').value = SFm.nameOf(z);
+    $('sf-badges').innerHTML = '';
+    $('sf-badges').appendChild(starDetails(z).rb);
+    $('l-sf-form').textContent = t('starFormL');
+    $('sf-form').textContent = SFm.formName(z);
+    $('l-sf-color').textContent = t('starColorL');
+    $('sf-color').textContent = SFm.colorName(z);
+    $('l-sf-pat').textContent = t('starPatL');
+    $('sf-pat').textContent = SFm.patName(z);
+    $('sf-hint').textContent = t('starHint')(C.STARFISH.maxOut);
+    $('sf-store').textContent = '📦 ' + t('starStore');
+    $('sf-sell').textContent = t('sellFor') + ' ' + fmt(SFm.sellValue(z));
+    $('star-panel').classList.remove('hidden');
+  }
+  function closeStar() {
+    session.starSel = null;
+    $('star-panel').classList.add('hidden');
+  }
+
+  // ---------- Überraschungspaket ----------
+  // Ablauf: Paket wackelt → Klick → Deckel fliegt weg, Strahlen, Seestern springt heraus
+  // → Ins Aquarium / Einlagern / Verkaufen. Gekauft (und gespeichert) ist er da schon.
+  const gift = { id: null, opened: false };
+  function showGift(z) {
+    closeModal('shop-modal');
+    gift.id = z.id; gift.opened = false;
+    const SFm = PQ.starfish;
+    $('gift-title').textContent = t('giftTitle');
+    $('gift-body').src = SFm.giftUrl(5, 'box');
+    $('gift-lid').src = SFm.giftUrl(5, 'lid');
+    $('gift-star').src = SFm.dataUrl(z, 4);
+    $('gift-stage').classList.remove('open');
+    $('gift-box').className = 'wobble';
+    $('gift-info').classList.add('hidden');
+    $('gift-btns').classList.add('hidden');
+    $('gift-hint').textContent = t('giftTap');
+    openModal('gift-modal');
+    E.emit('sfx', 'blip');
+  }
+  function openGift() {
+    if (gift.opened) return;
+    const SFm = PQ.starfish, z = SFm.find(gift.id);
+    if (!z) return;
+    gift.opened = true;
+    const box = $('gift-box');
+    box.className = 'shake';
+    E.emit('sfx', 'bubble');
+    setTimeout(() => {
+      const { rar, rb } = starDetails(z);
+      $('gift-rays').style.setProperty('--ray', rar.color);
+      $('gift-stage').classList.add('open');
+      E.emit('sfx', 'reveal');
+      $('gift-name').textContent = SFm.formName(z);
+      $('gift-badges').innerHTML = '';
+      $('gift-badges').appendChild(rb);
+      $('gift-desc').textContent = SFm.colorName(z) + ' · ' + SFm.patName(z);
+      $('gift-hint').textContent = SFm.canPutOut() ? '' : t('starTankFull')(C.STARFISH.maxOut);
+      $('gift-in').textContent = '🐠 ' + t('starToTank');
+      $('gift-in').disabled = !SFm.canPutOut();
+      $('gift-store').textContent = '📦 ' + t('starStore');
+      $('gift-sell').textContent = t('sellFor') + ' ' + fmt(SFm.sellValue(z));
+      setTimeout(() => {
+        $('gift-info').classList.remove('hidden');
+        $('gift-btns').classList.remove('hidden');
+      }, 700);
+    }, 480);
+  }
+  function closeGift() {
+    closeModal('gift-modal');
+    gift.id = null;
   }
   // Klick auf Garnelen/Gelege im Aquarium bzw. im Aufzuchtbecken
   function shrimpClick(x, y, loc) {
@@ -702,7 +801,8 @@ PQ.ui = (function () {
       const sn = PQ.snails.snailAt(x, y);
       const s = sn && PQ.snails.find(sn.id);
       if (s) { openSnail(s); return; }
-      if (PQ.starfish.at(x, y)) { PQ.starfish.poke(); return; }
+      const z = PQ.starfish.at(x, y);
+      if (z) { PQ.starfish.poke(z.id); openStar(z); return; }
     }
     // Spezialbecken: Klick auf die Kopfzeile öffnet das Umbenennen
     if (session.view === 'pred') {
@@ -880,6 +980,55 @@ PQ.ui = (function () {
       empty.className = 'hint';
       empty.textContent = t('noMatch');
       wrap.appendChild(empty);
+    }
+    renderStarList(wrap);
+  }
+  // Seesterne (im Aquarium und im Lager) unter den Fischen
+  function renderStarList(wrap) {
+    const SFm = PQ.starfish, stars = SFm.list();
+    if (!stars.length) return;
+    const head = document.createElement('div');
+    head.className = 'fl-section';
+    head.textContent = t('starsSection')(SFm.outList().length, C.STARFISH.maxOut, stars.length);
+    wrap.appendChild(head);
+    for (const z of stars.slice().sort((a, b) => (b.out ? 1 : 0) - (a.out ? 1 : 0))) {
+      const row = document.createElement('div');
+      row.className = 'fish-row star-row';
+      const img = document.createElement('img');
+      img.src = SFm.dataUrl(z, 2);
+      img.alt = '';
+      const info = document.createElement('div');
+      info.className = 'finfo';
+      const nm = document.createElement('div');
+      nm.className = 'fname';
+      nm.textContent = SFm.nameOf(z);
+      const badges = document.createElement('div');
+      badges.className = 'fbadges';
+      badges.appendChild(starDetails(z).rb);
+      info.append(nm, badges);
+      const stats = document.createElement('div');
+      stats.className = 'fstats';
+      for (const [k, v] of [[t('starFormL'), SFm.formName(z)], [t('starColorL'), SFm.colorName(z)], [t('starPatL'), SFm.patName(z)],
+        [t('starPlaceL'), z.out ? t('aquarium') : '📦 ' + t('starInStore')]]) {
+        const l = document.createElement('div');
+        l.className = 'fstat';
+        const kk = document.createElement('span'); kk.textContent = k + ': ';
+        const vv = document.createElement('b'); vv.textContent = v;
+        l.append(kk, vv);
+        stats.appendChild(l);
+      }
+      const btns = document.createElement('div');
+      btns.className = 'fbtns';
+      const mv = document.createElement('button');
+      if (z.out) { mv.className = 'btn blue'; mv.textContent = '📦 ' + t('starStore'); mv.onclick = () => { SFm.store(z.id); if (session.starSel === z.id) closeStar(); renderFishList(); }; }
+      else { mv.className = 'btn green'; mv.textContent = '🐠 ' + t('starTakeOut'); mv.disabled = !SFm.canPutOut(); mv.onclick = () => { if (SFm.putOut(z.id)) renderFishList(); }; }
+      const sell = document.createElement('button');
+      sell.className = 'btn red';
+      sell.textContent = t('sellFor') + ' ' + fmt(SFm.sellValue(z));
+      sell.onclick = () => { if (SFm.sell(z.id)) { if (session.starSel === z.id) closeStar(); renderFishList(); } };
+      btns.append(mv, sell);
+      row.append(img, info, stats, btns);
+      wrap.appendChild(row);
     }
   }
   function openFishList() {
@@ -1164,6 +1313,20 @@ PQ.ui = (function () {
       if (s) { s.nm = e.target.value; PQ.state.save(); }
     });
     $('sn-sell').onclick = () => { if (session.snailSel && PQ.snails.sell(session.snailSel)) closeSnail(); };
+
+    // Seestern-Panel und Überraschungspaket
+    $('sf-close').onclick = closeStar;
+    $('sf-name').addEventListener('input', (e) => {
+      const z = PQ.starfish.find(session.starSel);
+      if (z) { z.nm = e.target.value; PQ.state.save(); }
+    });
+    $('sf-store').onclick = () => { if (session.starSel && PQ.starfish.store(session.starSel)) closeStar(); };
+    $('sf-sell').onclick = () => { if (session.starSel && PQ.starfish.sell(session.starSel)) closeStar(); };
+    E.on('star-gift', showGift);
+    $('gift-box').onclick = openGift;
+    $('gift-in').onclick = () => { if (PQ.starfish.putOut(gift.id)) { closeGift(); session.view = 'main'; PQ.renderer.setView('main'); updateHUD(); } };
+    $('gift-store').onclick = () => { E.emit('toast', '⭐ ' + PQ.starfish.nameOf(PQ.starfish.find(gift.id)) + t('starStoredToast')); E.emit('sfx', 'blip'); closeGift(); };
+    $('gift-sell').onclick = () => { if (PQ.starfish.sell(gift.id)) closeGift(); };
 
     // Modals
     $('shop-x').onclick = () => closeModal('shop-modal');

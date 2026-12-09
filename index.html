@@ -77,6 +77,19 @@
       <button id="sn-sell" class="btn red"></button>
     </div>
 
+    <div id="star-panel" class="hidden">
+      <button id="sf-close">X</button>
+      <div id="sf-img"></div>
+      <input id="sf-name" maxlength="24">
+      <div id="sf-badges"></div>
+      <div class="row"><span id="l-sf-form"></span><span class="val" id="sf-form"></span></div>
+      <div class="row"><span id="l-sf-color"></span><span class="val" id="sf-color"></span></div>
+      <div class="row"><span id="l-sf-pat"></span><span class="val" id="sf-pat"></span></div>
+      <div id="sf-hint" class="hint"></div>
+      <button id="sf-store" class="btn blue"></button>
+      <button id="sf-sell" class="btn red"></button>
+    </div>
+
     <div id="toast" class="hidden"></div>
     <div id="export-hint" class="hidden">
       <span id="export-hint-text"></span>
@@ -104,6 +117,26 @@
   <h2 id="reveal-title"></h2>
   <div id="reveal-cards"></div>
   <button id="reveal-close" class="btn yellow"></button>
+</div>
+
+<div id="gift-modal" class="modal dark hidden">
+  <h2 id="gift-title"></h2>
+  <div id="gift-stage">
+    <div id="gift-rays"></div>
+    <div id="gift-box"><img id="gift-body" alt=""><img id="gift-lid" alt=""></div>
+    <img id="gift-star" alt="">
+  </div>
+  <div id="gift-info" class="hidden">
+    <div id="gift-name"></div>
+    <div id="gift-badges"></div>
+    <div id="gift-desc"></div>
+  </div>
+  <div id="gift-hint" class="hint"></div>
+  <div id="gift-btns" class="hidden">
+    <button id="gift-in" class="btn green"></button>
+    <button id="gift-store" class="btn blue"></button>
+    <button id="gift-sell" class="btn red"></button>
+  </div>
 </div>
 
 <div id="news-modal" class="modal hidden">

@@ -19,7 +19,7 @@ Abhängigkeits-Reihenfolge in `index.html` geladen werden.
 | `js/shrimp.js` | `PQ.shrimp` | Garnelen-Regeln: Farbformen & Erbgang, Gelege, Schlupf, Retten, Wachstum, Zucht, Einkommen — kein DOM |
 | `js/shrimpsim.js` | `PQ.shrimpsim` | Garnelen-Bewegung (Laufen, Grasen, Paddeln, Fluchtsprung), Futter im Zuchtbecken, Hit-Tests |
 | `js/snails.js` | `PQ.snails` | Wasserschnecken: Einschleppen (`reveal`/`item-bought`), Einkommen, Verkauf, Kriechen/Klettern, Pflanzen anknabbern (`regrowMult` bremst das Nachwachsen in `economy.simStep`), Layer `snails` |
-| `js/starfish.js` | `PQ.starfish` | Seestern (Item `starfish`, `live`): eigener Pixel-Renderer (Oberseite/Unterseite), Zustandsmaschine Sand ↔ Frontscheibe, frisst liegende Pellets, `poke()` beim Klick; Layer `starfish` (vor `fish`) und `starfishglass` (vor `bubbles`) |
+| `js/starfish.js` | `PQ.starfish` | Seesterne (`S.stars`, `config.STARFISH`): Überraschungspaket (`buyBox` → Event `star-gift`, UI zeigt das Paket), Varianten Form × Farbe × Muster → Seltenheit/Wert, Lager (`putOut`/`store`/`sell`, höchstens `maxOut` im Aquarium), Pixel-Renderer (Oberseite/Unterseite, Palette aus einer Grundfarbe), Zustandsmaschine je Seestern Sand ↔ Frontscheibe, Layer `starfish` (vor `fish`) und `starfishglass` (vor `bubbles`) |
 | `js/shrimpdraw.js` | `PQ.shrimpdraw` | Garnelen-Sprites, Gelege, Layer `shrimp` im Aquarium und das Zuchtbecken (`drawNurseryCell`, eine Zelle der Spezialbecken-Ansicht) |
 | `js/renderer.js` | `PQ.renderer` | Canvas-Loop mit **Layer-System** (`registerLayer`) und eigenen Ansichten (`registerView`) |
 | `js/ui.js` | `PQ.ui` | Einziger DOM-Zugriff: HUD, Modals, Shop, Detail-Panel, Optionen |
