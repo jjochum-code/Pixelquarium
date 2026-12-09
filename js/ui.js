@@ -1049,7 +1049,7 @@ PQ.ui = (function () {
     const shKnown = SH.MORPHS.filter((m) => SH.dexKnown(m.id)).length;
     const SN = PQ.snails;
     const snKnown = SN.SPECIES.filter((sp) => SN.dexKnown(sp.id)).length;
-    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length + ' · 🐌 ' + snKnown + '/' + SN.SPECIES.length;
+    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length + ' · 🐌 ' + snKnown + '/' + SN.SPECIES.length + ' · ⭐ ' + PQ.starfish.dexCount() + '/' + PQ.starfish.dexTotal();
     $('dex-hint').textContent = t('dexHint');
     $('dex-close').textContent = t('close');
     const wrap = $('dex-grid');
@@ -1087,6 +1087,7 @@ PQ.ui = (function () {
     }
     renderShrimpDex(wrap);
     renderSnailDex(wrap);
+    renderStarDex(wrap);
     openModal('dex-modal');
     E.emit('sfx', 'blip');
   }
@@ -1175,6 +1176,59 @@ PQ.ui = (function () {
       }
       wrap.appendChild(card);
     }
+  }
+
+  // Seesterne: Formen, Farben und Muster als eigene Karten (je einzeln entdeckt)
+  function renderStarDex(wrap) {
+    const SFm = PQ.starfish, SF = C.STARFISH;
+    const head = document.createElement('div');
+    head.className = 'dex-section star';
+    head.textContent = '⭐ ' + t('dexStars');
+    const sub = document.createElement('div');
+    sub.className = 'dex-section-hint';
+    sub.textContent = t('dexStarsHint');
+    wrap.append(head, sub);
+    const group = (title) => {
+      const g = document.createElement('div');
+      g.className = 'dex-subsection';
+      g.textContent = title;
+      wrap.appendChild(g);
+    };
+    const card = (kind, entry, sample, name, extraBadge, lore) => {
+      const isKnown = SFm.dexKnown(kind, entry.id);
+      const c = document.createElement('div');
+      c.className = 'dex-card' + (isKnown ? '' : ' unknown');
+      c.style.borderColor = isKnown ? '#e9a06a' : '#232c55';
+      const img = document.createElement('img');
+      img.src = SFm.dataUrl(sample, 2);
+      img.alt = '';
+      const nm = document.createElement('div');
+      nm.className = 'fname';
+      nm.textContent = isKnown ? name : '???';
+      c.append(img, nm);
+      if (isKnown) {
+        const badges = document.createElement('div');
+        badges.className = 'fbadges';
+        if (extraBadge) badges.append(badge(extraBadge, '#c8e6ff'));
+        badges.append(badge(t('dexStarPts')(entry.pts), entry.pts >= 3 ? '#ffb63d' : entry.pts >= 2 ? '#7fc8ff' : entry.pts >= 1 ? '#8ee08e' : '#a9b6c6'));
+        c.append(badges);
+        if (lore) {
+          const l = document.createElement('div');
+          l.className = 'dex-lore';
+          const p = document.createElement('p');
+          p.textContent = lore;
+          l.appendChild(p);
+          c.appendChild(l);
+        }
+      }
+      wrap.appendChild(c);
+    };
+    group(t('dexStarForms'));
+    for (const f of SF.forms) card('f', f, { f: f.id, c: 'red', p: 'plain' }, t('starForm_' + f.id), t('dexStarArms')(f.arms), t('starLore_' + f.id));
+    group(t('dexStarColors'));
+    for (const col of SF.colors) card('c', col, { f: 'classic', c: col.id, p: 'plain' }, t('starColor_' + col.id), null, null);
+    group(t('dexStarPatterns'));
+    for (const pt of SF.patterns) card('p', pt, { f: 'classic', c: 'orange', p: pt.id }, t('starPat_' + pt.id), null, null);
   }
 
   // ---------- Optionen ----------

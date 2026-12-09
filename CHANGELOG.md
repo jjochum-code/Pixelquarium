@@ -21,6 +21,7 @@ Versionierung: Kleinere Releases laufen ab jetzt als `0.9.1.x` weiter.
   - **Lager**: höchstens 3 Seesterne gleichzeitig im Aquarium (`maxOut`), der Rest im Lager. Klick auf einen Seestern lässt ihn winken und öffnet ein Panel (umbenennen, einlagern, verkaufen); unter „Meine Fische“ stehen alle Seesterne mit Einsetzen/Einlagern/Verkaufen
   - **Darstellung**: handgezeichnete Pixelart mit Schattierung, Noppen, Gesicht mit Blinzeln; gedämpfte Farben, passend zur übrigen Deko. Gleitet über den Sand, frisst liegende Pellets, klettert an die Frontscheibe (Unterseite mit Furchen, Füßchen und Mund) und wieder herunter
   - **Tempo**: deutlich gemächlicher als in der ersten Fassung (3 px/s, langsamere Armwelle, längere Pausen)
+  - **Fischdex**: eigener Abschnitt „Seesterne“ mit 5 Formen, 9 Farben und 4 Mustern (18 Einträge, je einzeln entdeckt, sobald sie in einem Paket auftauchen; `S.dex` als `star:f|c|p:<id>`), mit Armzahl, Seltenheitspunkten und Steckbrief je Form
   - Migration: ein bereits gekaufter Seestern wird zum klassischen korallenroten Seestern im Aquarium
 
 ## [0.9.1.1] — 2026-12-08

@@ -171,6 +171,8 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
   font-family: 'VT323', monospace; font-size: 24px; color: #ff9ad5; text-align: center;
 }
 .dex-section.snail { color: #c8e07a; }
+.dex-section.star { color: #ffb070; }
+.dex-subsection { grid-column: 1 / -1; font-family: 'Pixelify Sans', sans-serif; font-weight: 700; font-size: 17px; color: #c9d6ff; margin: 6px 0 -4px 4px; }
 .dex-section-hint { grid-column: 1 / -1; font-family: 'VT323', monospace; font-size: 16px; color: #9fb4e8; text-align: center; margin-top: -6px; }
 .bar { height: 14px; background: #0d1330; border: 3px solid #070b1e; border-radius: 7px; overflow: hidden; margin: 3px 0 8px 0; }
 #sel-growbar, #sh-growbar { height: 100%; background: #5fd068; width: 0; }
