@@ -44,9 +44,9 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - ⚔️ **Revierkampf:** mehrere Raubfische in einem Spezialbecken kämpfen, bis nur einer übrig ist
 - 🧼 **Wasserfilter:** steht sichtbar im Becken, frei platzierbar, blubbert dauerhaft (+15 % Einkommen)
 - 🛒 **Shop:** übersichtlich in Reitern — Fisch-Packs, Aquarium-Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar), Becken-Deko, Technik/Upgrades (Einkommen, Tank-Größe, Heilung) und Garnelen-Zubehör; zu teure Angebote zeigen, wie viel noch fehlt
-- ⭐ **Seesterne:** aus dem Überraschungspaket — 5 Formen, 9 Farben und 4 Muster von gewöhnlich bis legendär. Sie gleiten gemächlich über den Sand, futtern Reste, klettern an die Frontscheibe (mit Blick auf ihre Unterseite) und winken beim Anklicken; bis zu 3 im Aquarium, der Rest im Lager, jederzeit verkaufbar
+- ⭐ **Seesterne:** aus dem Überraschungspaket — 5 Formen, 9 Farben und 4 Muster von gewöhnlich bis legendär. Sie gleiten gemächlich über den Sand, futtern Reste, klettern an die Frontscheibe (mit Blick auf ihre Unterseite) und winken beim Anklicken; bis zu 3 im Aquarium, der Rest im Lager, jederzeit verkaufbar. Im Fischdex werden Formen, Farben und Muster einzeln gesammelt
 - 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben, vermehren sich und müssen abgefischt werden
-- 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt)
+- 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt; dazu Garnelen, Schnecken und Seesterne)
 - 🆕 **Release-Notizen:** beim ersten Start einer neuen Version zeigt ein Fenster alle Neuerungen
 - 🌍 **Zweisprachig:** Deutsch / English, umschaltbar (EN-Fallback für neue Sprachen)
 - 🎨 **Zwei Farbstimmungen:** Bunt & Knallig oder Pastell & Soft
