@@ -12,13 +12,15 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 
 ## 📸 Screenshots
 
-![Aquarium mit Fischen, Deko und Garnelen](docs/screenshots/aquarium.png)
+![Aquarium mit Fischen, Deko, Garnelen, Schnecken und Seestern](docs/screenshots/aquarium.png)
+
+| Seestern an der Frontscheibe | Der Shop |
+|---|---|
+| ![Seestern klettert an der Scheibe, Unterseite sichtbar](docs/screenshots/seestern.png) | ![Shop mit Reitern, Aquarium-Deko und Seestern](docs/screenshots/shop.png) |
 
 | Spezialbecken mit Zuchtbecken | Garnele im Zuchtbecken |
 |---|---|
 | ![Spezialbecken mit Raubfisch und Zuchtbecken](docs/screenshots/spezialbecken.png) | ![Detailpanel einer Garnele](docs/screenshots/garnele.png) |
-
-![Itemshop mit Zuchtbecken-Umbau und Zubehör](docs/screenshots/zubehoer.png)
 
 ## ✨ Features
 
