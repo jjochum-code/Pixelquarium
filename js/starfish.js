@@ -334,6 +334,20 @@ PQ.starfish = (function () {
     E.emit('sfx', 'rescue');
   }
 
+  // ---- Fischdex: Form, Farbe und Muster werden einzeln entdeckt ----
+  function noteDex(z) {
+    if (!S.dex) S.dex = {};
+    S.dex['star:f:' + z.f] = true; S.dex['star:c:' + z.c] = true; S.dex['star:p:' + z.p] = true;
+  }
+  // kind: 'f' | 'c' | 'p'. Gilt auch für Seesterne aus älteren Spielständen.
+  function dexKnown(kind, id) {
+    if (S.dex && S.dex['star:' + kind + ':' + id]) return true;
+    if (list().some((z) => z[kind] === id)) { noteDex(list().find((z) => z[kind] === id)); return true; }
+    return false;
+  }
+  const dexTotal = () => SF.forms.length + SF.colors.length + SF.patterns.length;
+  const dexCount = () => SF.forms.filter((x) => dexKnown('f', x.id)).length + SF.colors.filter((x) => dexKnown('c', x.id)).length + SF.patterns.filter((x) => dexKnown('p', x.id)).length;
+
   // ---- Besitz: kaufen, einsetzen, einlagern, verkaufen ----
   function roll() {
     let id;
@@ -346,8 +360,7 @@ PQ.starfish = (function () {
     S.coins -= SF.boxPrice;
     const s = roll();
     list().push(s);
-    if (!S.dex) S.dex = {};
-    S.dex['star:' + s.f] = true;
+    noteDex(s);
     PQ.state.save();
     E.emit('hud');
     E.emit('sfx', 'coin');
@@ -446,7 +459,7 @@ PQ.starfish = (function () {
 
   return {
     list, find, outList, owned, rarity, sellValue, nameOf, formName, colorName, patName,
-    at, poke, buyBox, canPutOut, putOut, store, sell, dataUrl, giftUrl,
+    at, poke, buyBox, canPutOut, putOut, store, sell, dataUrl, giftUrl, dexKnown, dexCount, dexTotal,
     runtime: rt, // Laufzeit-Zustand je Seestern (für Tests/Screenshots)
   };
 })();
