@@ -23,7 +23,7 @@ PQ.economy = (function () {
     S.items.push(id);
     if (it.defaultPos) placeDeco(id); // platzierbares Item direkt an Standardposition
     // Was ins Aquarium gestellt wird, kann Garnelen-Eier einschleppen (js/shrimp.js)
-    if (it.defaultPos) E.emit('item-bought', { id, tank: 0, x: S.decoPos[id] ? S.decoPos[id].x : undefined });
+    if (it.defaultPos || it.live) E.emit('item-bought', { id, tank: 0, x: S.decoPos[id] ? S.decoPos[id].x : undefined });
     PQ.state.save();
     E.emit('hud');
     E.emit('sfx', 'coin');

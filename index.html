@@ -88,13 +88,15 @@
 </div>
 
 <div id="shop-modal" class="modal hidden">
-  <div class="modal-box">
-    <h2 id="shop-title"></h2>
-    <div id="packs"></div>
-    <h2 id="items-title" class="items-h"></h2>
-    <div id="items-hint" class="hint"></div>
-    <div id="items"></div>
-    <button id="shop-close" class="btn blue"></button>
+  <div class="modal-box shop-box">
+    <div class="shop-head">
+      <h2 id="shop-title"></h2>
+      <div class="shop-coins"><span class="coin-icon"></span><span id="shop-coins"></span></div>
+      <button id="shop-x" class="shop-x">X</button>
+    </div>
+    <div id="shop-tabs"></div>
+    <div id="shop-sub" class="hint"></div>
+    <div id="shop-body"></div>
   </div>
 </div>
 
@@ -169,6 +171,7 @@
 <script src="js/renderer.js"></script>
 <script src="js/shrimpdraw.js"></script>
 <script src="js/snails.js"></script>
+<script src="js/starfish.js"></script>
 <script src="js/fishlore.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/screensaver.js"></script>

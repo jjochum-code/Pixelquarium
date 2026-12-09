@@ -4,24 +4,24 @@
 window.PQ = window.PQ || {};
 
 PQ.config = {
-  GAME_VERSION: '0.9.2',  // siehe CHANGELOG.md
+  GAME_VERSION: '0.9.1.2',  // siehe CHANGELOG.md
   // "Was ist neu"-Fenster: erscheint einmal, wenn ein Spielstand zum ersten Mal
   // mit dieser Spielversion geöffnet wird (State-Feld S.seenVer).
   RELEASE_NOTES: {
-    version: '0.9.2',
+    version: '0.9.1.2',
     de: [
-      '🐌 Wasserschnecken! Mit neuen Fischen und Gegenständen kriecht manchmal eine Schnecke als blinder Passagier ins Aquarium',
-      '🐚 Vier Arten: Blasenschnecke, Posthornschnecke (in mehreren Farben), Turmdeckelschnecke (gräbt sich gern ein) und die seltene Rennschnecke — je seltener, desto mehr Einkommen und Verkaufswert',
-      '🌿 Schnecken klettern an den Pflanzen hoch und knabbern sie an: angefressene Pflanzen werden kleiner und wachsen eine Weile langsamer nach. Vermehren tun sie sich nicht',
-      '👆 Anklicken zeigt Art und Einkommen — dort lassen sie sich benennen oder verkaufen',
-      '📖 Alle vier Arten haben einen eigenen Abschnitt im Fischdex',
+      '🛒 Neuer Shop: alles in einem Fenster mit Reitern — Fisch-Packs, Aquarium-Deko, Becken-Deko, Technik und Garnelen',
+      '🪙 Dein Kontostand steht immer oben; zu teure Angebote sind ausgegraut und zeigen, wie viel noch fehlt',
+      '🌿 Becken-Deko: erst das Becken wählen, dann kaufen — die Karte zeigt, wie viel davon schon drin ist',
+      '⭐ Neu: der Seestern (30.000 Münzen)! Er gleitet über den Sand, futtert liegengebliebene Pellets, klettert an der Frontscheibe hoch — dann siehst du seine Unterseite mit den winzigen Füßchen — und winkt, wenn du ihn anklickst',
+      '🐌 Außerdem seit 0.9.1.1: Wasserschnecken kriechen als blinde Passagiere ins Aquarium und knabbern an den Pflanzen',
     ],
     en: [
-      '🐌 Water snails! New fish and items sometimes bring a snail into the aquarium as a stowaway',
-      '🐚 Four species: bladder snail, ramshorn snail (in several colors), trumpet snail (likes to burrow) and the rare nerite snail — the rarer, the more income and sale value',
-      '🌿 Snails climb up the plants and nibble on them: nibbled plants shrink and regrow more slowly for a while. They do not multiply',
-      '👆 Click one to see its species and income — name or sell it there',
-      '📖 All four species have their own section in the Fishdex',
+      '🛒 New shop: everything in one window with tabs — fish packs, aquarium decor, tank decor, tech and shrimp',
+      '🪙 Your balance is always shown at the top; offers you cannot afford are greyed out and show how much is missing',
+      '🌿 Tank decor: pick the tank first, then buy — the card shows how many are already in it',
+      '⭐ New: the starfish (30,000 coins)! It glides over the sand, eats leftover pellets, climbs up the front glass — showing its underside with tiny tube feet — and waves when you click it',
+      '🐌 Also since 0.9.1.1: water snails sneak into the aquarium as stowaways and nibble on the plants',
     ],
   },
 
@@ -228,6 +228,8 @@ PQ.config = {
     { id: 'chest',  type: 'deco',    price: 4500,  defaultPos: { x: 0.30, y: 0.4 } },
     { id: 'skull',  type: 'deco',    price: 9000, defaultPos: { x: 0.48, y: 0.4 } },
     { id: 'pineapple', type: 'deco', price: 16000, defaultPos: { x: 0.17, y: 0.35 } },
+    // Lebendige Deko: bewegt sich selbst (js/starfish.js), live = kann Eier/Schnecken einschleppen
+    { id: 'starfish', type: 'deco', price: 30000, live: true },
     // Hintergründe (Endgame): nur EINER ist aktiv, umschaltbar im Itemshop
     { id: 'reef', type: 'bg', price: 500000 },
     // Becken-Deko ('tankdeco'): mehrfach kaufbar und je Becken gezählt

@@ -1,6 +1,6 @@
 # 🐟 Pixelquarium
 
-**Version 0.9.2** — siehe [CHANGELOG.md](CHANGELOG.md)
+**Version 0.9.1.2** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 ### 🎮 [Direkt im Browser spielen → jjochum-code.github.io/Pixelquarium](https://jjochum-code.github.io/Pixelquarium/)
 
@@ -39,7 +39,8 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - 🌱 **Becken-Deko:** Fächerpflanze und Nadelgras für die Spezialbecken, Jakobsmuschel auch fürs Aquarium — mehrfach kaufbar, frei verschiebbar; die Pflanzen wachsen nach und lassen sich zurückschneiden
 - ⚔️ **Revierkampf:** mehrere Raubfische in einem Spezialbecken kämpfen, bis nur einer übrig ist
 - 🧼 **Wasserfilter:** steht sichtbar im Becken, frei platzierbar, blubbert dauerhaft (+15 % Einkommen)
-- 🛒 **Itemshop:** Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar) und Upgrades (Einkommen, Tank-Größe, Heilung)
+- 🛒 **Shop:** übersichtlich in Reitern — Fisch-Packs, Aquarium-Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar), Becken-Deko, Technik/Upgrades (Einkommen, Tank-Größe, Heilung) und Garnelen-Zubehör; zu teure Angebote zeigen, wie viel noch fehlt
+- ⭐ **Seestern:** lebendige Luxus-Deko — gleitet über den Sand, futtert Reste, klettert an die Frontscheibe (mit Blick auf seine Unterseite) und winkt beim Anklicken
 - 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben, vermehren sich und müssen abgefischt werden
 - 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt)
 - 🆕 **Release-Notizen:** beim ersten Start einer neuen Version zeigt ein Fenster alle Neuerungen
@@ -62,7 +63,7 @@ Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigk
 - `index.html` — Markup & UI-Gerüst
 - `style.css` — komplettes Styling
 - `fishdata.js` — Fischarten-Daten & prozeduraler Pixel-Sprite-Renderer
-- `js/` — Spiellogik in 16 Modulen (config, events, i18n, state, sound, economy, fishsim, shrimp, shrimpsim, backgrounds, renderer, shrimpdraw, fishlore, ui, screensaver, main)
+- `js/` — Spiellogik in 18 Modulen (config, events, i18n, state, sound, economy, fishsim, shrimp, shrimpsim, snails, starfish, backgrounds, renderer, shrimpdraw, fishlore, ui, screensaver, main)
 - `ARCHITECTURE.md` — Modulübersicht, Datenfluss & Erweiterungs-Rezepte
 - `CHANGELOG.md` — Versionsübersicht
 
