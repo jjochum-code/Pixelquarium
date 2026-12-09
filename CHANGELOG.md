@@ -3,7 +3,21 @@
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
 Save-Format-Versionen (v1–v16) sind unabhängig davon und werden beim Laden automatisch migriert.
 
-## [0.9.2] — 2026-12-08
+## [0.9.1.2] — 2026-12-09
+
+Versionierung: Kleinere Releases laufen ab jetzt als `0.9.1.x` weiter.
+
+### Geändert
+- 🛒 **Shop neu gebaut**: ein Fenster mit fünf Reitern (Fisch-Packs, Aquarium-Deko, Becken-Deko, Technik, Garnelen) statt einer langen Liste. Einheitliche Karten mit Bild, Art, Beschreibung und Kaufknopf; der Kontostand steht im Kopf und aktualisiert sich live
+  - Zu teure Angebote sind ausgegraut und zeigen „Es fehlen X“; gekaufte Deko bekommt „Platzieren“, Hintergründe „Einschalten/Ausschalten“
+  - Becken-Deko: Beckenwahl als Chips (Aquarium + Spezialbecken, ohne Zuchtbecken) mit Zähler „In diesem Becken n/max“
+  - Garnelen-Reiter: Zuchtbecken-Umbau mit Auswahl des leeren Beckens; Zubehör bleibt gesperrt, bis ein Zuchtbecken existiert
+  - Pack-Karten zeigen weiter Vorschau und Raubfisch-Risiko und sperren, wenn das Aquarium voll ist
+
+### Hinzugefügt
+- ⭐ **Seestern** (`js/starfish.js`, Item `starfish`, 30.000 Münzen): lebendige Deko in handgezeichneter Pixelart (5 gebogene Arme mit Schattierung, Noppen, Gesicht mit Blinzeln). Gleitet mit wellenden Armen über den Sand, frisst liegende Pellets, klettert an die Frontscheibe (Unterseite mit Furchen, wuselnden Füßchen und Mund) und wieder herunter. Ein Klick lässt ihn winken
+
+## [0.9.1.1] — 2026-12-08
 
 ### Hinzugefügt
 - 🐌 **Wasserschnecken** (Save v16, neues Modul `js/snails.js`, Tunables in `config.SNAILS`)
