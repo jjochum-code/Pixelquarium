@@ -14,13 +14,15 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 
 ![Aquarium mit Fischen, Deko, Garnelen, Schnecken und Seestern](docs/screenshots/aquarium.png)
 
-| Seestern an der Frontscheibe | Der Shop |
+| Seestern-Überraschung | Seestern an der Frontscheibe |
 |---|---|
-| ![Seestern klettert an der Scheibe, Unterseite sichtbar](docs/screenshots/seestern.png) | ![Shop mit Reitern, Aquarium-Deko und Seestern](docs/screenshots/shop.png) |
+| ![Geöffnetes Überraschungspaket mit legendärem goldenem Sonnenstern](docs/screenshots/paket.png) | ![Seestern klettert an der Scheibe, Unterseite sichtbar](docs/screenshots/seestern.png) |
 
-| Spezialbecken mit Zuchtbecken | Garnele im Zuchtbecken |
+| Der Shop | Spezialbecken mit Zuchtbecken |
 |---|---|
-| ![Spezialbecken mit Raubfisch und Zuchtbecken](docs/screenshots/spezialbecken.png) | ![Detailpanel einer Garnele](docs/screenshots/garnele.png) |
+| ![Shop mit Reitern, Aquarium-Deko und Seestern-Überraschung](docs/screenshots/shop.png) | ![Spezialbecken mit Raubfisch und Zuchtbecken](docs/screenshots/spezialbecken.png) |
+
+![Detailpanel einer Garnele im Zuchtbecken](docs/screenshots/garnele.png)
 
 ## ✨ Features
 
@@ -42,7 +44,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - ⚔️ **Revierkampf:** mehrere Raubfische in einem Spezialbecken kämpfen, bis nur einer übrig ist
 - 🧼 **Wasserfilter:** steht sichtbar im Becken, frei platzierbar, blubbert dauerhaft (+15 % Einkommen)
 - 🛒 **Shop:** übersichtlich in Reitern — Fisch-Packs, Aquarium-Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar), Becken-Deko, Technik/Upgrades (Einkommen, Tank-Größe, Heilung) und Garnelen-Zubehör; zu teure Angebote zeigen, wie viel noch fehlt
-- ⭐ **Seestern:** lebendige Luxus-Deko — gleitet über den Sand, futtert Reste, klettert an die Frontscheibe (mit Blick auf seine Unterseite) und winkt beim Anklicken
+- ⭐ **Seesterne:** aus dem Überraschungspaket — 5 Formen, 9 Farben und 4 Muster von gewöhnlich bis legendär. Sie gleiten gemächlich über den Sand, futtern Reste, klettern an die Frontscheibe (mit Blick auf ihre Unterseite) und winken beim Anklicken; bis zu 3 im Aquarium, der Rest im Lager, jederzeit verkaufbar
 - 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben, vermehren sich und müssen abgefischt werden
 - 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt)
 - 🆕 **Release-Notizen:** beim ersten Start einer neuen Version zeigt ein Fenster alle Neuerungen
