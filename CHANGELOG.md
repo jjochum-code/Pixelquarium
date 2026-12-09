@@ -1,7 +1,7 @@
 # Changelog
 
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
-Save-Format-Versionen (v1–v16) sind unabhängig davon und werden beim Laden automatisch migriert.
+Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden automatisch migriert.
 
 ## [0.9.1.2] — 2026-12-09
 
@@ -15,7 +15,13 @@ Versionierung: Kleinere Releases laufen ab jetzt als `0.9.1.x` weiter.
   - Pack-Karten zeigen weiter Vorschau und Raubfisch-Risiko und sperren, wenn das Aquarium voll ist
 
 ### Hinzugefügt
-- ⭐ **Seestern** (`js/starfish.js`, Item `starfish`, 30.000 Münzen): lebendige Deko in handgezeichneter Pixelart (5 gebogene Arme mit Schattierung, Noppen, Gesicht mit Blinzeln). Gleitet mit wellenden Armen über den Sand, frisst liegende Pellets, klettert an die Frontscheibe (Unterseite mit Furchen, wuselnden Füßchen und Mund) und wieder herunter. Ein Klick lässt ihn winken
+- ⭐ **Seesterne aus dem Überraschungspaket** (`js/starfish.js`, Tunables in `config.STARFISH`, Save v17 mit `S.stars`)
+  - **Seestern-Überraschung** im Shop (30.000 Münzen, beliebig oft): ein Pixel-Geschenkpaket wackelt, auf Klick fliegt der Deckel weg, Strahlen in der Farbe der Seltenheit, der Seestern springt heraus. Danach: ins Aquarium, einlagern oder verkaufen. Gekauft und gespeichert ist er schon beim Bezahlen
+  - **Varianten**: 5 Formen (Seestern, Kissenstern, Zierseestern, Sechsarm-Seestern, Sonnenstern mit 9 Armen) × 9 Farben (Korallenrot, Orange, Sonnengelb, Rosa, Violett, Ozeanblau, Türkis, Schokochip, glitzerndes Gold) × 4 Muster (einfarbig, getupft, geringelt, helle Spitzen). Die Seltenheit ergibt sich aus der Punktsumme (≈ 34 % gewöhnlich bis 1,4 % legendär), der Verkaufswert danach (9.000 bis 150.000)
+  - **Lager**: höchstens 3 Seesterne gleichzeitig im Aquarium (`maxOut`), der Rest im Lager. Klick auf einen Seestern lässt ihn winken und öffnet ein Panel (umbenennen, einlagern, verkaufen); unter „Meine Fische“ stehen alle Seesterne mit Einsetzen/Einlagern/Verkaufen
+  - **Darstellung**: handgezeichnete Pixelart mit Schattierung, Noppen, Gesicht mit Blinzeln; gedämpfte Farben, passend zur übrigen Deko. Gleitet über den Sand, frisst liegende Pellets, klettert an die Frontscheibe (Unterseite mit Furchen, Füßchen und Mund) und wieder herunter
+  - **Tempo**: deutlich gemächlicher als in der ersten Fassung (3 px/s, langsamere Armwelle, längere Pausen)
+  - Migration: ein bereits gekaufter Seestern wird zum klassischen korallenroten Seestern im Aquarium
 
 ## [0.9.1.1] — 2026-12-08
 
