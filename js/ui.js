@@ -77,15 +77,120 @@ PQ.ui = (function () {
     return b;
   }
 
-  // ---------- Shop (rendert aus PQ.config.PACKS) ----------
+  // ---------- Shop ----------
+  // Ein Fenster mit Reitern: Packs, Aquarium-Deko, Becken-Deko, Technik und
+  // Garnelen. Jede Karte hat dasselbe Raster (Bild · Name · Art · Text · Knopf);
+  // der Knopf zeigt klar, was geht: kaufen, zu teuer (mit Fehlbetrag),
+  // gekauft, platzieren oder gesperrt (mit Grund).
+  const SHOP_TABS = [
+    { id: 'packs', icon: '🎴' },
+    { id: 'deco', icon: '🪸' },
+    { id: 'tank', icon: '🌿' },
+    { id: 'tech', icon: '⚙️' },
+    { id: 'shrimp', icon: '🦐' },
+  ];
+  const ITEM_ICON = {
+    statue: '🗿', chest: '💰', skull: '💀', pineapple: '🍍', reef: '🪸', plantfan: '🌿', plantgrass: '🌾',
+    scallop: '🐚', filter: '🫧', tankXL: '📐', medkit: '🩹',
+    sponge: '🧽', moss: '🌱', stems: '🎋', leaf: '🍂', tube: '🏺', nursery: '🦐',
+  };
+  const shopTabOf = (it) => (it.type === 'tankdeco' ? 'tank' : it.type === 'upgrade' ? 'tech' : 'deco');
+  const shop = { tab: 'packs', tank: null };
+  const capU = (s) => s[0].toUpperCase() + s.slice(1);
+
   function openShop() {
-    $('shop-title').textContent = t('shopTitle');
-    $('shop-close').textContent = t('close');
-    const wrap = $('packs');
-    wrap.innerHTML = '';
+    renderShop();
+    openModal('shop-modal');
+    E.emit('sfx', 'blip');
+  }
+  function renderShop() {
+    $('shop-title').textContent = t('shopTitleAll');
+    $('shop-x').title = t('close');
+    const tabs = $('shop-tabs');
+    tabs.innerHTML = '';
+    for (const tb of SHOP_TABS) {
+      const b = document.createElement('button');
+      b.className = 'shop-tab' + (shop.tab === tb.id ? ' active' : '');
+      b.innerHTML = '<span class="ti"></span><span class="tl"></span>';
+      b.querySelector('.ti').textContent = tb.icon;
+      b.querySelector('.tl').textContent = t('shopTab' + capU(tb.id));
+      b.onclick = () => { shop.tab = tb.id; E.emit('sfx', 'blip'); renderShop(); };
+      tabs.appendChild(b);
+    }
+    const body = $('shop-body');
+    body.innerHTML = '';
+    $('shop-sub').textContent = '';
+    if (shop.tab === 'packs') renderPackTab(body);
+    else if (shop.tab === 'tank') renderTankTab(body);
+    else if (shop.tab === 'shrimp') renderShrimpTab(body);
+    else renderItemTab(body, shop.tab);
+    updateShopCoins();
+  }
+  // Münzstand oben rechts + Knöpfe, die sich gerade (nicht) leisten lassen
+  function updateShopCoins() {
+    $('shop-coins').textContent = fmt(S.coins);
+    for (const b of document.querySelectorAll('#shop-body .buy[data-price]')) {
+      const price = +b.dataset.price, poor = S.coins < price;
+      b.classList.toggle('poor', poor);
+      const miss = b.parentElement.querySelector('.miss');
+      if (miss) miss.textContent = poor ? t('shopMissing') + ' ' + fmt(Math.ceil(price - S.coins)) : '';
+    }
+  }
+
+  // Karte: { img | icon, title, kind, desc, extra (Element), state }
+  // state: { price, onBuy } | { owned: text } | { locked: text } | { action: text, onClick }
+  function shopCard(o) {
+    const card = document.createElement('div');
+    card.className = 'scard' + (o.featured ? ' featured' : '') + (o.state.owned ? ' owned' : '');
+    const pic = document.createElement('div');
+    pic.className = 'spic';
+    if (o.tint) pic.style.background = o.tint;
+    if (o.img) { const im = document.createElement('img'); im.src = o.img; im.alt = ''; pic.appendChild(im); }
+    else pic.textContent = o.icon || '✨';
+    const name = document.createElement('div'); name.className = 'sname'; name.textContent = o.title;
+    const kind = document.createElement('div'); kind.className = 'skind'; kind.textContent = o.kind;
+    const desc = document.createElement('div'); desc.className = 'sdesc'; desc.textContent = o.desc;
+    card.append(pic, name, kind, desc);
+    if (o.extra) card.appendChild(o.extra);
+    const foot = document.createElement('div');
+    foot.className = 'sfoot';
+    const b = document.createElement('button');
+    const st = o.state;
+    if (st.owned) { b.className = 'btn sbtn owned'; b.textContent = '✓ ' + st.owned; b.disabled = true; }
+    else if (st.locked) { b.className = 'btn sbtn locked'; b.textContent = '🔒 ' + st.locked; b.disabled = true; }
+    else if (st.action) { b.className = 'btn green sbtn'; b.textContent = st.action; b.onclick = st.onClick; }
+    else {
+      b.className = 'btn yellow sbtn buy';
+      b.dataset.price = st.price;
+      b.innerHTML = '<span class="coin-icon"></span>';
+      b.appendChild(document.createTextNode(fmt(st.price)));
+      b.onclick = () => {
+        if (S.coins < st.price) { toast(t('notEnough')); E.emit('sfx', 'deny'); return; }
+        st.onBuy();
+        renderShop();
+      };
+      const miss = document.createElement('div'); miss.className = 'miss';
+      foot.appendChild(b); foot.appendChild(miss);
+      card.appendChild(foot);
+      return card;
+    }
+    foot.appendChild(b);
+    card.appendChild(foot);
+    return card;
+  }
+  function grid(body) {
+    const g = document.createElement('div');
+    g.className = 'sgrid';
+    body.appendChild(g);
+    return g;
+  }
+
+  // ---- Reiter: Fisch-Packs ----
+  function renderPackTab(body) {
+    const free = eco.tankCap() - eco.mainCount();
+    $('shop-sub').textContent = t('shopPacksSub')(C.ECON.packSize, Math.max(0, free), eco.tankCap());
+    const g = grid(body);
     for (const p of C.PACKS) {
-      const card = document.createElement('div');
-      card.className = 'pack';
       const prev = document.createElement('div');
       prev.className = 'pack-preview';
       prev.style.borderColor = p.color;
@@ -96,148 +201,114 @@ PQ.ui = (function () {
         img.alt = '';
         prev.appendChild(img);
       });
-      const name = document.createElement('div');
-      name.className = 'name';
-      name.textContent = t('pack' + p.id[0].toUpperCase() + p.id.slice(1));
-      const desc = document.createElement('div');
-      desc.className = 'desc';
-      desc.textContent = t('desc' + p.id[0].toUpperCase() + p.id.slice(1));
-      // Risiko-Hinweis: Chance auf mindestens einen Raubfisch im Pack
-      const risk = document.createElement('div');
-      risk.className = 'risk';
-      risk.textContent = '⚠ ' + t('predRisk') + ': ' + Math.round(eco.packPredRisk(p) * 100) + '%';
-      const btn = document.createElement('button');
-      btn.className = 'btn yellow';
-      btn.textContent = fmt(p.price);
-      btn.onclick = () => eco.buyPack(p);
-      card.append(prev, name, desc, risk, btn);
-      wrap.appendChild(card);
+      const extra = document.createElement('div');
+      extra.className = 'srisk';
+      extra.textContent = '⚠ ' + t('predRisk') + ': ' + Math.round(eco.packPredRisk(p) * 100) + '%';
+      const full = free < C.ECON.packSize;
+      const card = shopCard({
+        icon: '', title: t('pack' + capU(p.id)), kind: t('shopKindPack'), desc: t('desc' + capU(p.id)), extra,
+        state: full ? { locked: t('shopTankFull') } : { price: p.price, onBuy: () => eco.buyPack(p) },
+      });
+      const pic = card.querySelector('.spic');
+      pic.replaceWith(prev);
+      g.appendChild(card);
     }
-    renderItems();
-    openModal('shop-modal');
-    E.emit('sfx', 'blip');
   }
 
-  // ---- Itemshop (rendert aus PQ.config.ITEMS) ----
-  function renderItems() {
-    $('items-title').textContent = t('itemsTitle');
-    $('items-hint').textContent = t('itemsHint');
-    const wrap = $('items');
-    wrap.innerHTML = '';
-    renderNurseryItems(wrap);
-    for (const it of C.ITEMS) {
-      const idU = it.id[0].toUpperCase() + it.id.slice(1);
-      const card = document.createElement('div');
-      card.className = 'item';
-      const name = document.createElement('div');
-      name.className = 'name';
-      name.textContent = t('item' + idU);
-      const kind = document.createElement('div');
-      kind.className = 'kind';
-      kind.textContent = t(it.type === 'deco' ? 'deco' : it.type === 'bg' ? 'background'
-        : it.type === 'tankdeco' ? 'tankDeco' : 'upgrade');
-      const desc = document.createElement('div');
-      desc.className = 'desc';
-      desc.textContent = t('itemDesc' + idU);
-      // Becken-Deko: eine Knopfreihe je Becken statt eines einzelnen Kaufknopfs
-      if (it.type === 'tankdeco') {
-        const hint = document.createElement('div');
-        hint.className = 'desc';
-        hint.textContent = t('tankDecoHint');
-        const row = document.createElement('div');
-        row.className = 'tankrow';
-        const targets = it.tanks === 'all' ? [0] : [];
-        for (let k = 1; k <= C.PRED_TANKS.count; k++) if (k !== S.nurseryTank) targets.push(k);
-        for (const tk of targets) {
-          const b = document.createElement('button');
-          b.className = 'btn yellow small';
-          const n = eco.tankDecoCount(tk, it.id);
-          b.textContent = (tk === 0 ? t('aquarium') : String(tk)) + (n ? ' ·' + n : '');
-          b.disabled = n >= it.max;
-          b.title = fmt(it.price);
-          b.onclick = () => { eco.buyTankDeco(it.id, tk); renderItems(); };
-          row.appendChild(b);
-        }
-        const price = document.createElement('div');
-        price.className = 'name';
-        price.textContent = fmt(it.price);
-        card.append(name, kind, desc, hint, row, price);
-        wrap.appendChild(card);
-        continue;
-      }
-      const btn = document.createElement('button');
-      btn.className = 'btn yellow';
+  // ---- Reiter: Aquarium-Deko / Technik (aus PQ.config.ITEMS) ----
+  function renderItemTab(body, tab) {
+    $('shop-sub').textContent = tab === 'deco' ? t('itemsHint') : t('shopTechSub');
+    const g = grid(body);
+    const items = C.ITEMS.filter((it) => shopTabOf(it) === tab).slice().sort((a, b) => a.price - b.price);
+    for (const it of items) {
+      const idU = capU(it.id);
+      let state;
       const placed = it.defaultPos ? !!(S.decoPos && S.decoPos[it.id]) : true;
-      if (it.type === 'bg' && eco.hasItem(it.id)) { // Motiv ein-/ausschalten
+      if (it.type === 'bg' && eco.hasItem(it.id)) {
         const on = S.bg === it.id;
-        btn.textContent = on ? '✓ ' + t('bgActive') : t('bgActivate');
-        if (!on) btn.classList.remove('yellow');
-        btn.onclick = () => { eco.setBg(it.id); E.emit('sfx', 'blip'); renderItems(); };
-      } else if (eco.hasItem(it.id) && placed) {
-        btn.textContent = '✓ ' + t('owned');
-        btn.disabled = true;
-      } else if (eco.hasItem(it.id)) { // gekaufte, entfernte Deko wieder platzieren
-        btn.textContent = t('place');
-        btn.onclick = () => { eco.placeDeco(it.id); E.emit('sfx', 'blip'); renderItems(); };
-      } else {
-        btn.textContent = fmt(it.price);
-        btn.onclick = () => { eco.buyItem(it.id); renderItems(); };
-      }
-      card.append(name, kind, desc, btn);
-      wrap.appendChild(card);
+        state = { action: on ? '✓ ' + t('bgActive') + ' · ' + t('shopTurnOff') : t('bgActivate'), onClick: () => { eco.setBg(it.id); E.emit('sfx', 'blip'); renderShop(); } };
+      } else if (eco.hasItem(it.id) && placed) state = { owned: t('owned') };
+      else if (eco.hasItem(it.id)) state = { action: t('place'), onClick: () => { eco.placeDeco(it.id); E.emit('sfx', 'blip'); renderShop(); } };
+      else state = { price: it.price, onBuy: () => eco.buyItem(it.id) };
+      const kind = it.id === 'starfish' ? t('shopKindLive') : t(it.type === 'bg' ? 'background' : it.type === 'deco' ? 'deco' : 'upgrade');
+      g.appendChild(shopCard({
+        icon: ITEM_ICON[it.id], img: it.id === 'starfish' && PQ.starfish ? PQ.starfish.dataUrl(2) : null,
+        featured: it.id === 'starfish' || it.type === 'bg',
+        title: t('item' + idU), kind, desc: t('itemDesc' + idU), state,
+      }));
     }
   }
 
-  // Zuchtbecken-Umbau (ein leeres Spezialbecken) und sein Zubehör
-  function renderNurseryItems(wrap) {
-    const SH = PQ.shrimp, SC = C.SHRIMP;
-    const card = (title, kindTxt, descTxt) => {
-      const el = document.createElement('div');
-      el.className = 'item';
-      const name = document.createElement('div'); name.className = 'name'; name.textContent = title;
-      const kind = document.createElement('div'); kind.className = 'kind'; kind.textContent = kindTxt;
-      const desc = document.createElement('div'); desc.className = 'desc'; desc.textContent = descTxt;
-      el.append(name, kind, desc);
-      wrap.appendChild(el);
-      return el;
-    };
-    const conv = card('🦐 ' + t('itemNursery'), t('nurseryKind'), t('itemDescNursery'));
-    if (SH.hasNursery()) {
+  // ---- Reiter: Becken-Deko — erst Becken wählen, dann kaufen ----
+  function tankChoices() {
+    const out = [0];
+    for (let k = 1; k <= C.PRED_TANKS.count; k++) if (k !== S.nurseryTank) out.push(k);
+    return out;
+  }
+  function renderTankTab(body) {
+    const choices = tankChoices();
+    if (shop.tank === null || choices.indexOf(shop.tank) < 0) shop.tank = choices[1] !== undefined ? choices[1] : 0;
+    $('shop-sub').textContent = t('shopTankSub');
+    const pick = document.createElement('div');
+    pick.className = 'tankpick';
+    for (const k of choices) {
       const b = document.createElement('button');
-      b.className = 'btn yellow';
-      b.textContent = '✓ ' + t('becken') + ' ' + S.nurseryTank;
-      b.disabled = true;
-      conv.appendChild(b);
-    } else {
-      const hint = document.createElement('div');
-      hint.className = 'desc';
-      hint.textContent = t('nurseryPick');
-      const row = document.createElement('div');
-      row.className = 'tankrow';
-      for (let k = 1; k <= C.PRED_TANKS.count; k++) {
-        const b = document.createElement('button');
-        b.className = 'btn yellow small';
-        const busy = S.fish.some((f) => (f.tank || 0) === k);
-        b.textContent = String(k);
-        b.disabled = busy;
-        b.title = busy ? t('nurseryNeedEmpty') : tankName(k);
-        b.onclick = () => { if (SH.convertTank(k)) renderItems(); };
-        row.appendChild(b);
-      }
-      const price = document.createElement('div');
-      price.className = 'name';
-      price.textContent = fmt(SC.nurseryPrice);
-      conv.append(hint, row, price);
+      b.className = 'tchip' + (shop.tank === k ? ' active' : '');
+      b.textContent = k === 0 ? '🐠 ' + t('aquarium') : tankName(k);
+      b.onclick = () => { shop.tank = k; E.emit('sfx', 'blip'); renderShop(); };
+      pick.appendChild(b);
     }
-    for (const g of SC.gear) {
-      const idU = g.id[0].toUpperCase() + g.id.slice(1);
-      const el = card(t('gear' + idU), t('nurseryGear'), t('gearDesc' + idU) + ' ' + t('gearGrow')(Math.round(g.grow * 100)) + (g.hide ? ' ' + t('gearHide') : ''));
-      const b = document.createElement('button');
-      b.className = 'btn yellow';
-      if (SH.hasGear(g.id)) { b.textContent = '✓ ' + t('owned'); b.disabled = true; }
-      else if (!SH.hasNursery()) { b.textContent = fmt(g.price); b.disabled = true; b.title = t('nurseryFirst'); }
-      else { b.textContent = fmt(g.price); b.onclick = () => { if (SH.buyGear(g.id)) renderItems(); }; }
-      el.appendChild(b);
+    body.appendChild(pick);
+    const g = grid(body);
+    for (const it of C.ITEMS.filter((x) => x.type === 'tankdeco')) {
+      const idU = capU(it.id), n = eco.tankDecoCount(shop.tank, it.id);
+      const extra = document.createElement('div');
+      extra.className = 'scount';
+      extra.textContent = t('shopInTank')(n, it.max);
+      let state;
+      if (it.tanks === 'pred' && shop.tank === 0) state = { locked: t('shopOnlySpecial') };
+      else if (n >= it.max) state = { owned: t('shopFull') };
+      else state = { price: it.price, onBuy: () => eco.buyTankDeco(it.id, shop.tank) };
+      g.appendChild(shopCard({ icon: ITEM_ICON[it.id], title: t('item' + idU), kind: t('tankDeco'), desc: t('itemDesc' + idU), extra, state }));
+    }
+  }
+
+  // ---- Reiter: Garnelen — Zuchtbecken-Umbau und Zubehör ----
+  function renderShrimpTab(body) {
+    const SH = PQ.shrimp, SC = C.SHRIMP;
+    $('shop-sub').textContent = SH.hasNursery() ? t('shopShrimpSubDone') : t('shopShrimpSub');
+    const g = grid(body);
+    let extra = null, state;
+    if (SH.hasNursery()) state = { owned: t('becken') + ' ' + S.nurseryTank };
+    else {
+      extra = document.createElement('div');
+      extra.className = 'tankpick small';
+      const free = [];
+      for (let k = 1; k <= C.PRED_TANKS.count; k++) if (!S.fish.some((f) => (f.tank || 0) === k)) free.push(k);
+      if (!free.length) state = { locked: t('shopNoEmptyTank') };
+      else {
+        if (free.indexOf(shop.nursery) < 0) shop.nursery = free[0];
+        for (let k = 1; k <= C.PRED_TANKS.count; k++) {
+          const b = document.createElement('button');
+          const busy = free.indexOf(k) < 0;
+          b.className = 'tchip' + (shop.nursery === k ? ' active' : '');
+          b.textContent = String(k);
+          b.disabled = busy;
+          b.title = busy ? t('nurseryNeedEmpty') : tankName(k);
+          b.onclick = () => { shop.nursery = k; renderShop(); };
+          extra.appendChild(b);
+        }
+        state = { price: SC.nurseryPrice, onBuy: () => SH.convertTank(shop.nursery) };
+      }
+    }
+    g.appendChild(shopCard({ icon: ITEM_ICON.nursery, featured: !SH.hasNursery(), title: t('itemNursery'), kind: t('nurseryKind'), desc: t('itemDescNursery'), extra, state }));
+    for (const gr of SC.gear) {
+      const idU = capU(gr.id);
+      const desc = t('gearDesc' + idU) + ' ' + t('gearGrow')(Math.round(gr.grow * 100)) + (gr.hide ? ' ' + t('gearHide') : '');
+      const st = SH.hasGear(gr.id) ? { owned: t('owned') }
+        : !SH.hasNursery() ? { locked: t('shopNeedNursery') }
+        : { price: gr.price, onBuy: () => SH.buyGear(gr.id) };
+      g.appendChild(shopCard({ icon: ITEM_ICON[gr.id], title: t('gear' + idU), kind: t('nurseryGear'), desc, state: st }));
     }
   }
 
@@ -631,6 +702,7 @@ PQ.ui = (function () {
       const sn = PQ.snails.snailAt(x, y);
       const s = sn && PQ.snails.find(sn.id);
       if (s) { openSnail(s); return; }
+      if (PQ.starfish.at(x, y)) { PQ.starfish.poke(); return; }
     }
     // Spezialbecken: Klick auf die Kopfzeile öffnet das Umbenennen
     if (session.view === 'pred') {
@@ -1025,7 +1097,7 @@ PQ.ui = (function () {
   // ---------- Verkabelung ----------
   function init() {
     // Events aus der Logik
-    E.on('hud', () => { updateHUD(); if (session.selId) updateSel(); if (session.shrimpSel) updateShrimp(); });
+    E.on('hud', () => { updateHUD(); if (!$('shop-modal').classList.contains('hidden')) updateShopCoins(); if (session.selId) updateSel(); if (session.shrimpSel) updateShrimp(); });
     E.on('toast', toast);
     E.on('reveal', showReveal);
     E.on('offline', (earned) => setTimeout(() => toast(t('offline') + fmt(earned)), 600));
@@ -1094,7 +1166,7 @@ PQ.ui = (function () {
     $('sn-sell').onclick = () => { if (session.snailSel && PQ.snails.sell(session.snailSel)) closeSnail(); };
 
     // Modals
-    $('shop-close').onclick = () => closeModal('shop-modal');
+    $('shop-x').onclick = () => closeModal('shop-modal');
     $('reveal-close').onclick = () => {
       closeModal('reveal-modal');
       E.emit('sfx', 'blip');
