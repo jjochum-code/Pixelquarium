@@ -3,6 +3,18 @@
 Alle nennenswerten Änderungen. Versionierung: [SemVer](https://semver.org/lang/de/) (0.x = frühe Entwicklung).
 Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden automatisch migriert.
 
+## [Unveröffentlicht]
+
+### Geändert
+- ⚡ **Korallenriff deutlich sparsamer**, vor allem bei hohen Auflösungen (gemessen mit Software-Rendering: 4K Ø 28 → 6 ms pro Frame, Spitzen 56 → 10 ms; 1440p 12 → 4 ms; 1080p 7 → 3 ms)
+  - Der Sonnenschleier ist ins gepufferte Riffbild eingebacken, statt jedes Frame als Verlauf über die ganze Fläche gemalt zu werden
+  - Bei der Aktualisierung der bewegten Teile (≈ 12×/s) werden nur noch die Kacheln erneuert, die ein bewegtes Teil berühren (bei 4K rund ein Fünftel der Fläche), statt das ganze Bild zu löschen und neu zu kopieren
+  - Die Aktualisierung ist auf vier senkrechte Bänder mit ähnlichem Zeichenaufwand verteilt, die versetzt drankommen: gleichmäßige Last statt einer Spitze alle paar Frames
+  - Standort und Größe der Korallen werden einmal je Beckengröße berechnet, Farben je Koralle einmal statt je Pixelblock aufgelöst
+
+### Behoben
+- 🪸 Fächerkorallen, Anemonen und Kelp im Riff hatten einen eingefrorenen Doppelgänger im Standbild, der hinter der bewegten Version durchschien
+
 ## [0.9.1.2] — 2026-12-09
 
 Versionierung: Kleinere Releases laufen ab jetzt als `0.9.1.x` weiter.
