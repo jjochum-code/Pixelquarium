@@ -5,6 +5,10 @@ Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden au
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- ✦ **Shiny-Markierung im Fischdex**: Arten, von denen schon einmal ein ausgewachsener Shiny im Besitz war, zeigen im Dex das Shiny-Sprite, ein „✦ SHINY“-Abzeichen und einen goldenen Schimmer; der Titel zählt die Shiny-Funde mit (`S.dex['sh:<art>']`, ohne neues Save-Format: wird beim nächsten Takt aus den vorhandenen Fischen nachgetragen)
+- ✂ **Schnittgut bringt Münzen**: Zurückschneiden von Aquarium- und Becken-Pflanzen zahlt anteilig zur abgeschnittenen Menge aus, ein voller Schnitt ≈ 20 s aktuelles Einkommen, mindestens 5 Münzen (`ECON.trimCoinIncS`, `ECON.trimCoinMin`). Pflanzen am Minimum bringen nichts, langsames Nachwachsen verhindert Abfarmen
+
 ### Geändert
 - ⚡ **Korallenriff deutlich sparsamer**, vor allem bei hohen Auflösungen (gemessen mit Software-Rendering: 4K Ø 28 → 6 ms pro Frame, Spitzen 56 → 10 ms; 1440p 12 → 4 ms; 1080p 7 → 3 ms)
   - Der Sonnenschleier ist ins gepufferte Riffbild eingebacken, statt jedes Frame als Verlauf über die ganze Fläche gemalt zu werden

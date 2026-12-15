@@ -335,13 +335,27 @@ PQ.economy = (function () {
     return true;
   }
   // Pflanze im Becken zurückschneiden (mehrere Klicks bis zum Minimum)
-  function trimTankDeco(id, tank, i) {
+  function trimTankDeco(id, tank, i, x, y) {
     const d = tankDecoList(tank, id)[i];
     if (!d) return false;
-    d.g = Math.max(EC.plantTrimTo, (d.g === undefined ? 1 : d.g) - EC.plantTrimStep);
+    const cur = d.g === undefined ? 1 : d.g;
+    d.g = Math.max(EC.plantTrimTo, cur - EC.plantTrimStep);
+    trimReward(cur - d.g, x, y);
     PQ.state.save();
-    E.emit('sfx', 'blip');
     return true;
+  }
+  // Schnittgut bringt Münzen: anteilig zur abgeschnittenen Menge, skaliert mit dem
+  // aktuellen Einkommen. Pflanzen am Minimum bringen nichts, und weil sie nur
+  // langsam nachwachsen (plantRegrowS), lässt sich das nicht abfarmen.
+  function trimReward(removed, x, y) {
+    if (!(removed > 0.001)) { E.emit('sfx', 'blip'); return 0; }
+    const full = Math.max(EC.trimCoinMin, totalInc() * EC.trimCoinIncS);
+    const v = Math.max(1, Math.round(full * removed / EC.plantTrimStep));
+    S.coins += v;
+    if (x !== undefined) E.emit('fx', { x, y: y - 22, txt: '+' + PQ.i18n.fmt(v), t: 1 });
+    E.emit('hud');
+    E.emit('sfx', 'coin');
+    return v;
   }
   // Nachwachsen — läuft wie bei den Beckenpflanzen, hat aber KEINEN Einfluss
   // auf die Wasserqualität (Laune und Grünfärbung ignorieren diese Deko).
@@ -472,7 +486,11 @@ PQ.economy = (function () {
         continue;
       }
       if (f.hp !== undefined && f.hp < 1) f.hp = Math.min(1, f.hp + dt * C.PRED.hpRegenPerS * itemMult('hpRegenMult'));
-      if (f.g >= 1) { S.dex[f.sp] = true; continue; } // Art gilt als entdeckt
+      if (f.g >= 1) { // Art gilt als entdeckt, ein ausgewachsener Shiny markiert sie zusätzlich
+        S.dex[f.sp] = true;
+        if (f.sh) S.dex['sh:' + f.sp] = true;
+        continue;
+      }
       f.g = Math.min(1, f.g + (dt / (D().SPECIES_BY_ID[f.sp].grow * EC.growScale)) * boost);
     }
     E.emit('hud');
@@ -485,7 +503,7 @@ PQ.economy = (function () {
     rollRarity, grantPack, buyPack, packPredRisk, sellFish, feedAll, duelBite,
     clickFish, biteFish, killFish, assignTank,
     // Becken-Deko (Pflanzen, Muscheln)
-    tankDecoList, tankDecoCount, buyTankDeco, removeTankDeco, trimTankDeco, growTankDeco,
+    tankDecoList, tankDecoCount, buyTankDeco, removeTankDeco, trimTankDeco, trimReward, growTankDeco,
     // Laune und Bewuchs
     moodOf, moodMult, avgMood, overgrownLevel,
     ensureWeed, growWeed, weedFill, removeWeed,

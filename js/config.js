@@ -61,6 +61,8 @@ PQ.config = {
     plantOfflineCapS: 48 * 3600,
     plantTrimTo: 0.15,    // minimaler Wachstumswert (tiefer geht Schneiden nicht)
     plantTrimStep: 0.18,  // so viel Wachstum nimmt EIN Schnitt weg — mehrfach klicken!
+    trimCoinIncS: 20,     // Schnittgut: ein voller Schnitt bringt so viele Sekunden aktuelles Einkommen …
+    trimCoinMin: 5,       // … mindestens aber so viele Münzen (anteilig, wenn weniger abgeschnitten wird)
     shinyIncMult: 8,      // Einkommens-Multiplikator für Shiny
     shinySellMult: 10,    // Verkaufs-Multiplikator für Shiny
     predShinyMult: 0.15, // Raubfische können shiny sein, aber nur mit 15 % der normalen Chance
