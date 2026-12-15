@@ -45,7 +45,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - 🧼 **Wasserfilter:** steht sichtbar im Becken, frei platzierbar, blubbert dauerhaft (+15 % Einkommen)
 - 🛒 **Shop:** übersichtlich in Reitern — Fisch-Packs, Aquarium-Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar), Becken-Deko, Technik/Upgrades (Einkommen, Tank-Größe, Heilung) und Garnelen-Zubehör; zu teure Angebote zeigen, wie viel noch fehlt
 - ⭐ **Seesterne:** aus dem Überraschungspaket — 5 Formen, 9 Farben und 4 Muster von gewöhnlich bis legendär. Sie gleiten gemächlich über den Sand, futtern Reste, klettern an die Frontscheibe (mit Blick auf ihre Unterseite) und winken beim Anklicken; bis zu 3 im Aquarium, der Rest im Lager, jederzeit verkaufbar. Im Fischdex werden Formen, Farben und Muster einzeln gesammelt
-- 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden; Wasserlinsen treiben oben, vermehren sich und müssen abgefischt werden
+- 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden, das Schnittgut bringt ein paar Münzen; Wasserlinsen treiben oben, vermehren sich und müssen abgefischt werden
 - 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt; dazu Garnelen, Schnecken und Seesterne)
 - 🆕 **Release-Notizen:** beim ersten Start einer neuen Version zeigt ein Fenster alle Neuerungen
 - 🌍 **Zweisprachig:** Deutsch / English, umschaltbar (EN-Fallback für neue Sprachen)
@@ -77,7 +77,7 @@ Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigk
 - [ ] 🐣 **Zuchtbecken** — zwei passende Fische in einem Spezialbecken bekommen Nachwuchs
 - [ ] 🏥 **Quarantänebecken** — verletzte Fische heilen in einem Spezialbecken deutlich schneller
 - [ ] 🎭 **Becken-Typen** — jedes Spezialbecken bekommt einen wählbaren Typ (Raubfisch / Zucht / Quarantäne / Schaubecken)
-- [x] 📖 **Fischdex / Sammelalbum** *(v0.8)* — alle 107 Arten; aufgedeckt, sobald ein Exemplar ausgewachsen ist; *offen: Shiny-Markierung im Dex*
+- [x] 📖 **Fischdex / Sammelalbum** *(v0.8)* — alle 114 Arten; aufgedeckt, sobald ein Exemplar ausgewachsen ist; ✦ Shiny-Markierung für Arten, von denen schon ein ausgewachsener Shiny da war
 - [ ] 🪸 **Deko-Shop ausbauen** — Grundlage steht (Itemshop, v0.4): mehr Deko wie Korallen & Schiffswrack, Deko mit Einkommens-Boni
 - [ ] 🏆 **Achievements** und **Level/XP-System**
 - [ ] ♻️ **Prestige-Mechanik** — Reset gegen permanente Boni
@@ -95,7 +95,7 @@ Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigk
 - [ ] 🎯 **Tägliche Aufgaben** für Bonus-Münzen
 - [ ] 🎨 **Kunstprojekt-Modus** — das Aquarium spiegelt die Außenwelt: echtes lokales Wetter im Tank (Regen, Sturm, Hitze via Open-Meteo, ohne API-Key), Tag/Nacht nach lokaler Sonnenzeit, Standort-Fauna & saisonale Events; „Füttere das Aquarium": Nachrichtentext einfügen → Buzzwords werden zu Fischen
 - [ ] 🛠️ **Fisch-Editor bei besonderen Ereignissen** — eigene Fische modular zusammenbauen: jeder Fisch besteht aus Segmenten (Körperform, Schwanz-, Rücken- & Brustflossen, Augen, Muster), die einzeln wählbar und frei einfärbbar sind; freigeschaltet z.B. an Feiertagen, Meilensteinen oder Community-Events
-- [x] 🌱 **Pflanzenpflege (Teil 1)** *(v0.5)* — Pflanzen wachsen bis zur Oberfläche und werden segmentweise zurückgeschnitten; Wasserlinsen an der Oberfläche; *offen: Algen an der Scheibe, trübes Becken bei Vernachlässigung, Schnittgut bringt Münzen*
+- [x] 🌱 **Pflanzenpflege (Teil 1)** *(v0.5)* — Pflanzen wachsen bis zur Oberfläche und werden segmentweise zurückgeschnitten; Wasserlinsen an der Oberfläche; Schnittgut bringt Münzen; *offen: Algen an der Scheibe, trübes Becken bei Vernachlässigung*
 - [ ] 🗞️ **News-Ökosystem (optional, benötigt eigenen Webserver/Proxy wegen CORS)** — RSS-Schlagzeilen bekannter Nachrichtenseiten werden live zu Buzzword-Fischen (Größe = Häufigkeit), Sentiment färbt das Wasser, dominante Themen werden zu Haien
 
 Contributions welcome! 🎉

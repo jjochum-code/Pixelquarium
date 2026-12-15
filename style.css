@@ -166,6 +166,7 @@ body { font-family: 'Pixelify Sans', sans-serif; user-select: none; color: #eaf2
 }
 .dex-card.unknown img { filter: brightness(0); opacity: 0.45; }
 .dex-card.unknown .fname { color: #5a6ba0; }
+.dex-card.shiny-seen { box-shadow: 0 0 0 1px #ffd94a55, 0 0 10px #ffd94a40; }
 .dex-section {
   grid-column: 1 / -1; margin-top: 12px; padding-top: 10px; border-top: 3px solid #232c55;
   font-family: 'VT323', monospace; font-size: 24px; color: #ff9ad5; text-align: center;
