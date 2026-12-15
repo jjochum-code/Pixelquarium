@@ -92,7 +92,10 @@ Bestehende Module müssen nicht angefasst werden.
 
 - **Verdeckte Identität**: Artname erst sichtbar, wenn `f.g >= 1` (ausgewachsen);
   vorher „???“ (`economy.dispName`). Shiny (Optik + Multiplikatoren) greift erst
-  ausgewachsen (`economy.shinyOn`).
+  ausgewachsen (`economy.shinyOn`). Der Fischdex merkt sich Arten als
+  `S.dex[<art>]`, ausgewachsene Shinys zusätzlich als `S.dex['sh:<art>']`.
+- **Pflanzenschnitt**: Klick nimmt `ECON.plantTrimStep` Wachstum weg (bis
+  `plantTrimTo`); `economy.trimReward` zahlt dafür anteilig Münzen aus.
 - **Raubfische**: Arten mit `pred: true` (`fishdata.js`: Hai, Schnapper,
   Kampffisch, Aal). Ausgewachsen fressen sie kein Futter, sondern greifen bei
   Hunger andere Fische an — auch andere Raubfische (`fishsim` jagt,

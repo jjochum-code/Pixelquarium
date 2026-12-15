@@ -823,7 +823,7 @@ PQ.ui = (function () {
     const td = FS.tankDecoAt(x, y);
     if (td && td.trim) {
       E.emit('fx', { x, y: y - 8, txt: '✂', t: 1 });
-      eco.trimTankDeco(td.id, td.tank, td.i);
+      eco.trimTankDeco(td.id, td.tank, td.i, x, y);
       closeSel();
       return;
     }
@@ -844,8 +844,8 @@ PQ.ui = (function () {
       E.emit('fx', { x, y: y - 8, txt: '✂', t: 1 });
       const cur = S.plants[pr.i] !== undefined ? S.plants[pr.i] : 0.4;
       S.plants[pr.i] = Math.max(C.ECON.plantTrimTo, cur - C.ECON.plantTrimStep);
+      eco.trimReward(cur - S.plants[pr.i], x, y);
       PQ.state.save();
-      E.emit('sfx', 'blip');
       closeSel();
       return;
     }
@@ -1045,23 +1045,26 @@ PQ.ui = (function () {
   // ---------- Fischdex: alle Arten, aufgedeckt sobald einmal ausgewachsen ----------
   function openDex() {
     const known = Object.keys(S.dex || {}).filter((k) => D().SPECIES_BY_ID[k]).length;
+    const shinyKnown = D().SPECIES.filter((sp) => S.dex && S.dex['sh:' + sp.id]).length;
     const SH = PQ.shrimp;
     const shKnown = SH.MORPHS.filter((m) => SH.dexKnown(m.id)).length;
     const SN = PQ.snails;
     const snKnown = SN.SPECIES.filter((sp) => SN.dexKnown(sp.id)).length;
-    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length + ' · 🐌 ' + snKnown + '/' + SN.SPECIES.length + ' · ⭐ ' + PQ.starfish.dexCount() + '/' + PQ.starfish.dexTotal();
+    $('dex-title').textContent = t('fishdex') + ' — ' + known + '/' + D().SPECIES.length + ' · ✦ ' + shinyKnown + ' · 🦐 ' + shKnown + '/' + SH.MORPHS.length + ' · 🐌 ' + snKnown + '/' + SN.SPECIES.length + ' · ⭐ ' + PQ.starfish.dexCount() + '/' + PQ.starfish.dexTotal();
     $('dex-hint').textContent = t('dexHint');
     $('dex-close').textContent = t('close');
     const wrap = $('dex-grid');
     wrap.innerHTML = '';
     for (const sp of D().SPECIES) {
       const isKnown = !!(S.dex && S.dex[sp.id]);
+      const shinySeen = isKnown && !!S.dex['sh:' + sp.id]; // schon einmal einen ausgewachsenen Shiny gehabt
       const rar = D().RARITY_BY_ID[sp.rarity];
       const card = document.createElement('div');
-      card.className = 'dex-card' + (isKnown ? '' : ' unknown');
+      card.className = 'dex-card' + (isKnown ? '' : ' unknown') + (shinySeen ? ' shiny-seen' : '');
       card.style.borderColor = isKnown ? rar.color : '#232c55';
+      if (shinySeen) card.title = t('dexShinySeen');
       const img = document.createElement('img');
-      img.src = D().spriteDataUrl(sp, false, 2);
+      img.src = D().spriteDataUrl(sp, shinySeen, 2);
       img.alt = '';
       const nm = document.createElement('div');
       nm.className = 'fname';
@@ -1073,6 +1076,7 @@ PQ.ui = (function () {
         badges.append(badge(rar[PQ.i18n.lang()] || rar.en, rar.color));
         badges.append(badge(PQ.fishlore.dielLabel(sp), sp.diel === 'night' ? '#7d8ff0' : sp.diel === 'crep' ? '#e0a04a' : '#f2d14a'));
         if (sp.pred) badges.append(badge(t('predator'), null, 'pred'));
+        if (shinySeen) badges.append(badge('✦ ' + t('shiny'), null, 'shiny'));
         card.append(badges);
         const lore = document.createElement('div');
         lore.className = 'dex-lore';
