@@ -65,21 +65,24 @@ PQ.backgrounds = (function () {
   // Fächerkoralle: aufgespannter Wedel mit Adern, schwingt in der Strömung
   function fan(x, y, size, seed, pal, k, ph) {
     const ribs = 9;
+    const c0 = fog(pal[0], k), c1 = fog(pal[1], k), c2 = fog(pal[2], k);
+    let cur = null;
     for (let s = 0; s < ribs; s++) {
       const base = (s - (ribs - 1) / 2) * 0.19;
+      const rib = s % 2 ? c0 : c2, net = s % 3 === 0;
       for (let t = 4; t < size; t += 3) {
         const bend = Math.sin(tsec * 0.55 + ph + t * 0.04) * 0.1 * (t / size);
         const a = base * (0.5 + t / size) + bend;
-        const px = x + Math.sin(a) * t, py = y - Math.cos(a) * t;
-        c.fillStyle = fog(s % 2 ? pal[0] : pal[2], k);
-        c.fillRect(Math.round(px), Math.round(py), 3, 3);
-        if (t > size * 0.5 && s % 3 === 0) { // Quervernetzung
-          c.fillStyle = fog(pal[1], k);
-          c.fillRect(Math.round(px), Math.round(py), 2, 2);
+        const px = Math.round(x + Math.sin(a) * t), py = Math.round(y - Math.cos(a) * t);
+        if (cur !== rib) { c.fillStyle = rib; cur = rib; }
+        c.fillRect(px, py, 3, 3);
+        if (net && t > size * 0.5) { // Quervernetzung
+          c.fillStyle = c1; cur = c1;
+          c.fillRect(px, py, 2, 2);
         }
       }
     }
-    c.fillStyle = fog(pal[2], k); // Stiel
+    c.fillStyle = c2; // Stiel
     c.fillRect(Math.round(x - 2), Math.round(y - 4), 4, 8);
   }
   // Röhrenschwämme: Bündel senkrechter Röhren mit offenem Rand
@@ -99,11 +102,14 @@ PQ.backgrounds = (function () {
   function anemone(x, y, r, seed, pal, k, ph) {
     c.fillStyle = fog(pal[2], k);
     c.fillRect(Math.round(x - r * 0.5), Math.round(y - 5), Math.round(r), 6);
+    const c0 = fog(pal[0], k), c1 = fog(pal[1], k);
+    let cur = null;
     for (let i = 0; i < 13; i++) {
       const base = (i / 12 - 0.5) * 2.1;
       for (let t = 2; t < r * 1.5; t += 3) {
         const a = base + Math.sin(tsec * 1.5 + ph + i * 0.7 + t * 0.12) * 0.3 * (t / (r * 1.5));
-        c.fillStyle = fog(t > r ? pal[1] : pal[0], k);
+        const want = t > r ? c1 : c0;
+        if (want !== cur) { c.fillStyle = want; cur = want; }
         c.fillRect(Math.round(x + Math.sin(a) * t), Math.round(y - 4 - Math.cos(a) * t), 3, 3);
       }
     }
@@ -116,10 +122,14 @@ PQ.backgrounds = (function () {
   //
   // Performance: alles Unbewegte (Bänke, Furchen, Sprenkel, Felsbrocken,
   // Algenpolster, Lichthöfe und die starren Korallentypen) wird EINMAL in ein
-  // Offscreen-Canvas gezeichnet und pro Frame nur kopiert. Live gezeichnet
-  // werden nur die bewegten Teile: Algenbüschel, Fächer/Anemonen/Kelp,
-  // Randkelp, Sonnenschleier und die Schwarmfische. Die Kammlinie wird je
-  // Pixelspalte gepuffert (smoothCrest kostete sonst 5 nz+sin pro Aufruf).
+  // Offscreen-Canvas gezeichnet (cv). Ein zweites Canvas (anim) hält das fertige
+  // Bild samt bewegter Teile und Sonnenschleier und wird pro Frame nur kopiert.
+  // Die bewegten Teile (Algenbüschel, Fächer/Anemonen/Kelp, Randkelp) werden
+  // etwa 12-mal pro Sekunde erneuert, aber nur in den Kacheln, die sie berühren,
+  // und verteilt auf versetzt laufende Bänder (Details bei der bewegten Ebene).
+  // Live auf das Haupt-Canvas gezeichnet werden nur noch die Schwarmfische.
+  // Die Kammlinie wird je Pixelspalte gepuffert (smoothCrest kostete sonst
+  // 5 nz+sin pro Aufruf).
   let reefCache = null;
   // Farbtabelle der Luftperspektive: Ergebnisse überleben den Frame
   const reefFogMemo = new Map();
@@ -232,7 +242,7 @@ PQ.backgrounds = (function () {
       const cA = fog(green[0], k), cB = fog(green[2], k), cL = fog(green[1], k);
       let cur = null;
       for (let t = 0; t < hgt; t += 4) {
-        const bend = Math.sin(env.tsec * 0.7 + ph + t * 0.03) * (t / hgt) * 12;
+        const bend = Math.sin(tsec * 0.7 + ph + t * 0.03) * (t / hgt) * 12;
         const px = x + bend + (nz(seed + t * 0.09) - 0.5) * 3;
         const wd = Math.max(3, 8 - (t / hgt) * 4);
         const want = t % 8 ? cA : cB;
@@ -247,20 +257,24 @@ PQ.backgrounds = (function () {
     }
 
     // Bewuchs: pro Bank eine Reihe, Typ und Größe aus dem Rauschen.
-    // live = true zeichnet nur die bewegten Typen (Fächer, Anemone, Kelp),
-    // live = false den Rest samt Kontaktschatten und Lichthof für alle.
+    // drawCorals() malt ins Standbild die starren Typen samt Kontaktschatten
+    // und Lichthof für alle; die bewegten (Fächer, Anemone, Kelp) zeichnet
+    // drawCoral() in der bewegten Ebene.
     const PLANS = [
       { k: 0.42, n: 34, yOff: -maxH * 0.34, scale: 0.55 },   // hinten, hoch am Kamm
       { k: 0.2, n: 26, yOff: -maxH * 0.14, scale: 0.9 },
       { k: 0, n: 17, yOff: 4, scale: 1.45 },                 // vorn, groß am Sand
     ];
-    function drawCorals(live) {
+    // Standort, Typ und Größe jeder Koralle hängen nicht an der Zeit: einmal
+    // pro Cache berechnet, dann nur noch abgelaufen.
+    function coralList() {
+      if (reefCache.corals) return reefCache.corals;
+      const out = [];
       PLANS.forEach((pl, li) => {
         for (let i = 0; i < pl.n; i++) {
           const sd = li * 31.7 + i * 4.9;
           const type = Math.floor(nz(sd + 8.8) * 8);
           const moves = type === 2 || type === 4 || type === 7;
-          if (live && !moves) continue;
           // Gruppen: je 3–4 Stück scharen sich um einen Ankerpunkt, dazwischen
           // bleibt Fels frei — wirkt gewachsen statt gerastert.
           const grp = Math.floor(i / 3.5), grpN = Math.ceil(pl.n / 3.5);
@@ -270,32 +284,49 @@ PQ.backgrounds = (function () {
           // steht direkt auf der Kammlinie dieser Bank
           const y = Math.round(floorY - crest + 3 + nz(sd + 0.5) * 7);
           const pal = CORAL[Math.floor(nz(sd + 1.3) * CORAL.length) % CORAL.length];
-          const s = pl.scale;
-          if (!live) {
-            c.globalAlpha = 0.22;                       // Kontaktschatten am Fuß
-            c.fillStyle = 'rgb(120,98,62)';
-            c.fillRect(Math.round(x - 9 * s), Math.round(y - 2), Math.round(18 * s), 4);
-            // Lichthof: lässt die Koralle im dunklen Wasser leuchten
-            const gy = y - 18 * s, gr = 46 * s;
-            const halo = c.createRadialGradient(x, gy, 1, x, gy, gr);
-            halo.addColorStop(0, pal[1]);
-            halo.addColorStop(0.35, pal[0]);
-            halo.addColorStop(1, 'rgba(255,255,255,0)');
-            c.globalAlpha = 0.3;
-            c.fillStyle = halo;
-            c.fillRect(Math.round(x - gr), Math.round(gy - gr), Math.round(gr * 2), Math.round(gr * 2));
-            c.globalAlpha = 1;
-          }
-          if (type === 0) brain(x, y, (13 + nz(sd + 2) * 13) * s, pal, pl.k);
-          else if (type === 1) staghorn(x, y, (nz(sd + 3) - 0.5) * 0.5, Math.round((9 + nz(sd + 4) * 9) * s), 5 * s, sd, 0, pal, pl.k);
-          else if (type === 2) fan(x, y, (30 + nz(sd + 5) * 34) * s, sd, pal, pl.k, i * 1.7);
-          else if (type === 3) tubes(x, y, 2 + Math.floor(nz(sd + 6) * 3), (26 + nz(sd + 7) * 30) * s, sd, pal, pl.k);
-          else if (type === 4) anemone(x, y, (10 + nz(sd + 9) * 9) * s, sd, pal, pl.k, i * 2.1);
-          else if (type === 5) table(x, y, (26 + nz(sd + 10) * 26) * s, sd, pal, pl.k);
-          else if (type === 6) whip(x, y, (nz(sd + 11) - 0.5) * 0.4, Math.round((14 + nz(sd + 12) * 14) * s), sd, pal, pl.k, 0);
-          else kelp(x, y, (60 + nz(sd + 13) * 90) * s, sd, pl.k, i * 1.3);
+          const s = pl.scale, it = { i, sd, type, moves, x, y, pal, s, k: pl.k };
+          // Ausdehnung der bewegten Typen (großzügig, inkl. Ausschlag) für die Kacheln
+          if (type === 2) { it.size = (30 + nz(sd + 5) * 34) * s; it.box = [x - it.size - 6, y - it.size - 6, x + it.size + 6, y + 8]; }
+          else if (type === 4) { it.r = (10 + nz(sd + 9) * 9) * s; it.box = [x - it.r * 1.5 - 6, y - it.r * 1.5 - 10, x + it.r * 1.5 + 6, y + 6]; }
+          else if (type === 7) { it.hgt = (60 + nz(sd + 13) * 90) * s; it.box = [x - 32, y - it.hgt - 10, x + 32, y + 10]; }
+          out.push(it);
         }
       });
+      return (reefCache.corals = out);
+    }
+    function drawCorals() {
+      const list = coralList();
+      for (let n = 0; n < list.length; n++) {
+        const { moves, x, y, pal, s } = list[n];
+        c.globalAlpha = 0.22;                       // Kontaktschatten am Fuß
+        c.fillStyle = 'rgb(120,98,62)';
+        c.fillRect(Math.round(x - 9 * s), Math.round(y - 2), Math.round(18 * s), 4);
+        // Lichthof: lässt die Koralle im dunklen Wasser leuchten
+        const gy = y - 18 * s, gr = 46 * s;
+        const halo = c.createRadialGradient(x, gy, 1, x, gy, gr);
+        halo.addColorStop(0, pal[1]);
+        halo.addColorStop(0.35, pal[0]);
+        halo.addColorStop(1, 'rgba(255,255,255,0)');
+        c.globalAlpha = 0.3;
+        c.fillStyle = halo;
+        c.fillRect(Math.round(x - gr), Math.round(gy - gr), Math.round(gr * 2), Math.round(gr * 2));
+        c.globalAlpha = 1;
+        // Bewegte Typen nur in der bewegten Ebene, sonst stünde hinter ihnen
+        // ein eingefrorener Doppelgänger
+        if (moves) continue;
+        drawCoral(list[n]);
+      }
+    }
+    function drawCoral(it) {
+      const { i, sd, type, x, y, pal, s, k } = it;
+      if (type === 0) brain(x, y, (13 + nz(sd + 2) * 13) * s, pal, k);
+      else if (type === 1) staghorn(x, y, (nz(sd + 3) - 0.5) * 0.5, Math.round((9 + nz(sd + 4) * 9) * s), 5 * s, sd, 0, pal, k);
+      else if (type === 2) fan(x, y, it.size, sd, pal, k, i * 1.7);
+      else if (type === 3) tubes(x, y, 2 + Math.floor(nz(sd + 6) * 3), (26 + nz(sd + 7) * 30) * s, sd, pal, k);
+      else if (type === 4) anemone(x, y, it.r, sd, pal, k, i * 2.1);
+      else if (type === 5) table(x, y, (26 + nz(sd + 10) * 26) * s, sd, pal, k);
+      else if (type === 6) whip(x, y, (nz(sd + 11) - 0.5) * 0.4, Math.round((14 + nz(sd + 12) * 14) * s), sd, pal, k, 0);
+      else kelp(x, y, it.hgt, sd, k, i * 1.3);
     }
 
     // Grünbewuchs: Algenpolster (statisch) und -büschel (wogend) überziehen den
@@ -340,28 +371,26 @@ PQ.backgrounds = (function () {
           const pal = ALGAE[nz(sd + 2) > 0.5 ? 0 : 1];
           const nH = 4 + Math.floor(nz(sd + 3) * 5);
           for (let hI = 0; hI < nH; hI++) {
+            const hx = x + (hI - nH / 2) * 3 + (nz(sd + hI) - 0.5) * 4;
+            const hl = 6 + nz(sd + hI * 2.3) * 16;
             out.push({
-              x: x + (hI - nH / 2) * 3 + (nz(sd + hI) - 0.5) * 4,
-              y, hl: 6 + nz(sd + hI * 2.3) * 16, ph: sd + hI,
+              x: hx, y, hl, ph: sd + hI,
               tip: fogFn(pal[1], k), body: fogFn(pal[0], k),
+              box: [hx - 8, y - hl - 4, hx + 10, y + 6],
             });
           }
         }
       }
       return out;
     }
-    function algaeTufts() {
-      const list = reefCache.tufts || (reefCache.tufts = buildTufts());
-      const ts = env.tsec * 1.1;
-      for (let i = 0; i < list.length; i++) {
-        const h0 = list[i], hl = h0.hl, split = hl * 0.6;
-        let col = null;
-        for (let t = 0; t < hl; t += 2) {
-          const bend = Math.sin(ts + h0.ph + t * 0.16) * (t / hl) * 4;
-          const want = t > split ? h0.tip : h0.body;
-          if (want !== col) { c.fillStyle = want; col = want; }
-          c.fillRect(Math.round(h0.x + bend), Math.round(h0.y - t), 2, 3);
-        }
+    function drawTuft(h0) {
+      const hl = h0.hl, split = hl * 0.6, ts = tsec * 1.1;
+      let col = null;
+      for (let t = 0; t < hl; t += 2) {
+        const bend = Math.sin(ts + h0.ph + t * 0.16) * (t / hl) * 4;
+        const want = t > split ? h0.tip : h0.body;
+        if (want !== col) { c.fillStyle = want; col = want; }
+        c.fillRect(Math.round(h0.x + bend), Math.round(h0.y - t), 2, 3);
       }
     }
 
@@ -500,37 +529,90 @@ PQ.backgrounds = (function () {
       }
 
       algaePads();
-      drawCorals(false);
+      drawCorals();
     }
 
     // ---- bewegte Ebene: Algen, Fächer/Anemonen und Kelp ----
-    // Sie wogen langsam, brauchen also keine 60 Bilder pro Sekunde. Sie werden
-    // gemeinsam mit dem Standbild in ein zweites Offscreen-Canvas gezeichnet und
-    // nur etwa 12-mal pro Sekunde erneuert; pro Frame wird nur kopiert.
-    if (!reefCache.anim) {
-      const av = document.createElement('canvas');
-      av.width = Math.max(1, w); av.height = Math.max(1, h);
-      reefCache.anim = av; reefCache.animT = -99;
-    }
-    if (Math.abs(env.tsec - reefCache.animT) > 0.08) {
-      reefCache.animT = env.tsec;
-      const ac = reefCache.anim.getContext('2d');
-      ac.clearRect(0, 0, w, h);
-      ac.drawImage(reefCache.cv, 0, 0);
-      use(ac, fogFn, env.tsec);
-      algaeTufts();
-      drawCorals(true);
+    // Sie wogen langsam, brauchen also keine 60 Bilder pro Sekunde: etwa 12-mal
+    // pro Sekunde wird das fertige Bild (anim) erneuert, pro Frame nur kopiert.
+    // Erneuert wird nur, was sich bewegt: die Kacheln, die ein bewegtes Teil
+    // berühren (bei 4K rund ein Fünftel der Fläche). Und nicht alles auf
+    // einmal: die Fläche ist in senkrechte Bänder mit etwa gleichem
+    // Zeichenaufwand geteilt, die versetzt drankommen — so gibt es statt einer
+    // Lastspitze alle paar Frames eine kleine, gleichmäßige Last. Jedes Band
+    // wird per Clip exakt auf seine Kacheln begrenzt; Teile, die über eine
+    // Bandgrenze ragen, zeichnet jedes betroffene Band nur in seinem Bereich.
+    // (Der Zeitversatz zwischen Nachbarbändern liegt unter einem Pixel Bewegung.)
+    // Achtung: die Zeichen-Closures der Teile entstehen einmal pro Cache.
+    // Zeit daher nur über das modulweite tsec (use()) lesen, nie über env.
+    if (!reefCache.bands) buildBands();
+    function buildBands() {
+      const items = [];   // { box: [x0, y0, x1, y1], cost, draw }
+      reefCache.tufts = reefCache.tufts || buildTufts();
+      reefCache.tufts.forEach((h0) => items.push({ box: h0.box, cost: h0.hl / 2, draw: () => drawTuft(h0) }));
+      coralList().forEach((it) => {
+        if (!it.moves) return;
+        const cost = it.type === 2 ? it.size * 3 : it.type === 4 ? it.r * 6.5 : it.hgt * 0.3;
+        items.push({ box: it.box, cost, draw: () => drawCoral(it) });
+      });
       // Kelpwald an den Beckenrändern: rahmt die Szene ein (wie in der Vorlage)
       for (let i = 0; i < 14; i++) {
         const edge = i % 2 === 0;
         const x = edge ? nz(i * 7.3) * w * 0.16 : w - nz(i * 5.1) * w * 0.16;
-        kelp(x, floorY + 6, maxH * (0.5 + nz(i * 2.9) * 0.5), i * 11.7, i % 3 === 0 ? 0.3 : 0.05, i * 2.3);
+        const hgt = maxH * (0.5 + nz(i * 2.9) * 0.5), y = floorY + 6;
+        const k = i % 3 === 0 ? 0.3 : 0.05, seed = i * 11.7, ph = i * 2.3;
+        items.push({ box: [x - 32, y - hgt - 10, x + 32, y + 10], cost: hgt * 0.3, draw: () => kelp(x, y, hgt, seed, k, ph) });
       }
+      // Bandgrenzen nach Zeichenaufwand (auf Kachelspalten gerastet)
+      const T = 32, cols = Math.ceil(w / T), rows = Math.ceil(h / T), NB = 4;
+      const colCost = new Float64Array(cols);
+      let total = 0;
+      items.forEach((it) => {
+        const cx = Math.min(cols - 1, Math.max(0, Math.floor((it.box[0] + it.box[2]) / 2 / T)));
+        colCost[cx] += it.cost; total += it.cost;
+      });
+      const edges = [0];
+      let acc = 0;
+      for (let cx = 0; cx < cols && edges.length < NB; cx++) {
+        acc += colCost[cx];
+        if (acc >= total * edges.length / NB) edges.push(cx + 1);
+      }
+      edges.push(cols);
+      const bands = [];
+      for (let bi = 0; bi + 1 < edges.length; bi++) {
+        const c0 = edges[bi], c1 = edges[bi + 1];
+        if (c1 <= c0) continue;
+        const bx0 = c0 * T, bx1 = Math.min(w, c1 * T);
+        const mine = items.filter((it) => it.box[2] >= bx0 && it.box[0] < bx1);
+        // Kacheln dieses Bands, die ein bewegtes Teil berühren, je Zeile zu
+        // waagerechten Streifen zusammengefasst
+        const nc = c1 - c0, grid = new Uint8Array(nc * rows);
+        mine.forEach((it) => {
+          const b = it.box;
+          const x0 = Math.max(c0, Math.floor(b[0] / T)) - c0, x1 = Math.min(c1 - 1, Math.floor(b[2] / T)) - c0;
+          const y0 = Math.max(0, Math.floor(b[1] / T)), y1 = Math.min(rows - 1, Math.floor(b[3] / T));
+          for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) grid[ty * nc + tx] = 1;
+        });
+        const clip = new Path2D();
+        let y0 = h, y1 = 0, any = false;
+        for (let ty = 0; ty < rows; ty++) {
+          for (let tx = 0; tx < nc; tx++) {
+            if (!grid[ty * nc + tx]) continue;
+            const sx = tx;
+            while (tx + 1 < nc && grid[ty * nc + tx + 1]) tx++;
+            const rx = (c0 + sx) * T, ry = ty * T;
+            clip.rect(rx, ry, Math.min(w, (c0 + tx + 1) * T) - rx, Math.min(h, ry + T) - ry);
+            y0 = Math.min(y0, ry); y1 = Math.max(y1, Math.min(h, ry + T)); any = true;
+          }
+        }
+        if (any) bands.push({ x: bx0, y: y0, w: bx1 - bx0, h: y1 - y0, clip, items: mine, t: 0 });
+      }
+      reefCache.items = items;
+      reefCache.bands = bands;
     }
-    use(ctx, fogFn, env.tsec);
-    ctx.drawImage(reefCache.anim, 0, 0);
-
-    // Sonnenlicht: heller Schleier von oben, nimmt nach unten ab (Verlauf gepuffert)
+    // Sonnenlicht: heller Schleier von oben, nimmt nach unten ab. Er liegt über
+    // allem und ändert sich nicht — daher in anim eingebacken statt pro Frame
+    // über die ganze Fläche gemalt (source-over ist assoziativ, Ergebnis gleich).
     if (!reefCache.sun) {
       const sun = ctx.createLinearGradient(0, 0, 0, floorY);
       sun.addColorStop(0, pastel ? 'rgba(255,255,255,0.26)' : 'rgba(198,232,255,0.2)');
@@ -538,8 +620,47 @@ PQ.backgrounds = (function () {
       sun.addColorStop(1, 'rgba(255,255,255,0)');
       reefCache.sun = sun;
     }
-    ctx.fillStyle = reefCache.sun;
-    ctx.fillRect(0, 0, w, floorY);
+    const sunFill = (c2, x, y, rw, rh) => {
+      const y1 = Math.min(y + rh, floorY);
+      if (y1 > y) { c2.fillStyle = reefCache.sun; c2.fillRect(x, y, rw, y1 - y); }
+    };
+    const bands = reefCache.bands;
+    if (!reefCache.anim) {
+      // Erstes Bild komplett: Standbild, bewegte Teile, Sonnenschleier
+      const av = document.createElement('canvas');
+      av.width = Math.max(1, w); av.height = Math.max(1, h);
+      reefCache.anim = av;
+      const ac = av.getContext('2d');
+      ac.drawImage(reefCache.cv, 0, 0);
+      use(ac, fogFn, env.tsec);
+      reefCache.items.forEach((it) => it.draw());
+      sunFill(ac, 0, 0, w, h);
+      // Bänder versetzt starten, damit sie auf verschiedene Frames fallen
+      bands.forEach((b, i) => { b.t = env.tsec - i * 0.02; });
+    } else {
+      // Pro Frame das älteste fällige Band erneuern; bei niedriger Bildrate
+      // (ein Band schon deutlich überfällig) auch ein zweites.
+      const ac = reefCache.anim.getContext('2d');
+      for (let pass = 0; pass < 2; pass++) {
+        let old = null;
+        for (let i = 0; i < bands.length; i++) {
+          if (!old || bands[i].t < old.t) old = bands[i];
+        }
+        const age = old ? env.tsec - old.t : 0;
+        if (!(age > (pass === 0 ? 0.08 : 0.25) || age < 0)) break;
+        old.t = env.tsec;
+        ac.save();
+        ac.clip(old.clip);
+        ac.clearRect(old.x, old.y, old.w, old.h);           // 1. aufs Standbild zurück
+        ac.drawImage(reefCache.cv, old.x, old.y, old.w, old.h, old.x, old.y, old.w, old.h);
+        use(ac, fogFn, env.tsec);                           // 2. bewegte Teile neu
+        for (let i = 0; i < old.items.length; i++) old.items[i].draw();
+        sunFill(ac, old.x, old.y, old.w, old.h);            // 3. Sonnenschleier darüber
+        ac.restore();
+      }
+    }
+    use(ctx, fogFn, env.tsec);
+    ctx.drawImage(reefCache.anim, 0, 0);
 
     // Schwarmfische in der Ferne
     ctx.fillStyle = pastel ? 'rgba(255,255,255,0.5)' : 'rgba(206,232,252,0.42)';
