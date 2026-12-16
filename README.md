@@ -27,10 +27,11 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 ## ✨ Features
 
 - 🎴 **Fisch-Packs (Gacha):** 3 Pack-Stufen mit 6 Seltenheiten — Gewöhnlich bis Mythisch — plus seltene ✨Shiny✨-Varianten
-- 🐠 **114 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
+- 🐠 **122 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
 - 😀 **Laune:** Fische werden glücklich durch regelmäßiges Futter (einmal pro Stunde) und unglücklich durch Überfütterung, zugewachsene Becken und Bissverletzungen — glückliche Fische verdienen mehr
 - ❓ **Verdeckte Identität:** Artname und Shiny-Status zeigen sich erst, wenn der Fisch ausgewachsen ist
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
+- 🦄 **Seepferdchen:** acht niedliche Arten (Butterblume bis Regenbogen, gewöhnlich bis mythisch) mit Kulleraugen, Bäckchen und Ringelschwänzchen — kommen ganz normal aus den Fisch-Packs, schweben aufrecht und gemächlich, flattern mit der Rückenflosse und blinzeln ab und zu
 - 🕳️ **Höhlenbewohner:** scheue Arten, die nur in Höhlen leben (Lochstein, Totenschädel-Augen, Ananashaus) — dort sind sie vor Räubern sicher
 - 🐌 **Wasserschnecken:** kriechen manchmal als blinde Passagiere mit neuen Fischen und Items ins Aquarium — vier Arten von der Blasenschnecke bis zur seltenen Rennschnecke, je seltener desto mehr Einkommen und Verkaufswert. Sie vermehren sich nicht, klettern aber an den Pflanzen hoch und knabbern sie an: angefressene Pflanzen werden kleiner und wachsen eine Weile langsamer nach
 - 🦐 **Garnelen:** mit neuen Fischen und Items schleichen sich Garnelen-Eier ein — nach 2–3 Stunden schlüpfen winzige Babys, die du schnell anklicken und ins **Zuchtbecken** retten musst, bevor die Fische sie fressen! Das Zuchtbecken ist ein umgebautes Spezialbecken, Zubehör gibt es im Itemshop; die Aufzucht dauert rund 3 Stunden. Ausgewachsen zurück ins Aquarium, wo Weibchen und Männchen Nachwuchs bekommen; 11 Farbformen, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität werden vererbt
