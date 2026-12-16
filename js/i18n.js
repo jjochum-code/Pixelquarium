@@ -15,7 +15,7 @@ PQ.i18n = (function () {
       shopInTank: (n, max) => 'In diesem Becken: ' + n + '/' + max, shopOnlySpecial: 'nur Spezialbecken', shopFull: 'Becken voll',
       shopShrimpSub: 'Baue zuerst ein leeres Spezialbecken zum Zuchtbecken um — nur dort lassen sich Garnelenbabys retten.',
       shopShrimpSubDone: 'Jedes Zubehör lässt die Garnelen im Zuchtbecken schneller wachsen.',
-      shopNoEmptyTank: 'kein leeres Becken', shopNeedNursery: 'erst Zuchtbecken',
+      shopNoEmptyTank: 'kein leeres Becken', shopNeedNursery: 'erst Zuchtbecken', shopNeedItem: (n) => 'erst ' + n,
       shop: 'Shop', settings: 'Optionen', shopTitle: 'Fisch-Packs',
       feed: 'Füttern', close: 'Schließen', ok: 'Weiter', revealTitle: 'Neue Fische!',
       growth: 'Wachstum', income: 'Einkommen', sellFor: 'Verkaufen für',
@@ -158,6 +158,7 @@ PQ.i18n = (function () {
       starPat_plain: 'Einfarbig', starPat_spots: 'Getupft', starPat_bands: 'Geringelt', starPat_tips: 'Helle Spitzen',
       itemFilter: 'Wasserfilter', itemDescFilter: '+15% Einkommen.',
       itemTankXL: 'Tank-Ausbau', itemDescTankXL: '+5 Fischplätze.',
+      itemTankXXL: 'Großer Tank-Ausbau', itemDescTankXXL: '+5 weitere Plätze im Aquarium (nach dem Tank-Ausbau).',
       itemMedkit: 'Aqua-Apotheke', itemDescMedkit: 'Fische heilen 3× schneller.',
     },
     en: {
@@ -169,7 +170,7 @@ PQ.i18n = (function () {
       shopInTank: (n, max) => 'In this tank: ' + n + '/' + max, shopOnlySpecial: 'special tanks only', shopFull: 'Tank full',
       shopShrimpSub: 'First convert an empty special tank into a breeding tank — only there can baby shrimp be rescued.',
       shopShrimpSubDone: 'Each piece of equipment makes the shrimp in the breeding tank grow faster.',
-      shopNoEmptyTank: 'no empty tank', shopNeedNursery: 'breeding tank first',
+      shopNoEmptyTank: 'no empty tank', shopNeedNursery: 'breeding tank first', shopNeedItem: (n) => n + ' first',
       shop: 'Shop', settings: 'Options', shopTitle: 'Fish Packs',
       feed: 'Feed', close: 'Close', ok: 'Continue', revealTitle: 'New fish!',
       growth: 'Growth', income: 'Income', sellFor: 'Sell for',
@@ -312,6 +313,7 @@ PQ.i18n = (function () {
       starPat_plain: 'Plain', starPat_spots: 'Spotted', starPat_bands: 'Banded', starPat_tips: 'Pale tips',
       itemFilter: 'Water Filter', itemDescFilter: '+15% income.',
       itemTankXL: 'Tank Upgrade', itemDescTankXL: '+5 fish slots.',
+      itemTankXXL: 'Big Tank Upgrade', itemDescTankXXL: '+5 more aquarium slots (after the Tank Upgrade).',
       itemMedkit: 'Aqua Medkit', itemDescMedkit: 'Fish heal 3× faster.',
     },
   };

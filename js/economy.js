@@ -18,6 +18,7 @@ PQ.economy = (function () {
   function buyItem(id) {
     const it = C.ITEMS.find((x) => x.id === id);
     if (!it || hasItem(id)) return;
+    if (it.requires && !hasItem(it.requires)) return; // Vorstufe fehlt
     if (S.coins < it.price) { E.emit('toast', t('notEnough')); E.emit('sfx', 'deny'); return; }
     S.coins -= it.price;
     S.items.push(id);
