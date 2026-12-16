@@ -6,6 +6,7 @@ Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden au
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- 🏗️ **Großer Tank-Ausbau** im Shop (Reiter Technik, 20.000 Münzen): +5 weitere Plätze im Aquarium, also bis zu 25 Bewohner. Kaufbar erst nach dem Tank-Ausbau; vorher zeigt die Karte „erst Tank-Ausbau“ (neues Item-Feld `requires` in `config.ITEMS`)
 - 🦄 **Seepferdchen** als neue Fischarten in den Packs (`fishdata.js`, Form `seahorse`)
   - 8 Arten über alle Seltenheiten: Butterblume, Pfirsich (gewöhnlich), Minze, Himmel (ungewöhnlich), Lavendel (selten), Zuckerwatte (episch), Sternenlicht (legendär), Regenbogen (mythisch); Anteil ≈ 6 % je gezogenem Fisch
   - Eigener niedlicher Pixel-Sprite im selben 32×24-Rahmen wie die Fische: großer Kopf, Kulleraugen mit Glanzpunkten, Bäckchen, Krönchen, runder heller Bauch, Ringelschwänzchen; Muster Tupfen, Streifen, Herzchen, Regenbogen; Shiny in Gold mit Glitzer, Bissspuren am Rücken
