@@ -119,6 +119,16 @@ Bestehende Module müssen nicht angefasst werden.
 - **Hintergründe**: `js/backgrounds.js` hält je Motiv eine Funktion (ctx, env)
   und wird als Layer 'bg' zwischen Wasser und Sand gezeichnet. Aktiv ist stets
   nur `S.bg`; Kauf und Umschalten laufen über die ITEMS-Einträge mit `type: 'bg'`.
+  Der Amazonas liegt in `js/amazon.js` und trägt sich selbst in
+  `PQ.backgrounds.MOTIFS` ein. Aufbau auf Leistung: Standbild einmal je
+  Beckengröße; Lichtfinger (Viertel-Auflösung), Nachtabdunklung und
+  Pilzleuchten werden reihum in 8 waagerechten Bändern in einen Puffer
+  komponiert (eins alle ~50 ms); Lianen und Pflanzen sind kleine Sprites, die
+  in Streifen versetzt gesetzt werden („Streifen-Wiegen“). Die Laubstreu malt
+  `PQ.backgrounds.ground` in den Sand-Puffer des Renderers (Schlüssel enthält
+  `S.bg`), das Lichtnetz darauf kommt vom Layer 'bgfloor'. Tag/Nacht richtet
+  sich nach der Gerätezeit (19–21 Uhr dämmert es ein, 6–8 Uhr aus);
+  `PQ.amazon.setNight(0..1 | null)` erzwingt es für Tests.
 - **Steckbriefe**: `js/fishlore.js` baut aus den Art-Eigenschaften drei Sätze
   (Verhalten / Vorlieben / Geld) und das Tag-Nacht-Label. Arten tragen `diel`
   ('day' | 'night' | 'crep'), in `fishdata.js` OHNE rng-Aufruf abgeleitet, damit

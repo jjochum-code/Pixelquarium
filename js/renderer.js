@@ -1064,6 +1064,7 @@ PQ.renderer = (function () {
   // zu malen, landen sie in einem Puffer, der bei Änderung verworfen wird
   // (invalidateStatic — aufgerufen aus economy.js beim Kauf/Verschieben).
   registerLayer('static', drawStaticGround);
+  registerLayer('bgfloor', (c, env) => PQ.amazon && PQ.amazon.floorFx(c, env)); // Lichtnetz auf dem Motiv-Boden
   registerLayer('deco', (c, env) => drawDeco(c, env, false));      // hinter den Pflanzen
   registerLayer('plants', drawPlants);
   registerLayer('decofront', (c, env) => drawDeco(c, env, true));  // davor (nach vorn gezogen)
@@ -1086,13 +1087,14 @@ PQ.renderer = (function () {
   // Boden-Deko (Truhendeckel, Blasen) bleibt bewusst außerhalb des Puffers.
   let staticBuf = null, staticKey = '';
   function drawStaticGround(c, env) {
-    const key = env.w + 'x' + env.h + '|' + Math.round(env.sandY) + '|' + (env.pastel ? 1 : 0);
+    const key = env.w + 'x' + env.h + '|' + Math.round(env.sandY) + '|' + (env.pastel ? 1 : 0) + '|' + S.bg;
     if (!staticBuf || staticKey !== key) {
       const cv2 = document.createElement('canvas');
       cv2.width = Math.max(1, env.w); cv2.height = Math.max(1, env.h);
       const bc = cv2.getContext('2d');
       sim.holes = [];                      // Höhlen-Eingänge einmal einsammeln
       drawSand(bc, env);
+      if (PQ.backgrounds.ground) PQ.backgrounds.ground(bc, env); // Motiv-Boden (z. B. Laubstreu)
       drawRocks(bc, env);
       drawRockHoles(bc, env);
       staticBuf = { cv: cv2, holes: sim.holes.slice() };
