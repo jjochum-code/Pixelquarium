@@ -6,6 +6,10 @@ Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden au
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- 🌳 **Hintergrund Amazonas** im Itemshop (750.000 Münzen, `js/amazon.js`): Schwarzwasser mit riesigem, bemoostem Baumstumpf (Brettwurzeln, Höhle, Astlöcher, Baumpilze, Pilzchen und Keimlinge), zugewachsenen Urwaldstämmen im Dunst, Lianen, Schwimmpflanzen und dunkler Laubstreu mit Samenkapseln und Herbstblättern
+  - Lebendig: Lianen, Schwertpflanzen und Ludwigia wiegen sich, Lichtfinger atmen und wandern, ein Lichtnetz spielt auf dem Boden, Blätter trudeln herab, eine Schnecke kriecht den Stumpf hinauf, Bläschen steigen schubweise aus dem Laub, Schwebeteilchen treiben, gelegentlich blinzeln Augen aus der Höhle
+  - Nachts (nach Gerätezeit, mit Dämmerung) wird das Becken dunkler, die Pilze am Stumpf leuchten und Leuchtsporen steigen auf
+  - Auf Leistung gebaut: bei 4K etwa so teuer wie das Korallenriff (Software-Rendering Ø ≈ 6 ms pro Frame)
 - 🏗️ **Großer Tank-Ausbau** im Shop (Reiter Technik, 20.000 Münzen): +5 weitere Plätze im Aquarium, also bis zu 25 Bewohner. Kaufbar erst nach dem Tank-Ausbau; vorher zeigt die Karte „erst Tank-Ausbau“ (neues Item-Feld `requires` in `config.ITEMS`)
 - 🦄 **Seepferdchen** als neue Fischarten in den Packs (`fishdata.js`, Form `seahorse`)
   - 8 Arten über alle Seltenheiten: Butterblume, Pfirsich (gewöhnlich), Minze, Himmel (ungewöhnlich), Lavendel (selten), Zuckerwatte (episch), Sternenlicht (legendär), Regenbogen (mythisch); Anteil ≈ 6 % je gezogenem Fisch
