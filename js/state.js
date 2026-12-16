@@ -157,7 +157,7 @@ PQ.state = (function () {
       fish: sv.fish.filter((f) => window.PQ_DATA.SPECIES_BY_ID[f.sp]),
       plants: sv.plants, feeds: Array.isArray(sv.feeds) ? sv.feeds : [],
       weed: Array.isArray(sv.weed) ? sv.weed : [], weedT: sv.weedT || 0, tankDeco: sv.tankDeco || {}, seenVer: sv.seenVer || null, lang: sv.lang, palette: sv.palette,
-      sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' ? 'reef' : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, showTopbar: sv.showTopbar === true, exportHint: sv.exportHint !== false, exportAt: sv.exportAt || Date.now(), exportNagAt: sv.exportNagAt || 0, dex: sv.dex || {}, tankNames: sv.tankNames || {},
+      sound: sv.sound, swimAnim: sv.swimAnim !== false, waterFx: sv.waterFx !== false, bg: sv.bg === 'reef' || sv.bg === 'amazon' ? sv.bg : null, boostUntil: sv.boostUntil, items: sv.items || [], decoPos: sv.decoPos || {}, screensaver: sv.screensaver === true, showTopbar: sv.showTopbar === true, exportHint: sv.exportHint !== false, exportAt: sv.exportAt || Date.now(), exportNagAt: sv.exportNagAt || 0, dex: sv.dex || {}, tankNames: sv.tankNames || {},
       shrimp: Array.isArray(sv.shrimp) ? sv.shrimp : [], shrimpEggs: Array.isArray(sv.shrimpEggs) ? sv.shrimpEggs : [],
       shrimpIntro: sv.shrimpIntro === true,
       nurseryTank: sv.nurseryTank >= 1 && sv.nurseryTank <= C.PRED_TANKS.count ? sv.nurseryTank : null,

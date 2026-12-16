@@ -679,9 +679,10 @@ PQ.backgrounds = (function () {
 
 
 
-  // Aktiv im Itemshop ist derzeit nur das Korallenriff. Ein weiteres Motiv
-  // aufnehmen = Zeichenfunktion schreiben, hier eintragen und in js/config.js
-  // + js/i18n.js den ITEMS-Eintrag samt Texten ergänzen.
+  // Motive im Itemshop: Korallenriff (hier) und Amazonas (js/amazon.js trägt
+  // sich selbst ein). Ein weiteres Motiv aufnehmen = Zeichenfunktion schreiben,
+  // hier eintragen und in js/config.js + js/i18n.js den ITEMS-Eintrag samt
+  // Texten ergänzen.
   const MOTIFS = { reef };
 
   // Layer-Funktion: zeichnet das aktive Motiv (S.bg), sonst nichts

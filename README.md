@@ -38,7 +38,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - 🦈 **Spezialbecken:** 6 Einzelbecken (eigener Tab) — je ein Raubfisch pro Becken, der dort bis 180 % Größe wächst, aber regelmäßig mit zugewiesenen normalen Fischen gefüttert werden muss; der Siamesische Kampffisch wird dort PRACHTVOLL (Glitzern + 4× Einkommen)
 - 📈 **Idle-Loop:** Fische wachsen von Baby zu ausgewachsen und verdienen passiv Münzen — im inaktiven/Offline-Modus nur 10 % (max. 6 h); bewusst langsame Progression
 - 🐟 **Lebendige Fische:** Schwanzschlag am Tempo gekoppelt, Neigung/Bankieren in Kurven, Squash beim Schub, Brustflossen-Rudern; dazu Burst-and-Glide, Ruhephasen, Neugier an Deko, Flucht vor Raubfischen, Schreckreaktion beim Klick aufs Wasser (abschaltbar in den Optionen)
-- 🖼️ **Hintergrund-Motiv:** Korallenriff als Endgame-Kulisse — im Itemshop gekauft und jederzeit umschaltbar
+- 🖼️ **Hintergrund-Motive:** Korallenriff oder Amazonas (Schwarzwasser mit riesigem Baumstumpf, wiegenden Pflanzen und nachts leuchtenden Pilzen) als Endgame-Kulisse — im Itemshop gekauft und jederzeit umschaltbar
 - 💧 **Wasserreflexionen:** Spiegelbilder unter der Oberfläche und gebrochene Wasserzeilen (dezent, abschaltbar)
 - 🍤 **Echtes Füttern:** Futter sinkt zu Boden, Fische jagen und fressen es wirklich (+ Wachstums-Boost, heilt Bisswunden)
 - 🌱 **Becken-Deko:** Fächerpflanze und Nadelgras für die Spezialbecken, Jakobsmuschel auch fürs Aquarium — mehrfach kaufbar, frei verschiebbar; die Pflanzen wachsen nach und lassen sich zurückschneiden
