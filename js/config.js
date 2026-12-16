@@ -275,6 +275,7 @@ PQ.config = {
     { id: 'starfish', type: 'deco', price: 30000, box: true },
     // Hintergründe (Endgame): nur EINER ist aktiv, umschaltbar im Itemshop
     { id: 'reef', type: 'bg', price: 500000 },
+    { id: 'amazon', type: 'bg', price: 750000 },
     // Becken-Deko ('tankdeco'): mehrfach kaufbar und je Becken gezählt
     // (tanks: 'pred' = nur Spezialbecken, 'all' = auch das Aquarium).
     // Bestand steht in S.tankDeco[tank][id]; max = Obergrenze pro Becken.

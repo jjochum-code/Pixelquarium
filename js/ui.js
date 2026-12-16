@@ -90,7 +90,7 @@ PQ.ui = (function () {
     { id: 'shrimp', icon: '🦐' },
   ];
   const ITEM_ICON = {
-    statue: '🗿', chest: '💰', skull: '💀', pineapple: '🍍', reef: '🪸', plantfan: '🌿', plantgrass: '🌾',
+    statue: '🗿', chest: '💰', skull: '💀', pineapple: '🍍', reef: '🪸', amazon: '🌳', plantfan: '🌿', plantgrass: '🌾',
     scallop: '🐚', filter: '🫧', tankXL: '📐', tankXXL: '🏗️', medkit: '🩹',
     sponge: '🧽', moss: '🌱', stems: '🎋', leaf: '🍂', tube: '🏺', nursery: '🦐',
   };
