@@ -15,9 +15,10 @@ PQ.renderer = (function () {
   const ctx = cv.getContext('2d');
   const spriteCache = new Map();
 
-  function sprite(spId, sh, dmg) {
-    const key = spId + (sh ? '!' : '') + (dmg || 0);
-    if (!spriteCache.has(key)) spriteCache.set(key, D().makeSprite(D().SPECIES_BY_ID[spId], sh, dmg || 0));
+  // frame: nur Seepferdchen (Flossenschlag 0–2, +3 = blinzeln)
+  function sprite(spId, sh, dmg, frame) {
+    const key = spId + (sh ? '!' : '') + (dmg || 0) + (frame ? '#' + frame : '');
+    if (!spriteCache.has(key)) spriteCache.set(key, D().makeSprite(D().SPECIES_BY_ID[spId], sh, dmg || 0, frame || 0));
     return spriteCache.get(key);
   }
 
@@ -816,11 +817,18 @@ PQ.renderer = (function () {
       if ((f.tank || 0) !== (env.tank || 0)) continue; // nur Fische dieses Tanks
       const { a, fw, fh } = FS.updateFish(f, env);
       if (a.hidden) continue; // Höhlenbewohner verweilt gerade in der Höhle
-      const img = sprite(f.sp, PQ.economy.shinyOn(f), PQ.economy.dmgLevel(f)); // Shiny erst ausgewachsen, Bissspuren sichtbar
+      const spD0 = D().SPECIES_BY_ID[f.sp];
+      const hs = spD0.shape === 'seahorse';
+      const img = sprite(f.sp, PQ.economy.shinyOn(f), PQ.economy.dmgLevel(f), hs ? seahorseFrame(a, env.tsec || 0) : 0); // Shiny erst ausgewachsen, Bissspuren sichtbar
       c.save();
       c.translate(a.x, a.y);
       if (a.vx < 0) c.scale(-1, 1);
-      if (S.swimAnim === false) {
+      if (hs) {
+        // Seepferdchen: aufrecht, schaukelt sanft und neigt sich leicht in die Fahrt
+        const sway = S.swimAnim === false ? 0 : Math.sin((env.tsec || 0) * 0.9 + (a.ph || 0)) * 0.07;
+        c.rotate(sway + Math.max(-0.12, Math.min(0.12, (a.vy || 0) * 0.004)));
+        c.drawImage(img, -fw / 2, -fh / 2, fw, fh);
+      } else if (S.swimAnim === false) {
         c.drawImage(img, -fw / 2, -fh / 2, fw, fh);
       } else {
         drawSwimming(c, img, a, fw, fh, D().SPECIES_BY_ID[f.sp], env.tsec || 0);
@@ -845,6 +853,15 @@ PQ.renderer = (function () {
     }
     c.filter = 'none';
     if (!env.rectsOut) sim.rects = rects;
+  }
+
+  // Seepferdchen-Animation: die Rückenflosse flattert schnell (3 Frames), ab und
+  // zu blinzelt es (Frame +3). Ohne Schwimm-Animation bleibt es beim Grundbild.
+  function seahorseFrame(a, tsec) {
+    if (S.swimAnim === false) return 0;
+    const fin = Math.floor(tsec * 9 + (a.ph || 0) * 3) % 3;
+    const blink = ((tsec + (a.ph || 0) * 2) % 4.3) < 0.16;
+    return fin + (blink ? 3 : 0);
   }
 
   // Schwimm-Animation: Schwanz schwenkt um sein Gelenk, Körper neigt sich in die
