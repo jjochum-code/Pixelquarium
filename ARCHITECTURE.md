@@ -110,6 +110,12 @@ Bestehende Module müssen nicht angefasst werden.
   leben am Lochstein (`drawRockHoles` in `renderer.js`, Positionen in
   `sim.holes`), machen nur kurze Ausflüge, holen Futter nur in Lochnähe und
   sind im Loch (`a.inHole`) vor Raubfischen sicher.
+- **Seepferdchen**: Arten mit `shape: 'seahorse'` (am Ende von `fishdata.js`
+  angehängt). `makeSprite(sp, shiny, dmg, frame)` leitet sie an `makeSeahorse`
+  weiter (aufrecht im 32×24-Rahmen; `frame` 0–2 Flossenschlag, +3 Blinzeln).
+  Der Renderer zeichnet sie ohne Schwanzgelenk, nur sanft schaukelnd
+  (`seahorseFrame` wählt das Bild); `fishsim.ensureAnim` gibt ihnen ein
+  gemächliches Tempo und schaltet Sand-/Oberflächen-Ausflüge ab.
 - **Hintergründe**: `js/backgrounds.js` hält je Motiv eine Funktion (ctx, env)
   und wird als Layer 'bg' zwischen Wasser und Sand gezeichnet. Aktiv ist stets
   nur `S.bg`; Kauf und Umschalten laufen über die ITEMS-Einträge mit `type: 'bg'`.

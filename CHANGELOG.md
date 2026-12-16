@@ -6,6 +6,13 @@ Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden au
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- 🏗️ **Großer Tank-Ausbau** im Shop (Reiter Technik, 20.000 Münzen): +5 weitere Plätze im Aquarium, also bis zu 25 Bewohner. Kaufbar erst nach dem Tank-Ausbau; vorher zeigt die Karte „erst Tank-Ausbau“ (neues Item-Feld `requires` in `config.ITEMS`)
+- 🦄 **Seepferdchen** als neue Fischarten in den Packs (`fishdata.js`, Form `seahorse`)
+  - 8 Arten über alle Seltenheiten: Butterblume, Pfirsich (gewöhnlich), Minze, Himmel (ungewöhnlich), Lavendel (selten), Zuckerwatte (episch), Sternenlicht (legendär), Regenbogen (mythisch); Anteil ≈ 6 % je gezogenem Fisch
+  - Eigener niedlicher Pixel-Sprite im selben 32×24-Rahmen wie die Fische: großer Kopf, Kulleraugen mit Glanzpunkten, Bäckchen, Krönchen, runder heller Bauch, Ringelschwänzchen; Muster Tupfen, Streifen, Herzchen, Regenbogen; Shiny in Gold mit Glitzer, Bissspuren am Rücken
+  - Aufrechtes Schweben statt Schwanzschlag: langsam, sanftes Schaukeln, flatternde Rückenflosse (3 Frames) und gelegentliches Lach-Blinzeln; kein Wühlen im Sand
+  - Fischdex-Steckbrief mit eigenem Verhaltenssatz; tagaktiv, mag Pflanzen
+  - Bestehende Arten-IDs und Spielstände bleiben unverändert (Arten ans Ende angehängt)
 - ✦ **Shiny-Markierung im Fischdex**: Arten, von denen schon einmal ein ausgewachsener Shiny im Besitz war, zeigen im Dex das Shiny-Sprite, ein „✦ SHINY“-Abzeichen und einen goldenen Schimmer; der Titel zählt die Shiny-Funde mit (`S.dex['sh:<art>']`, ohne neues Save-Format: wird beim nächsten Takt aus den vorhandenen Fischen nachgetragen)
 - ✂ **Schnittgut bringt Münzen**: Zurückschneiden von Aquarium- und Becken-Pflanzen zahlt anteilig zur abgeschnittenen Menge aus, ein voller Schnitt ≈ 20 s aktuelles Einkommen, mindestens 5 Münzen (`ECON.trimCoinIncS`, `ECON.trimCoinMin`). Pflanzen am Minimum bringen nichts, langsames Nachwachsen verhindert Abfarmen
 

@@ -23,6 +23,7 @@ PQ.fishlore = (function () {
       betta: 'gleitet mit weit gespreizten Schleierflossen durchs Becken',
       puffer: 'tuckert rundlich und lässt sich von nichts hetzen',
       eel: 'schlängelt dicht über dem Boden entlang',
+      seahorse: 'schwebt aufrecht und gemächlich, die kleine Rückenflosse flattert unermüdlich',
     },
     en: {
       round: 'cruises calmly and prefers the middle of the tank',
@@ -36,6 +37,7 @@ PQ.fishlore = (function () {
       betta: 'drifts through the tank with its veil fins spread wide',
       puffer: 'putters about round and unhurried',
       eel: 'snakes along close to the bottom',
+      seahorse: 'drifts upright and unhurried, its little dorsal fin fluttering nonstop',
     },
   };
 
@@ -101,7 +103,7 @@ PQ.fishlore = (function () {
     // 2. Vorlieben
     const likes = [];
     likes.push(sp.pred ? (L === 'de' ? 'lebende Fische' : 'live fish') : T.likesFood);
-    likes.push(sp.cave ? T.likesCave : (sp.shape === 'tiny' || sp.shape === 'eel' ? T.likesPlants : T.likesOpen));
+    likes.push(sp.cave ? T.likesCave : (sp.shape === 'tiny' || sp.shape === 'eel' || sp.shape === 'seahorse' ? T.likesPlants : T.likesOpen));
     if (!sp.cave && !sp.pred) likes.push(T.likesDeco);
     parts.push(T.likes + ': ' + likes.join(', ') + '. ' + T.diel[sp.diel || 'day']);
     // 3. Geld

@@ -265,6 +265,7 @@ PQ.config = {
   // (effect wird von js/economy.js ausgewertet). Neues Item: Eintrag anhängen
   // + i18n-Keys item<Id> / itemDesc<Id> in allen Sprachen.
   // Mögliche effect-Keys: incomeMult, capacity, hpRegenMult.
+  // requires: Item-ID, die vorher gekauft sein muss (Shop zeigt es gesperrt).
   ITEMS: [
     { id: 'statue', type: 'deco',    price: 1800,  defaultPos: { x: 0.63, y: 0.4 } },
     { id: 'chest',  type: 'deco',    price: 4500,  defaultPos: { x: 0.30, y: 0.4 } },
@@ -284,6 +285,7 @@ PQ.config = {
     // Platzierbar: 'defaultPos' macht ein Item zur Boden-Deko (unabhängig vom Typ)
     { id: 'filter', type: 'upgrade', price: 1500, effect: { incomeMult: 1.15 }, defaultPos: { x: 0.42, y: 0.45 } },
     { id: 'tankXL', type: 'upgrade', price: 2500, effect: { capacity: 5 } },
+    { id: 'tankXXL', type: 'upgrade', price: 20000, effect: { capacity: 5 }, requires: 'tankXL' },
     { id: 'medkit', type: 'upgrade', price: 1200, effect: { hpRegenMult: 3 } },
   ],
 

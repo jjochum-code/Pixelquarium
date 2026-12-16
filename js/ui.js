@@ -91,7 +91,7 @@ PQ.ui = (function () {
   ];
   const ITEM_ICON = {
     statue: '🗿', chest: '💰', skull: '💀', pineapple: '🍍', reef: '🪸', plantfan: '🌿', plantgrass: '🌾',
-    scallop: '🐚', filter: '🫧', tankXL: '📐', medkit: '🩹',
+    scallop: '🐚', filter: '🫧', tankXL: '📐', tankXXL: '🏗️', medkit: '🩹',
     sponge: '🧽', moss: '🌱', stems: '🎋', leaf: '🍂', tube: '🏺', nursery: '🦐',
   };
   const shopTabOf = (it) => (it.type === 'tankdeco' ? 'tank' : it.type === 'upgrade' ? 'tech' : 'deco');
@@ -240,6 +240,7 @@ PQ.ui = (function () {
         state = { action: on ? '✓ ' + t('bgActive') + ' · ' + t('shopTurnOff') : t('bgActivate'), onClick: () => { eco.setBg(it.id); E.emit('sfx', 'blip'); renderShop(); } };
       } else if (eco.hasItem(it.id) && placed) state = { owned: t('owned') };
       else if (eco.hasItem(it.id)) state = { action: t('place'), onClick: () => { eco.placeDeco(it.id); E.emit('sfx', 'blip'); renderShop(); } };
+      else if (it.requires && !eco.hasItem(it.requires)) state = { locked: t('shopNeedItem')(t('item' + capU(it.requires))) };
       else state = { price: it.price, onBuy: () => eco.buyItem(it.id) };
       const kind = t(it.type === 'bg' ? 'background' : it.type === 'deco' ? 'deco' : 'upgrade');
       g.appendChild(shopCard({

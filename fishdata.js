@@ -68,6 +68,7 @@ const SHAPE_DEF = {
   betta:  { rx: 6, ry: 3, tail: 0, betta: true }, // Halfmoon-Kampffisch: großer Fächerschwanz
   puffer: { rx: 5, ry: 5, tail: 2, spikes: true },
   eel:    { rx: 9, ry: 2, tail: 2 },
+  seahorse: { rx: 4, ry: 9, tail: 0, seahorse: true }, // aufrecht, eigener Sprite (makeSeahorse)
 };
 
 function mulberry32(a) {
@@ -216,6 +217,34 @@ const SPECIES_BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
   SPECIES_BY_ID[sp.id] = sp;
 });
 
+// Seepferdchen: niedliche Chibi-Variante mit eigenem Sprite (makeSeahorse) und
+// gemächlichem, aufrechtem Schweben (js/fishsim.js, js/renderer.js). Normale
+// Pack-Arten jeder Seltenheit. pal = [Körper, Muster, Flosse]. Ans Ende
+// gehängt: bestehende Arten-IDs und Spielstände bleiben unverändert.
+[
+  { en: 'Buttercup Seahorse',   de: 'Butterblumen-Seepferdchen', rarity: 'common',    pal: ['#ffd45e', '#fff3c4', '#ffe9a8'], pattern: 'solid' },
+  { en: 'Peach Seahorse',       de: 'Pfirsich-Seepferdchen',     rarity: 'common',    pal: ['#ffa77c', '#ffe2cf', '#ffd0b5'], pattern: 'dots' },
+  { en: 'Mint Seahorse',        de: 'Minz-Seepferdchen',         rarity: 'uncommon',  pal: ['#86e0c3', '#e3fff5', '#c4f5e4'], pattern: 'dots' },
+  { en: 'Sky Seahorse',         de: 'Himmel-Seepferdchen',       rarity: 'uncommon',  pal: ['#87c4ff', '#e2f1ff', '#d4ebff'], pattern: 'solid' },
+  { en: 'Lavender Seahorse',    de: 'Lavendel-Seepferdchen',     rarity: 'rare',      pal: ['#bba3ff', '#ece4ff', '#e3d6ff'], pattern: 'stripes' },
+  { en: 'Cotton Candy Seahorse', de: 'Zuckerwatte-Seepferdchen', rarity: 'epic',      pal: ['#ff9cc6', '#ffe0ef', '#ffd3e6'], pattern: 'hearts' },
+  { en: 'Starlight Seahorse',   de: 'Sternenlicht-Seepferdchen', rarity: 'legendary', pal: ['#6f7ee0', '#fff4a8', '#c9d0ff'], pattern: 'dots' },
+  { en: 'Rainbow Seahorse',     de: 'Regenbogen-Seepferdchen',   rarity: 'mythic',    pal: ['#ffc2e6', '#fff4a8', '#b9f3ff'], pattern: 'rainbow' },
+].forEach((hs) => {
+  const r = RARITY_BY_ID[hs.rarity];
+  const inc = Math.round(r.inc * 1.1 * 100) / 100;
+  const sp = {
+    id: 's' + SPECIES.length,
+    en: hs.en, de: hs.de,
+    rarity: hs.rarity, shape: 'seahorse', pred: false, seahorse: true,
+    pal: hs.pal, pattern: hs.pattern,
+    inc, sell: Math.round(inc * 600), grow: r.grow, size: r.size * 0.62, // füllt den Rahmen in der Höhe
+    diel: 'day',
+  };
+  SPECIES.push(sp);
+  SPECIES_BY_ID[sp.id] = sp;
+});
+
 // Tag/Nacht-Rhythmus: aus dem Artnamen abgeleitet (KEIN rng-Aufruf, sonst
 // verschiebt sich die prozedurale Generierung und alte Spielstände brechen).
 // 'day' = tagaktiv, 'night' = nachtaktiv, 'crep' = dämmerungsaktiv.
@@ -244,7 +273,111 @@ function shade(hex, f) { // f<1 darker, f>1 lighter (mixes toward white)
   return rgb2hex(r + (255 - r) * k, g + (255 - g) * k, b + (255 - b) * k);
 }
 
-function makeSprite(sp, shiny, dmg) {
+// ---- Seepferdchen: Chibi-Proportionen (großer Kopf, Kulleraugen, Bäckchen,
+// runder Bauch, Ringelschwänzchen), aufrecht im selben 32×24-Rahmen wie die
+// Fische, Blick nach rechts. frame: 0–2 Flossenschlag, +3 = blinzeln.
+// Mittellinie [x, y, Radius]: Kopf oben, Bauch wölbt sich nach vorn, Schwanz rollt sich ein.
+const HS_SPINE = [
+  [13.6, 6.6, 4.9], [13.3, 10.4, 2.6], [14.1, 12.9, 3.7], [13.9, 15.6, 3.3], [13.1, 17.6, 2.4],
+  [12.4, 19.3, 1.8], [12.4, 20.8, 1.5], [13.4, 22, 1.25], [14.9, 22.1, 1.1], [15.9, 21.1, 0.95],
+  [15.7, 19.8, 0.85], [14.8, 19.6, 0.8],
+];
+const HS_PTS = (() => {
+  const out = [];
+  for (let i = 0; i < HS_SPINE.length - 1; i++) {
+    const a = HS_SPINE[i], b = HS_SPINE[i + 1];
+    for (let t = 0; t < 1; t += 0.1) out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, i + t]);
+  }
+  return out;
+})();
+const HS_RAINBOW = ['#ff9cb8', '#ffc58a', '#fff08f', '#a8eda0', '#9ad6ff', '#c7a8ff'];
+function mixHex(a, b, k) {
+  const x = hex2rgb(a), y = hex2rgb(b);
+  return rgb2hex(x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k, x[2] + (y[2] - x[2]) * k);
+}
+function makeSeahorse(sp, shiny, dmg, frame) {
+  const W = SPR_W, H = SPR_H;
+  frame = frame || 0;
+  const finPh = (frame % 3) * 2.1, blink = frame >= 3;
+  const g = new Array(W * H).fill(null);
+  const set = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) g[y * W + x] = c; };
+  const pal = shiny ? ['#ffd94a', '#fffef0', '#fff1a8'] : sp.pal;
+  const base = pal[0], light = mixHex(base, '#ffffff', 0.35), dark = shade(base, 0.82);
+  const belly = mixHex(base, '#fff6e6', 0.62), bellyRing = mixHex(base, '#fff6e6', 0.4);
+  const finC = mixHex(pal[2], '#ffffff', 0.35), finD = pal[2];
+  const line = shade(base, 0.55);
+  // Rückenflosse: klein und rund, flattert
+  for (let y = 11; y <= 16; y++) {
+    const len = 2.2 * Math.sin((y - 10.5) / 6 * Math.PI) + 0.5 + Math.sin(finPh + y * 1.1) * 0.6;
+    for (let k = 1; k <= len; k++) set(Math.round(10.4 - k), y, k > len - 1 ? finC : finD);
+  }
+  // Körper: weiche Schattierung, heller Bauch mit zarten Ringen, Muster auf dem Rücken
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let best = null, bd = 9;
+    for (const p of HS_PTS) { const d = Math.hypot(x - p[0], y - p[1]) / p[2]; if (d < bd) { bd = d; best = p; } }
+    if (bd > 1) continue;
+    const side = (x - best[0]) / best[2];               // + vorn (Bauch), - Rücken
+    let c = base;
+    if (sp.pattern === 'rainbow' && !shiny) c = HS_RAINBOW[Math.min(5, Math.max(0, Math.floor((y - 2) / 3.4)))];
+    if (best[3] < 1) {                                   // Kopf: Glanz oben-links, Schatten unten
+      if (Math.hypot(x - (best[0] - 2), y - (best[1] - 2.2)) < 1.9) c = sp.pattern === 'rainbow' && !shiny ? mixHex(c, '#ffffff', 0.4) : light;
+      else if (Math.hypot(x - best[0], y - best[1]) > best[2] * 0.72 && (y > best[1] + 1.5 || x < best[0] - 2.5)) c = shade(c, 0.82);
+    } else if (side < -0.55) c = shade(c, 0.82);
+    else if (side > 0.05 && best[3] < 5.2) c = (y % 2 === 0 && best[3] > 1.6) ? bellyRing : belly;
+    else if (side > 0.25) c = mixHex(c, '#ffffff', 0.35);
+    if (side < 0 && best[3] >= 1.2) {                    // Muster auf dem Rücken
+      if (sp.pattern === 'dots' && (x * 5 + y * 7) % 9 === 0) c = pal[1];
+      else if (sp.pattern === 'stripes' && best[3] < 6 && y % 3 === 0) c = pal[1];
+      else if (sp.pattern === 'hearts' && best[3] < 5 && (x + y * 3) % 7 === 0) c = pal[1];
+    }
+    g[y * W + x] = c;
+  }
+  // kurze, runde Schnauze
+  for (let x = 18; x <= 20; x++) { set(x, 7, x > 19 ? light : base); set(x, 8, dark); }
+  set(21, 7, light); set(21, 8, base);
+  // Krönchen: drei runde Knubbel
+  set(12, 1, light); set(14, 1, light); set(13, 1, base);
+  // Brustflösschen
+  set(11, 10, finC); set(10, 11, finD); set(11, 11, finC);
+  // Bissspuren: dunkle Kerben am Rücken
+  if (dmg > 0) {
+    const wound = '#8a1a2b', woundD = '#5c1020';
+    [[10, 14], [11, 17]].slice(0, dmg).forEach(([x, y]) => {
+      set(x, y, woundD); set(x + 1, y, wound); set(x, y + 1, wound); set(x + 1, y - 1, '#b03042');
+    });
+  }
+  // weiche Kontur in der Körperfarbe
+  const out = g.slice();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (g[y * W + x]) continue;
+    const has = (dx, dy) => { const xx = x + dx, yy = y + dy; return xx >= 0 && xx < W && yy >= 0 && yy < H && g[yy * W + xx]; };
+    if (has(1, 0) || has(-1, 0) || has(0, 1) || has(0, -1)) out[y * W + x] = line;
+  }
+  // großes Kulleraugen-Auge mit Glanzpunkten, oder Lach-Blinzeln ^
+  const put = (x, y, c) => { if (x >= 0 && x < W && y >= 0 && y < H) out[y * W + x] = c; };
+  const EYE = '#2a1f33';
+  if (blink) { put(14, 6, EYE); put(15, 5, EYE); put(16, 6, EYE); }
+  else {
+    for (let y = 4; y <= 7; y++) for (let x = 14; x <= 16; x++) {
+      if ((y === 4 || y === 7) && (x === 14 || x === 16)) continue;
+      put(x, y, EYE);
+    }
+    put(14, 5, '#ffffff'); put(15, 5, '#ffffff'); put(16, 6, '#8f86a8');
+  }
+  // Bäckchen
+  put(13, 8, '#ff8fa8'); put(14, 8, '#ff8fa8');
+  if (shiny || sp.pattern === 'rainbow') {             // Glitzer
+    [[7, 4], [22, 3], [19, 15]].forEach(([x, y]) => { put(x, y, '#ffffff'); put(x - 1, y, '#fff6b0'); put(x + 1, y, '#fff6b0'); put(x, y - 1, '#fff6b0'); put(x, y + 1, '#fff6b0'); });
+  }
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  for (let i = 0; i < out.length; i++) if (out[i]) { ctx.fillStyle = out[i]; ctx.fillRect(i % W, Math.floor(i / W), 1, 1); }
+  return c;
+}
+
+function makeSprite(sp, shiny, dmg, frame) {
+  if (sp.shape === 'seahorse') return makeSeahorse(sp, shiny, dmg, frame);
   const W = SPR_W, H = SPR_H, cx = 18, cy = 12;
   const d = SHAPE_DEF[sp.shape] || SHAPE_DEF.oval;
   const g = new Array(W * H).fill(null);

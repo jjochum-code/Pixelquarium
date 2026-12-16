@@ -27,10 +27,11 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 ## ✨ Features
 
 - 🎴 **Fisch-Packs (Gacha):** 3 Pack-Stufen mit 6 Seltenheiten — Gewöhnlich bis Mythisch — plus seltene ✨Shiny✨-Varianten
-- 🐠 **114 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
+- 🐠 **122 Fischarten** mit prozedural generierten Pixelart-Sprites (Formen, Muster, Farbpaletten)
 - 😀 **Laune:** Fische werden glücklich durch regelmäßiges Futter (einmal pro Stunde) und unglücklich durch Überfütterung, zugewachsene Becken und Bissverletzungen — glückliche Fische verdienen mehr
 - ❓ **Verdeckte Identität:** Artname und Shiny-Status zeigen sich erst, wenn der Fisch ausgewachsen ist
 - 🦈 **Raubfische:** manche Arten jagen ausgewachsen ihre Mitbewohner (Blutwolken, Bisswunden, Fische können sterben!) — jede Pack-Karte zeigt das ehrliche Raubfisch-Risiko, aufmerksame Spieler erkennen junge Räuber früh
+- 🦄 **Seepferdchen:** acht niedliche Arten (Butterblume bis Regenbogen, gewöhnlich bis mythisch) mit Kulleraugen, Bäckchen und Ringelschwänzchen — kommen ganz normal aus den Fisch-Packs, schweben aufrecht und gemächlich, flattern mit der Rückenflosse und blinzeln ab und zu
 - 🕳️ **Höhlenbewohner:** scheue Arten, die nur in Höhlen leben (Lochstein, Totenschädel-Augen, Ananashaus) — dort sind sie vor Räubern sicher
 - 🐌 **Wasserschnecken:** kriechen manchmal als blinde Passagiere mit neuen Fischen und Items ins Aquarium — vier Arten von der Blasenschnecke bis zur seltenen Rennschnecke, je seltener desto mehr Einkommen und Verkaufswert. Sie vermehren sich nicht, klettern aber an den Pflanzen hoch und knabbern sie an: angefressene Pflanzen werden kleiner und wachsen eine Weile langsamer nach
 - 🦐 **Garnelen:** mit neuen Fischen und Items schleichen sich Garnelen-Eier ein — nach 2–3 Stunden schlüpfen winzige Babys, die du schnell anklicken und ins **Zuchtbecken** retten musst, bevor die Fische sie fressen! Das Zuchtbecken ist ein umgebautes Spezialbecken, Zubehör gibt es im Itemshop; die Aufzucht dauert rund 3 Stunden. Ausgewachsen zurück ins Aquarium, wo Weibchen und Männchen Nachwuchs bekommen; 11 Farbformen, zweifarbige Mischlinge, Muster, Glitzer und Farbintensität werden vererbt
@@ -43,7 +44,7 @@ Ein gemütliches **Open-Source Aquarium-Idle-Game** in niedlicher Pixelart — l
 - 🌱 **Becken-Deko:** Fächerpflanze und Nadelgras für die Spezialbecken, Jakobsmuschel auch fürs Aquarium — mehrfach kaufbar, frei verschiebbar; die Pflanzen wachsen nach und lassen sich zurückschneiden
 - ⚔️ **Revierkampf:** mehrere Raubfische in einem Spezialbecken kämpfen, bis nur einer übrig ist
 - 🧼 **Wasserfilter:** steht sichtbar im Becken, frei platzierbar, blubbert dauerhaft (+15 % Einkommen)
-- 🛒 **Shop:** übersichtlich in Reitern — Fisch-Packs, Aquarium-Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar), Becken-Deko, Technik/Upgrades (Einkommen, Tank-Größe, Heilung) und Garnelen-Zubehör; zu teure Angebote zeigen, wie viel noch fehlt
+- 🛒 **Shop:** übersichtlich in Reitern — Fisch-Packs, Aquarium-Deko (Statue, Schatztruhe, Totenschädel, Ananashaus — frei per Drag & Drop positionierbar), Becken-Deko, Technik/Upgrades (Einkommen, zwei Tank-Ausbauten bis 25 Bewohner, Heilung) und Garnelen-Zubehör; zu teure Angebote zeigen, wie viel noch fehlt
 - ⭐ **Seesterne:** aus dem Überraschungspaket — 5 Formen, 9 Farben und 4 Muster von gewöhnlich bis legendär. Sie gleiten gemächlich über den Sand, futtern Reste, klettern an die Frontscheibe (mit Blick auf ihre Unterseite) und winken beim Anklicken; bis zu 3 im Aquarium, der Rest im Lager, jederzeit verkaufbar. Im Fischdex werden Formen, Farben und Muster einzeln gesammelt
 - 🌱 **Pflanzenpflege:** Pflanzen wachsen bis zur Oberfläche und wollen segmentweise zurückgeschnitten werden, das Schnittgut bringt ein paar Münzen; Wasserlinsen treiben oben, vermehren sich und müssen abgefischt werden
 - 🖱️ **Interaktion:** Fische anklicken für Münz-Bonus & Info, umbenennen, verkaufen — plus „Meine Fische“-Übersicht und **Fischdex** (Arten werden beim ersten ausgewachsenen Exemplar aufgedeckt; dazu Garnelen, Schnecken und Seesterne)

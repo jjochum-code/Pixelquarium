@@ -150,6 +150,16 @@ PQ.fishsim = (function () {
         weeder: Math.random() < SW.weederChance,     // und nicht jeder stupst die Linsen an
         surfT: rand(6, 18),                  // nächstes Schnappen an der Oberfläche
       });
+      // Seepferdchen: gemächliche Schweber — langsam, kein Wühlen im Sand und
+      // kein Anstupsen der Linsen, dafür kräftigeres Auf und Ab
+      if (sp.shape === 'seahorse') {
+        const an = sim.anim.get(f.id);
+        Object.assign(an, {
+          vx: Math.sign(an.vx) * rand(6, 10), tempo: rand(0.3, 0.42),
+          wobble: rand(1.6, 2.4), wfreq: rand(0.5, 0.8),
+          wide: false, bottom: false, surfer: false, prober: false, weeder: false,
+        });
+      }
     }
     return sim.anim.get(f.id);
   }
