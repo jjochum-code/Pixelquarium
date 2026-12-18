@@ -21,6 +21,7 @@ Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden au
 - ✂ **Schnittgut bringt Münzen**: Zurückschneiden von Aquarium- und Becken-Pflanzen zahlt anteilig zur abgeschnittenen Menge aus, ein voller Schnitt ≈ 20 s aktuelles Einkommen, mindestens 5 Münzen (`ECON.trimCoinIncS`, `ECON.trimCoinMin`). Pflanzen am Minimum bringen nichts, langsames Nachwachsen verhindert Abfarmen
 
 ### Geändert
+- ⚡ **Wassereffekt an der Oberfläche viel sparsamer**: Die Lichtbrechung las bisher jede der 16 Zeilen direkt aus der Zeichenfläche selbst, wofür der Browser jedes Mal die ganze Fläche kopiert. Jetzt wird der Streifen einmal in einen kleinen Puffer kopiert. Das Bild bleibt pixelgenau gleich; ohne GPU gemessen sinkt ein Bild im leeren Aquarium bei 1080p von ≈ 43 ms auf ≈ 4 ms, so viel wie mit ausgeschaltetem Effekt
 - ⚡ **Korallenriff deutlich sparsamer**, vor allem bei hohen Auflösungen (gemessen mit Software-Rendering: 4K Ø 28 → 6 ms pro Frame, Spitzen 56 → 10 ms; 1440p 12 → 4 ms; 1080p 7 → 3 ms)
   - Der Sonnenschleier ist ins gepufferte Riffbild eingebacken, statt jedes Frame als Verlauf über die ganze Fläche gemalt zu werden
   - Bei der Aktualisierung der bewegten Teile (≈ 12×/s) werden nur noch die Kacheln erneuert, die ein bewegtes Teil berühren (bei 4K rund ein Fünftel der Fläche), statt das ganze Bild zu löschen und neu zu kopieren
