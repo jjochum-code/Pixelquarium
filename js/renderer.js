@@ -945,19 +945,29 @@ PQ.renderer = (function () {
 
   // Refraktion: die obersten Wasserzeilen zeilenweise horizontal versetzen,
   // damit alles knapp unter der Oberfläche gebrochen wirkt.
+  //
+  // Der Streifen wird EINMAL in einen kleinen Puffer kopiert und die Zeilen
+  // von dort versetzt zurückgezeichnet. Früher las jede Zeile direkt aus der
+  // Zeichenfläche selbst — der Browser legt dafür jedes Mal eine Kopie der
+  // GANZEN Fläche an (bis zu 32× pro Bild, bei 1080p ohne GPU ~40 ms).
+  // Die Ränder bleiben wie zuvor unverändert stehen (der versetzte Streifen
+  // deckt sie nicht ab), es entsteht also keine leere Spalte.
+  let refrBuf = null;
   function drawRefraction(c, env) {
     if (S.waterFx === false) return;
     const top = MIRROR_TOP, band = 16, w = env.w;
+    if (!refrBuf) refrBuf = document.createElement('canvas');
+    if (refrBuf.width !== w || refrBuf.height !== band) { refrBuf.width = w; refrBuf.height = band; }
+    const bc = refrBuf.getContext('2d');
+    bc.clearRect(0, 0, w, band);
+    bc.drawImage(c.canvas, 0, top, w, band, 0, 0, w, band);
     const sm = c.imageSmoothingEnabled;
     c.imageSmoothingEnabled = false;
     for (let y = top; y < top + band; y++) {
       const k = 1 - (y - top) / band;               // oben stärker, unten auslaufend
       const off = Math.round(Math.sin((env.tsec || 0) * 1.3 + y * 0.55) * 2.2 * k);
       if (!off) continue;
-      c.drawImage(c.canvas, 0, y, w, 1, off, y, w, 1);
-      // Rand auffüllen, damit keine leere Spalte entsteht
-      if (off > 0) c.drawImage(c.canvas, 0, y, off, 1, 0, y, off, 1);
-      else c.drawImage(c.canvas, w + off, y, -off, 1, w + off, y, -off, 1);
+      c.drawImage(refrBuf, 0, y - top, w, 1, off, y, w, 1);
     }
     c.imageSmoothingEnabled = sm;
   }
