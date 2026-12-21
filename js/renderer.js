@@ -171,22 +171,54 @@ PQ.renderer = (function () {
     const bC = pastel ? '#79b48e' : '#1f7a3d';
     const bD = pastel ? '#5f9a77' : '#14572a';
     const nl = 5 + Math.floor(g5 * 4); // 5–9 Hauptzweige
-    let bb = null; // je Zweig eine eigene, enge Trefferfläche (siehe unten)
+    // je Hauptzweig eine eigene, enge Trefferfläche
     const noteHit = (x, y, w2, h2) => {
       sim.plantRects.push({ i: 4, x: Math.round(x), y: Math.round(y), w: Math.round(w2), h: Math.round(h2) });
     };
 
+    // Die Zweig-Geometrie hängt nur an Wuchsstufe und Beckenmaßen, nicht an
+    // der Zeit — sie wird einmal je Stufe berechnet (broadleafGeom). Pro Bild
+    // kommt nur noch das Wiegen dazu: ein Sinus je Segment statt sieben.
+    const G = broadleafGeom(px5, sandY, hseg, nl);
+    const segs = G.segs, n = segs.length / BL_F, off = G.off;
+    const bbs = [];
+    for (let k = 0; k < nl; k++) bbs.push({ x0: G.bx[k], x1: G.bx[k], y0: sandY - 8, y1: sandY - 8 });
+    let col = -1;
+    for (let q = 0; q < n; q++) {
+      const o = q * BL_F;
+      const prev = segs[o + 7];
+      off[q] = (prev >= 0 ? off[prev] : 0) + Math.sin(tsec * 1.1 + segs[o + 4]) * segs[o + 5];
+      const lx = segs[o] + off[q], ly = segs[o + 1], wd = segs[o + 2], hh = segs[o + 3];
+      if (segs[o + 6] !== col) { col = segs[o + 6]; c.fillStyle = col ? bC : bD; }
+      c.fillRect(Math.round(lx - wd / 2), Math.round(ly), wd, hh);
+      const bb = bbs[segs[o + 8]]; // Ausdehnung des Hauptzweigs mitschreiben
+      bb.x0 = Math.min(bb.x0, lx - wd / 2); bb.x1 = Math.max(bb.x1, lx + wd / 2);
+      bb.y0 = Math.min(bb.y0, ly); bb.y1 = Math.max(bb.y1, ly + hh);
+    }
+    for (const bb of bbs) noteHit(bb.x0 - 6, bb.y0 - 4, bb.x1 - bb.x0 + 12, bb.y1 - bb.y0 + 12);
+  }
+
+  // Geometrie der Breitblatt-Pflanze als flaches Array, je Segment BL_F Werte:
+  // [x ohne Wiegen, y, Breite, Höhe, Wiegephase, Wiegeamplitude, Farbe,
+  //  Vorgänger-Segment (dessen Wiegen sich aufsummiert, -1 = Zweigfuß), Hauptzweig].
+  // Reihenfolge = Zeichenreihenfolge des rekursiven Wachstums.
+  const BL_F = 9;
+  let blCache = null, blKey = '';
+  function broadleafGeom(px5, sandY, hseg, nl) {
+    const key = px5 + '|' + sandY + '|' + hseg + '|' + nl;
+    if (blCache && blKey === key) return blCache;
     // Deterministisches Rauschen: gleiche Pflanze wächst über Frames hinweg
     // identisch, sieht aber von Zweig zu Zweig unterschiedlich aus.
     const nz = (i) => {
       const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
       return v - Math.floor(v);
     };
-
+    const out = [], bxs = [];
+    let main = 0;
     // Zweig wächst richtungsgeführt (Winkel statt fester Fächer-Achse), krümmt
     // sich unterwegs und gabelt sich in der oberen Hälfte nach beiden Seiten.
-    function branch(bx, by, ang, len, wd0, seed, depth) {
-      let lx = bx, ly = by, a = ang;
+    function branch(bx, by, ang, len, wd0, seed, depth, parent) {
+      let lx = bx, ly = by, a = ang, prev = parent;
       const segH = 9 - depth * 2;
       // Krümmung über die Zweiglänge verteilt, damit sie sich nicht aufsummiert
       const curve = ((nz(seed) - 0.5) * 1.1) / Math.max(4, len);
@@ -194,24 +226,21 @@ PQ.renderer = (function () {
         // Gravitropismus: leichte Rückstellkraft zur Startrichtung, dazu Rauschen
         a += curve + (nz(seed + s2 * 3.1) - 0.5) * 0.06 + (ang - a) * 0.12;
         a = Math.max(ang - 0.75, Math.min(ang + 0.75, a)); // Zweig kippt nie nach unten
-        const sway = Math.sin(tsec * 1.1 + seed + s2 * 0.35) * (1.5 + depth) * (s2 / Math.max(1, len));
-        lx += Math.sin(a) * segH + sway * 0.35;
+        lx += Math.sin(a) * segH;
         ly -= Math.cos(a) * segH;
         const taper = 1 - (s2 / len) * 0.45;
         const wd = Math.max(4, Math.round(wd0 * taper));
-        c.fillStyle = s2 % 2 ? bC : bD;
-        c.fillRect(Math.round(lx - wd / 2), Math.round(ly), wd, segH + 1);
-        if (bb) { // Ausdehnung dieses Hauptzweigs mitschreiben
-          bb.x0 = Math.min(bb.x0, lx - wd / 2); bb.x1 = Math.max(bb.x1, lx + wd / 2);
-          bb.y0 = Math.min(bb.y0, ly); bb.y1 = Math.max(bb.y1, ly + segH + 1);
-        }
+        const idx = out.length / BL_F;
+        out.push(lx, ly, wd, segH + 1, seed + s2 * 0.35,
+          (1.5 + depth) * (s2 / Math.max(1, len)) * 0.35, s2 % 2, prev, main);
+        prev = idx;
         // Nebentriebe ab der oberen Hälfte, Seite und Winkel gestreut
         const forkFrom = Math.ceil(len * 0.45);
         if (depth < 2 && len >= 4 && s2 >= forkFrom && nz(seed + s2 * 7.7) > 0.55) {
           const side = nz(seed + s2 * 2.3) > 0.5 ? 1 : -1;
           const sub = Math.max(2, Math.round((len - s2) * (0.6 + nz(seed + s2) * 0.5)));
           branch(lx, ly, a + side * (0.5 + nz(seed + s2 * 5.5) * 0.5),
-            sub, Math.max(6, wd0 - 6), seed + s2 * 4.3 + 11, depth + 1);
+            sub, Math.max(6, wd0 - 6), seed + s2 * 4.3 + 11, depth + 1, idx);
         }
       }
     }
@@ -220,11 +249,13 @@ PQ.renderer = (function () {
       const ang = t0 * 0.7 + (nz(k * 3.7) - 0.5) * 0.35;        // gestreute Startrichtung
       const len = Math.max(3, Math.round(hseg * (0.55 + nz(k * 9.1) * 0.35)));
       const bx = px5 + (nz(k * 5.3) - 0.5) * 14;
-      bb = { x0: bx, x1: bx, y0: sandY - 8, y1: sandY - 8 };
-      branch(bx, sandY - 8, ang, len, 19, k * 6.1, 0);
-      noteHit(bb.x0 - 6, bb.y0 - 4, bb.x1 - bb.x0 + 12, bb.y1 - bb.y0 + 12);
-      bb = null;
+      main = k; bxs.push(bx);
+      branch(bx, sandY - 8, ang, len, 19, k * 6.1, 0, -1);
     }
+    const segs = new Float64Array(out);
+    blCache = { segs, bx: bxs, off: new Float64Array(segs.length / BL_F) };
+    blKey = key;
+    return blCache;
   }
 
   // Lochstein: massiver Felsblock — Zuhause der Höhlenbewohner-Arten.
