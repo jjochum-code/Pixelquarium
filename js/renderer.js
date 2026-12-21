@@ -16,11 +16,49 @@ PQ.renderer = (function () {
   const spriteCache = new Map();
 
   // frame: nur Seepferdchen (Flossenschlag 0–2, +3 = blinzeln)
-  function sprite(spId, sh, dmg, frame) {
-    const key = spId + (sh ? '!' : '') + (dmg || 0) + (frame ? '#' + frame : '');
-    if (!spriteCache.has(key)) spriteCache.set(key, D().makeSprite(D().SPECIES_BY_ID[spId], sh, dmg || 0, frame || 0));
+  function sprite(spId, sh, dmg, frame, pastel) {
+    const key = spId + (sh ? '!' : '') + (dmg || 0) + (frame ? '#' + frame : '') + (pastel ? '~' : '');
+    if (!spriteCache.has(key)) {
+      spriteCache.set(key, pastel
+        ? pastelize(sprite(spId, sh, dmg, frame, false))
+        : D().makeSprite(D().SPECIES_BY_ID[spId], sh, dmg || 0, frame || 0));
+    }
     return spriteCache.get(key);
   }
+
+  // Pastell-Palette für Fische: Die Farben werden EINMAL je Sprite (bzw. je
+  // Flossenfarbe) umgerechnet. Früher lief jeder einzelne Zeichenbefehl jedes
+  // Fisches durch ctx.filter — das kostete ohne GPU Sekunden pro Bild.
+  const PASTEL_FILTER = 'saturate(0.75) brightness(1.05)';
+  function pastelize(img) {
+    const cv2 = document.createElement('canvas');
+    cv2.width = img.width; cv2.height = img.height;
+    const x = cv2.getContext('2d');
+    x.filter = PASTEL_FILTER;
+    x.drawImage(img, 0, 0);
+    return cv2;
+  }
+  const pastelColMemo = new Map();
+  let pastelProbe = null;
+  function pastelCol(col) {
+    let v = pastelColMemo.get(col);
+    if (v) return v;
+    if (!pastelProbe) { pastelProbe = document.createElement('canvas'); pastelProbe.width = pastelProbe.height = 1; }
+    const src = document.createElement('canvas');
+    src.width = src.height = 1;
+    const sc = src.getContext('2d');
+    sc.fillStyle = col; sc.fillRect(0, 0, 1, 1);
+    const pc = pastelProbe.getContext('2d', { willReadFrequently: true });
+    pc.clearRect(0, 0, 1, 1);
+    pc.filter = PASTEL_FILTER;
+    pc.drawImage(src, 0, 0);
+    pc.filter = 'none';
+    const d = pc.getImageData(0, 0, 1, 1).data;
+    v = 'rgba(' + d[0] + ',' + d[1] + ',' + d[2] + ',' + (d[3] / 255) + ')';
+    pastelColMemo.set(col, v);
+    return v;
+  }
+  let fishPastel = false; // gilt während drawFish (Brustflossen-Farben)
 
   function resize() {
     const p = cv.parentElement;
@@ -809,7 +847,7 @@ PQ.renderer = (function () {
   }
 
   function drawFish(c, env) {
-    if (env.pastel) c.filter = 'saturate(0.75) brightness(1.05)';
+    fishPastel = !!env.pastel;
     c.imageSmoothingEnabled = false;
     const rects = env.rectsOut || [];
     for (const f of S.fish.slice()) {
@@ -819,7 +857,7 @@ PQ.renderer = (function () {
       if (a.hidden) continue; // Höhlenbewohner verweilt gerade in der Höhle
       const spD0 = D().SPECIES_BY_ID[f.sp];
       const hs = spD0.shape === 'seahorse';
-      const img = sprite(f.sp, PQ.economy.shinyOn(f), PQ.economy.dmgLevel(f), hs ? seahorseFrame(a, env.tsec || 0) : 0); // Shiny erst ausgewachsen, Bissspuren sichtbar
+      const img = sprite(f.sp, PQ.economy.shinyOn(f), PQ.economy.dmgLevel(f), hs ? seahorseFrame(a, env.tsec || 0) : 0, fishPastel); // Shiny erst ausgewachsen, Bissspuren sichtbar
       c.save();
       c.translate(a.x, a.y);
       if (a.vx < 0) c.scale(-1, 1);
@@ -851,7 +889,6 @@ PQ.renderer = (function () {
       }
       rects.push({ id: f.id, tank: f.tank || 0, x: a.x - fw / 2, y: a.y - fh / 2, w: fw, h: fh });
     }
-    c.filter = 'none';
     if (!env.rectsOut) sim.rects = rects;
   }
 
@@ -899,7 +936,8 @@ PQ.renderer = (function () {
   // langsam vor und zurück und legt sich in der Rückholphase an.
   function drawPectoralFin(c, a, fw, fh, sd, sp, tsec) {
     const W = D().SPR_W, Hs = D().SPR_H;
-    const pal = sp.finCol || sp.pal || ['#cfd8ee', '#e8eefc', '#8fa0c8'];
+    let pal = sp.finCol || sp.pal || ['#cfd8ee', '#e8eefc', '#8fa0c8'];
+    if (fishPastel) pal = pal.map(pastelCol);
     const ph = tsec * (a.finF || 3) * 0.45 + (a.ph || 0);
     const sweep = Math.sin(ph);
     const open = 0.55 + 0.45 * Math.max(0, sweep);         // Rückholphase = angelegt
