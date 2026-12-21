@@ -21,6 +21,7 @@ Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden au
 - ✂ **Schnittgut bringt Münzen**: Zurückschneiden von Aquarium- und Becken-Pflanzen zahlt anteilig zur abgeschnittenen Menge aus, ein voller Schnitt ≈ 20 s aktuelles Einkommen, mindestens 5 Münzen (`ECON.trimCoinIncS`, `ECON.trimCoinMin`). Pflanzen am Minimum bringen nichts, langsames Nachwachsen verhindert Abfarmen
 
 ### Geändert
+- ⚡ **Pastell-Palette so schnell wie die bunte**: Fische liefen bei Pastell mit jedem einzelnen Zeichenbefehl durch einen Farbfilter (`ctx.filter`), ohne GPU gemessen ≈ 2,7 s pro Bild bei 50 Fischen statt ≈ 7 ms. Jetzt wird jedes Fisch-Sprite und jede Flossenfarbe einmal umgerechnet und zwischengespeichert; die Optik bleibt gleich
 - ⚡ **Wassereffekt an der Oberfläche viel sparsamer**: Die Lichtbrechung las bisher jede der 16 Zeilen direkt aus der Zeichenfläche selbst, wofür der Browser jedes Mal die ganze Fläche kopiert. Jetzt wird der Streifen einmal in einen kleinen Puffer kopiert. Das Bild bleibt pixelgenau gleich; ohne GPU gemessen sinkt ein Bild im leeren Aquarium bei 1080p von ≈ 43 ms auf ≈ 4 ms, so viel wie mit ausgeschaltetem Effekt
 - ⚡ **Korallenriff deutlich sparsamer**, vor allem bei hohen Auflösungen (gemessen mit Software-Rendering: 4K Ø 28 → 6 ms pro Frame, Spitzen 56 → 10 ms; 1440p 12 → 4 ms; 1080p 7 → 3 ms)
   - Der Sonnenschleier ist ins gepufferte Riffbild eingebacken, statt jedes Frame als Verlauf über die ganze Fläche gemalt zu werden
