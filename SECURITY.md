@@ -8,9 +8,9 @@ Gepflegt wird der aktuelle Stand auf `main`. Er läuft auch auf der Webseite htt
 
 Bitte keine Einzelheiten zu einer Sicherheitslücke (Vulnerability) öffentlich schreiben, solange sie nicht behoben ist.
 
-1. Ein [Issue anlegen](https://github.com/jjochum-code/Pixelquarium/issues/new) und darin nur sagen, dass es um ein Sicherheitsproblem geht, ohne Einzelheiten.
-2. Ich melde mich im Issue und richte einen privaten Weg für die Einzelheiten ein.
-3. Hilfreich sind dann: betroffene Stelle, Schritte zum Nachstellen und mögliche Folgen.
+[Sicherheitslücke vertraulich melden](https://github.com/jjochum-code/Pixelquarium/security/advisories/new). Die Meldung ist nicht öffentlich, nötig ist nur ein GitHub-Konto.
+
+Hilfreich sind: betroffene Stelle, Schritte zum Nachstellen und mögliche Folgen.
 
 Nach der Behebung können die Einzelheiten veröffentlicht werden (Disclosure), auf Wunsch mit Nennung der meldenden Person.
 
