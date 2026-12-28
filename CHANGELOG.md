@@ -30,7 +30,11 @@ Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden au
   - Standort und Größe der Korallen werden einmal je Beckengröße berechnet, Farben je Koralle einmal statt je Pixelblock aufgelöst
 
 ### Behoben
+- 💾 **Import zerstört keinen Spielstand mehr**: Eine unvollständige Datei wurde zwar als ungültig gemeldet, hatte den alten Spielstand da aber schon überschrieben, und das Spiel startete danach nicht mehr. Jetzt bleibt bei einer abgelehnten Datei alles, wie es war
 - 🪸 Fächerkorallen, Anemonen und Kelp im Riff hatten einen eingefrorenen Doppelgänger im Standbild, der hinter der bewegten Version durchschien
+
+### Technik
+- Automatische Tests für Import und alle Save-Migrationen (`tests/`), Code-Prüfung mit ESLint; veröffentlicht wird nur noch, wenn beides grün ist
 
 ## [0.9.1.2] — 2026-12-09
 

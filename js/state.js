@@ -148,7 +148,7 @@ PQ.state = (function () {
   }
   function load() {
     let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(C.SAVE_KEY)); } catch (e) {}
+    try { raw = JSON.parse(localStorage.getItem(C.SAVE_KEY)); } catch { /* unlesbar: wie kein Spielstand */ }
     if (!raw || !Array.isArray(raw.fish)) return false;
     const sv = migrate(raw);
     uid = sv.uid || (sv.fish.length + 1);
@@ -191,18 +191,33 @@ PQ.state = (function () {
   }
 
   // ---- Import / Export / Reset ----
+  // Grundgerüst, ohne das Spiel und Oberfläche nicht laufen
+  function usable() {
+    return Number.isFinite(S.coins)
+      && Array.isArray(S.plants) && S.plants.length > 0 && S.plants.every(Number.isFinite)
+      && S.fish.every((f) => Number.isFinite(f.g));
+  }
+  // Ganz oder gar nicht: scheitert die Datei, bleibt der bisherige Spielstand
+  // im Speicher und in localStorage unverändert.
   function importJSON(text) {
+    const oldRaw = localStorage.getItem(C.SAVE_KEY), oldS = { ...S }, oldUid = uid;
     try {
       const sv = JSON.parse(text);
       if (!Array.isArray(sv.fish)) throw new Error('bad');
       localStorage.setItem(C.SAVE_KEY, text);
       E.emit('anim-reset');
       session.selId = null;
-      load();
+      if (!load() || !usable()) throw new Error('bad');
       S.exportAt = Date.now(); // der Stand liegt ja gerade als Datei vor
       save();
       return true;
-    } catch (err) { return false; }
+    } catch {
+      Object.assign(S, oldS);
+      uid = oldUid;
+      if (oldRaw === null) localStorage.removeItem(C.SAVE_KEY);
+      else localStorage.setItem(C.SAVE_KEY, oldRaw);
+      return false;
+    }
   }
   function exportSave() {
     S.exportAt = Date.now(); // vor dem Speichern, damit die Datei den Zeitpunkt mitträgt
