@@ -34,6 +34,7 @@ Save-Format-Versionen (v1–v17) sind unabhängig davon und werden beim Laden au
 - 🪸 Fächerkorallen, Anemonen und Kelp im Riff hatten einen eingefrorenen Doppelgänger im Standbild, der hinter der bewegten Version durchschien
 
 ### Technik
+- 🔤 **Schriften liegen jetzt im Repo** (`fonts/`) statt auf Googles Servern: keine Besucherdaten mehr an Google, und die Pixelschrift ist auch ohne Internet da. Die Optik bleibt gleich
 - Automatische Tests für Import und alle Save-Migrationen (`tests/`), Code-Prüfung mit ESLint; veröffentlicht wird nur noch, wenn beides grün ist
 
 ## [0.9.1.2] — 2026-12-09

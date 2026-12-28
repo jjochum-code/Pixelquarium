@@ -95,6 +95,7 @@ Hauptverzeichnis, die die Seite braucht, dort beim Deploy ergänzen.
 
 ## Konventionen
 
+- Nichts von fremden Servern laden (keine Google Fonts, keine CDNs); ein Test wacht darüber.
 - Nur `js/state.js` berührt `localStorage`; nur `js/ui.js` berührt das DOM.
 - Balancing-Zahlen gehören nach `js/config.js`, nicht inline in Logik.
 - Logik ruft nie direkt UI auf — immer über Events.

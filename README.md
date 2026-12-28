@@ -67,6 +67,7 @@ Dann `index.html` doppelklicken — fertig. Kein Build-Schritt, keine Abhängigk
 
 - `index.html` — Markup & UI-Gerüst
 - `style.css` — komplettes Styling
+- `fonts/` — Schriften Pixelify Sans und VT323 (SIL Open Font License), damit nichts von fremden Servern geladen wird
 - `fishdata.js` — Fischarten-Daten & prozeduraler Pixel-Sprite-Renderer
 - `js/` — Spiellogik in 18 Modulen (config, events, i18n, state, sound, economy, fishsim, shrimp, shrimpsim, snails, starfish, backgrounds, renderer, shrimpdraw, fishlore, ui, screensaver, main)
 - `ARCHITECTURE.md` — Modulübersicht, Datenfluss & Erweiterungs-Rezepte
@@ -103,4 +104,4 @@ Contributions welcome! 🎉
 
 ## 📄 Lizenz
 
-MIT — siehe [LICENSE](LICENSE).
+MIT — siehe [LICENSE](LICENSE). Die Schriften in `fonts/` stehen unter der SIL Open Font License, die Lizenztexte liegen daneben.

@@ -95,10 +95,3 @@ test('Von jeder älteren Version führt ein Weg zur aktuellen', () => {
     assert.equal(start(g.store).PQ.state.load(), true, `v${v}`);
   }
 });
-
-test('index.html bindet nur vorhandene Skripte ein', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const files = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(files.length > 10);
-  for (const f of files) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
-});

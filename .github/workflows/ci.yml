@@ -58,7 +58,7 @@ jobs:
       - name: Dateien der Webseite zusammenstellen
         run: |
           mkdir _site
-          cp -r index.html style.css fishdata.js js docs LICENSE _site/
+          cp -r index.html style.css fishdata.js js fonts docs LICENSE _site/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
