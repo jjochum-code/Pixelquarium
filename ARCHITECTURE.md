@@ -89,6 +89,10 @@ npm test                  # Import, Migrationen, Laden (ohne Browser)
 npm ci && npm run lint    # ESLint
 ```
 
+Bei jedem Push berechnet die CI außerdem Codequalität (CodeQL) und Testabdeckung und zeichnet daraus die Badges im README (`scripts/score.js`). Die Funde stehen in der Zusammenfassung des CI-Laufs.
+
+**Neue Version veröffentlichen:** `GAME_VERSION` in `js/config.js` erhöhen, im CHANGELOG den Abschnitt „Unveröffentlicht“ in die neue Version umbenennen, nach `main` bringen und auf GitHub **Actions → Release → Run workflow** starten. Tag, Release und Notizen entstehen daraus.
+
 Beides läuft auf GitHub bei jedem Push; nur wenn es auf `main` grün ist, geht
 das Spiel online (`.github/workflows/ci.yml`). Neue Dateien im
 Hauptverzeichnis, die die Seite braucht, dort beim Deploy ergänzen.

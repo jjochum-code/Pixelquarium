@@ -5,7 +5,14 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test 'tests/*.test.js'",
+    "coverage": "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=lcov.info 'tests/*.test.js'",
     "lint": "eslint ."
+  },
+  "score": {
+    "code": [
+      "fishdata.js",
+      "js"
+    ]
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
 const KEY = 'pixelquarium.save';
@@ -21,7 +22,7 @@ function start(store = {}) {
   ctx.window = ctx;
   vm.createContext(ctx);
   for (const f of ['fishdata.js', 'js/config.js', 'js/events.js', 'js/i18n.js', 'js/state.js', 'js/economy.js', 'js/shrimp.js']) {
-    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: pathToFileURL(path.join(ROOT, f)).href });
   }
   return { PQ: ctx.PQ, species: ctx.PQ_DATA.SPECIES[0].id, store };
 }

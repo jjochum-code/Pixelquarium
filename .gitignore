@@ -19,3 +19,6 @@ Temporary Items
 
 # Entwicklung
 node_modules/
+lcov.info
+sarif/
+badges/

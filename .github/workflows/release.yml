@@ -1,0 +1,61 @@
+# Neue Version veröffentlichen: Actions → Release → „Run workflow“.
+# Die Version kommt aus GAME_VERSION in js/config.js, die Notizen aus dem passenden Abschnitt im CHANGELOG.md.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # Tag und Release anlegen
+      actions: write # CI-Ergebnis lesen, Versions-Badge neu bauen
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Nur veröffentlichen, wenn die CI für diesen Stand grün ist
+        run: |
+          gruen=$(gh run list --workflow ci.yml --branch main --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          if [ "$gruen" -eq 0 ]; then
+            echo "::error::Für $GITHUB_SHA gibt es keinen erfolgreichen CI-Lauf auf main."
+            exit 1
+          fi
+      - name: Version und Notizen aus dem Spiel lesen
+        id: version
+        run: |
+          version=$(sed -nE "s/.*GAME_VERSION *[:=] *['\"]([0-9.]+)['\"].*/\1/p" js/config.js)
+          awk -v kopf="## [$version]" 'index($0, "## ") == 1 { an = index($0, kopf) == 1; next } an' CHANGELOG.md > "$RUNNER_TEMP/notizen.md"
+          if [ -z "$version" ] || ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notizen.md"; then
+            echo "::error::Keine Version in js/config.js oder kein Abschnitt für „$version“ im CHANGELOG.md."
+            exit 1
+          fi
+          if awk '/^## /{ an = /^## \[Unveröffentlicht\]/; next } an' CHANGELOG.md | grep -q '[^[:space:]]'; then
+            echo "::error::Im CHANGELOG.md steht noch etwas unter „Unveröffentlicht“. Erst GAME_VERSION erhöhen und den Abschnitt umbenennen."
+            exit 1
+          fi
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "::error::Version $version ist schon veröffentlicht. Erst GAME_VERSION und CHANGELOG.md erhöhen."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Tag und Release anlegen
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Pixelquarium $VERSION" --notes-file "$RUNNER_TEMP/notizen.md" --generate-notes
+          gh workflow run ci.yml --ref main

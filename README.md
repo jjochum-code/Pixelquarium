@@ -1,5 +1,12 @@
 # 🐟 Pixelquarium
 
+[![CI](https://github.com/jjochum-code/Pixelquarium/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jjochum-code/Pixelquarium/actions/workflows/ci.yml)
+[![Codequalität](https://jjochum-code.github.io/Pixelquarium/badges/qualitaet.svg)](https://github.com/jjochum-code/Pixelquarium/actions/workflows/ci.yml?query=branch%3Amain)
+[![Testabdeckung](https://jjochum-code.github.io/Pixelquarium/badges/abdeckung.svg)](https://github.com/jjochum-code/Pixelquarium/actions/workflows/ci.yml?query=branch%3Amain)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jjochum-code/Pixelquarium/badge)](https://scorecard.dev/viewer/?uri=github.com/jjochum-code/Pixelquarium)
+[![Version](https://jjochum-code.github.io/Pixelquarium/badges/version.svg)](https://github.com/jjochum-code/Pixelquarium/releases)
+[![Lizenz](https://jjochum-code.github.io/Pixelquarium/badges/lizenz.svg)](LICENSE)
+
 **Version 0.9.1.2** — siehe [CHANGELOG.md](CHANGELOG.md)
 
 ### 🎮 [Direkt im Browser spielen → jjochum-code.github.io/Pixelquarium](https://jjochum-code.github.io/Pixelquarium/)
