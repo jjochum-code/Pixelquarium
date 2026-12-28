@@ -99,7 +99,7 @@ function main([lcovDatei, sarifOrdner, ziel]) {
     `## Codequalität: ${name}`, '',
     ...(liste.length ? ['| Stufe | Regel | Ort | Meldung |', '|---|---|---|---|',
       ...liste.sort((x, y) => STUFEN[y.stufe] - STUFEN[x.stufe])
-        .map((f) => `| ${f.stufe} | ${f.regel} | ${f.ort} | ${f.text.replace(/\|/g, '\\|')} |`)] : ['Keine Funde.']), '',
+        .map((f) => `| ${f.stufe} | ${f.regel} | ${f.ort} | ${f.text.replace(/[\\|]/g, '\\$&')} |`)] : ['Keine Funde.']), '',
     `## Testabdeckung: ${prozent} %`, '', '| Datei | Zeilen | davon getestet |', '|---|---|---|',
     ...tabelle.map((d) => `| ${d.name} | ${d.zeilen} | ${Math.floor((100 * d.gelaufen) / (d.zeilen || 1))} % |`), '',
   ].join('\n');
