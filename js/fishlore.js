@@ -7,8 +7,6 @@
 window.PQ = window.PQ || {};
 
 PQ.fishlore = (function () {
-  const D = () => window.PQ_DATA;
-
   // Verhaltensbild je Körperform
   const SHAPE = {
     de: {

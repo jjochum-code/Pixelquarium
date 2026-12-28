@@ -13,19 +13,6 @@ PQ.backgrounds = (function () {
     const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
     return v - Math.floor(v);
   };
-  const mix = (a, b, k) => 'rgb(' +
-    Math.round(a[0] + (b[0] - a[0]) * k) + ',' +
-    Math.round(a[1] + (b[1] - a[1]) * k) + ',' +
-    Math.round(a[2] + (b[2] - a[2]) * k) + ')';
-
-  // Gestufte Silhouette über die Beckenbreite: kx skaliert die Kammhöhe
-  function ridge(c, env, baseY, amp, seed, col, step) {
-    c.fillStyle = col;
-    for (let x = 0; x < env.w; x += step) {
-      const h = amp * (0.45 + nz(seed + x * 0.021) * 0.55 + Math.sin(x * 0.008 + seed) * 0.25);
-      c.fillRect(x, Math.round(baseY - h), step, Math.ceil(h) + 30);
-    }
-  }
 
   // --- Korallentypen (von den Motiven gemeinsam genutzt) ---
   // Zeichenkontext, Luftperspektive und Zeit werden vom Motiv über use()

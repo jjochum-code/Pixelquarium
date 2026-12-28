@@ -8,7 +8,6 @@ window.PQ = window.PQ || {};
 PQ.shrimpsim = (function () {
   const S = PQ.state.S, E = PQ.events, SC = PQ.config.SHRIMP;
   const rand = (lo, hi) => lo + Math.random() * (hi - lo);
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   const sim = {
     anim: new Map(),  // shrimpId -> Bewegungszustand

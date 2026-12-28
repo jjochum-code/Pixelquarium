@@ -46,7 +46,7 @@ PQ.sound = (function () {
         if (spec.delay) setTimeout(() => tone(spec), spec.delay);
         else tone(spec);
       }
-    } catch (e) {}
+    } catch { /* ohne Ton weiterspielen */ }
   }
 
   PQ.events.on('sfx', play);

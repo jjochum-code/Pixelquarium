@@ -80,6 +80,19 @@ in `index.html` vor `main.js` einbinden, an Events hängen
 (`PQ.events.on('fish-removed', …)`) und eigene Events emittieren.
 Bestehende Module müssen nicht angefasst werden.
 
+## Tests und Code-Prüfung
+
+Das Spiel selbst braucht kein npm. Für die Entwicklung (Node 22 oder neuer):
+
+```bash
+npm test                  # Import, Migrationen, Laden (ohne Browser)
+npm ci && npm run lint    # ESLint
+```
+
+Beides läuft auf GitHub bei jedem Push; nur wenn es auf `main` grün ist, geht
+das Spiel online (`.github/workflows/ci.yml`). Neue Dateien im
+Hauptverzeichnis, die die Seite braucht, dort beim Deploy ergänzen.
+
 ## Konventionen
 
 - Nur `js/state.js` berührt `localStorage`; nur `js/ui.js` berührt das DOM.

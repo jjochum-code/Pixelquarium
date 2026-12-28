@@ -854,7 +854,7 @@ PQ.ui = (function () {
     closeSel();
     closeShrimp();
     closeSnail();
-    if (session.view !== 'pred') { PQ.shrimpsim.startle(x, y, 'main'); PQ.snails.startle(x, y); }
+    if (session.view !== 'pred') { PQ.shrimpsim.startle(x, y, 'main'); PQ.snails.startle(x); }
     E.emit('sfx', 'bubble');
   }
 

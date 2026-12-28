@@ -34,7 +34,7 @@ PQ.screensaver = (function () {
         lock = await navigator.wakeLock.request('screen');
         lock.addEventListener('release', () => { lock = null; });
       }
-    } catch (e) { lock = null; }
+    } catch { lock = null; }
   }
   function release() {
     if (lock) { lock.release(); lock = null; }

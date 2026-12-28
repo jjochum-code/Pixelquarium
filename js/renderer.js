@@ -298,8 +298,6 @@ PQ.renderer = (function () {
 
     function drawBlock(b, bi) {
       const t0 = b.tone;                       // 0 = vorn/klar, 1 = hinten/flacher
-      const cL = P[t0 + 1], cLl = P[t0], cR = P[t0 + 3], cRd = P[t0 + 4];
-      const cTop = P[t0], cEdge = P[t0 + 5];
       // Höhe einer Spalte: begrenzt durch die geneigte Deckfläche und die beiden
       // schrägen Flanken. Die Grenzen werden weich verrechnet (smooth min), damit
       // die Schultern gerundet sind und keine spitzen Ecken entstehen.

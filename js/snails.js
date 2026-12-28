@@ -195,7 +195,7 @@ PQ.snails = (function () {
     return a;
   }
   // Klick aufs Wasser in der Nähe: alle ziehen sich kurz zurück
-  function startle(x, y) {
+  function startle(x) {
     for (const a of anim.values()) if (Math.abs(a.x - x) < 120) a.hide = rand(2, 4);
   }
 
